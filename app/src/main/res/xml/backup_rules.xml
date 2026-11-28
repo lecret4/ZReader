@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<full-backup-content>
+    <!-- 排除敏感凭据与加密存储（包含 AO3 凭证及 AI 接口私有 API Key） -->
+    <exclude domain="sharedpref" path="ao3_cookie_prefs.xml" />
+    <exclude domain="sharedpref" path="ao3_session_prefs.xml" />
+    <exclude domain="sharedpref" path="zreader_ai_profiles.xml" />
+</full-backup-content>

@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <item name="tag_selected_index" type="id" />
+    <item name="tag_prompt_value" type="id" />
+    <item name="tag_enabled_parts" type="id" />
+    <item name="tag_theme_palette" type="id" />
+    <item name="tag_value_listener" type="id" />
+    <item name="tag_translating_animator" type="id" />
+    <item name="tag_grid_holders" type="id" />
+    <item name="tag_bound_value" type="id" />
+    <item name="tag_programmatic_binding" type="id" />
+    <item name="tag_suppress_focus_commit" type="id" />
+    <item name="tag_input_value" type="id" />
+    <item name="tag_ao3_work_host_state" type="id" />
+
+    <!-- 作用域选择组件与兼容 ID -->
+    <item name="toggle_scope_group" type="id" />
+    <item name="btn_scope_global" type="id" />
+    <item name="btn_scope_shelf" type="id" />
+    <item name="btn_scope_single" type="id" />
+    <item name="tv_global_desc" type="id" />
+    <item name="layout_shelf_banner" type="id" />
+    <item name="tv_shelf_name" type="id" />
+    <item name="btn_change_shelf" type="id" />
+    <item name="btn_restore_shelf_to_global" type="id" />
+    <item name="layout_single_book_banner" type="id" />
+    <item name="tv_single_book_name" type="id" />
+    <item name="btn_change_book" type="id" />
+    <item name="btn_restore_all_to_global" type="id" />
+    <item name="tv_shelf_hint" type="id" />
+</resources>

@@ -1,0 +1,880 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:id="@+id/page_profile"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical"
+    android:background="@color/v3_page_bg"
+    android:visibility="gone">
+
+    <!-- 顶部工具栏 (高度 48dp, 采用 barBg 与状态栏浑然一体, 底部细分割线) -->
+    <LinearLayout
+        android:id="@+id/toolbar_profile_container"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="48dp"
+            android:orientation="horizontal"
+            android:gravity="center_vertical"
+            android:paddingStart="20dp"
+            android:paddingEnd="16dp">
+
+            <TextView
+                android:id="@+id/tv_toolbar_profile_title"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="@string/profile_title"
+                android:textSize="19sp"
+                android:textStyle="bold"
+                android:textColor="@color/v3_text_title" />
+
+            <!-- 更多操作按钮 (32x32dp 圆形点击域) -->
+            <ImageView
+                android:id="@+id/iv_profile_more"
+                android:layout_width="32dp"
+                android:layout_height="32dp"
+                android:padding="7dp"
+                android:src="@drawable/ic_more_vert"
+                android:contentDescription="@string/cd_more_options"
+                app:tint="@color/v3_text_secondary" />
+        </LinearLayout>
+
+        <View
+            android:id="@+id/divider_profile_toolbar"
+            android:layout_width="match_parent"
+            android:layout_height="1dp"
+            android:background="@color/v3_border_light" />
+    </LinearLayout>
+
+    <!-- 主滚动视图 -->
+    <androidx.core.widget.NestedScrollView
+        android:id="@+id/scroll_profile_content"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:fillViewport="true"
+        android:overScrollMode="never">
+
+        <LinearLayout
+            android:id="@+id/layout_profile_content_inner"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:paddingStart="16dp"
+            android:paddingEnd="16dp"
+            android:paddingTop="16dp"
+            android:paddingBottom="48dp">
+
+            <!-- 1. 顶部身份信息卡片 (方案二: 圆角 18dp, padding 18dp 16dp, 支持已登录与访客双态) -->
+            <com.google.android.material.card.MaterialCardView
+                android:id="@+id/card_profile_hero"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                app:cardCornerRadius="18dp"
+                app:cardElevation="0dp"
+                app:strokeWidth="1dp"
+                app:strokeColor="@color/v3_border_nav"
+                app:cardBackgroundColor="@color/card_bg">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="horizontal"
+                    android:gravity="center_vertical"
+                    android:paddingStart="16dp"
+                    android:paddingEnd="16dp"
+                    android:paddingTop="18dp"
+                    android:paddingBottom="18dp">
+
+                    <!-- 已登录状态视图 (由真实会话状态驱动) -->
+                    <LinearLayout
+                        android:id="@+id/hero_logged_in"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:orientation="horizontal"
+                        android:gravity="center_vertical"
+                        android:visibility="gone"
+                        tools:visibility="visible">
+
+                        <!-- 头像区域 (已登录) -->
+                        <FrameLayout
+                            android:layout_width="52dp"
+                            android:layout_height="52dp">
+
+                            <com.google.android.material.card.MaterialCardView
+                                android:id="@+id/card_profile_avatar"
+                                android:layout_width="52dp"
+                                android:layout_height="52dp"
+                                app:cardCornerRadius="26dp"
+                                app:cardElevation="0dp"
+                                app:strokeWidth="2dp"
+                                app:strokeColor="@color/brand_primary"
+                                app:cardBackgroundColor="@color/shelf_badge_bg">
+
+                                <TextView
+                                    android:id="@+id/tv_profile_avatar_text"
+                                    android:layout_width="match_parent"
+                                    android:layout_height="match_parent"
+                                    android:gravity="center"
+                                    android:text=""
+                                    tools:text="U"
+                                    android:textSize="20sp"
+                                    android:textStyle="bold"
+                                    android:textColor="@color/brand_primary" />
+                            </com.google.android.material.card.MaterialCardView>
+
+                            <!-- 在线状态指示圆点 -->
+                            <View
+                                android:id="@+id/dot_profile_online"
+                                android:layout_width="13dp"
+                                android:layout_height="13dp"
+                                android:layout_gravity="bottom|end"
+                                android:background="@drawable/bg_profile_online_dot" />
+                        </FrameLayout>
+
+                        <!-- 用户名与已登录副标题 -->
+                        <LinearLayout
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:layout_marginStart="14dp"
+                            android:orientation="vertical">
+
+                            <TextView
+                                android:id="@+id/tv_profile_name"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text=""
+                                tools:text="Reader"
+                                android:textSize="16.5sp"
+                                android:textStyle="bold"
+                                android:textColor="@color/v3_text_title" />
+
+                            <TextView
+                                android:id="@+id/tv_profile_subtext"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="3dp"
+                                android:text="@string/profile_ao3_logged_in_desc"
+                                android:textSize="12sp"
+                                android:textColor="@color/v3_text_secondary" />
+                        </LinearLayout>
+                    </LinearLayout>
+
+                    <!-- 未登录访客状态视图 -->
+                    <LinearLayout
+                        android:id="@+id/hero_guest"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:orientation="horizontal"
+                        android:gravity="center_vertical"
+                        android:visibility="visible">
+
+                        <!-- 头像区域 (未登录: 虚线框 + 访客图标) -->
+                        <FrameLayout
+                            android:id="@+id/layout_profile_avatar_guest"
+                            android:layout_width="52dp"
+                            android:layout_height="52dp">
+
+                            <ImageView
+                                android:id="@+id/iv_profile_guest_avatar"
+                                android:layout_width="24dp"
+                                android:layout_height="24dp"
+                                android:layout_gravity="center"
+                                android:src="@drawable/ic_person"
+                                app:tint="@color/v3_text_muted" />
+                        </FrameLayout>
+
+                        <!-- 登录引导文本 -->
+                        <LinearLayout
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:layout_marginStart="14dp"
+                            android:orientation="vertical">
+
+                            <TextView
+                                android:id="@+id/tv_profile_guest_name"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="@string/profile_ao3_guest_login_title"
+                                android:textSize="16.5sp"
+                                android:textStyle="bold"
+                                android:textColor="@color/v3_text_title" />
+
+                            <TextView
+                                android:id="@+id/tv_profile_guest_subtext"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="3dp"
+                                android:text="@string/profile_ao3_guest_desc"
+                                android:textSize="12sp"
+                                android:textColor="@color/v3_text_secondary" />
+                        </LinearLayout>
+                    </LinearLayout>
+
+                    <!-- 右侧交互箭头 (按下时触发向右平移动画与高亮) -->
+                    <ImageView
+                        android:id="@+id/iv_profile_arrow"
+                        android:layout_width="20dp"
+                        android:layout_height="20dp"
+                        android:src="@drawable/ic_chevron_right"
+                        app:tint="@color/v3_text_muted" />
+                </LinearLayout>
+            </com.google.android.material.card.MaterialCardView>
+
+            <!-- 2. 中部轻量足迹摘要看板卡片 (方案二: 外层为稳定展示容器，圆角 16dp，padding 16dp) -->
+            <com.google.android.material.card.MaterialCardView
+                android:id="@+id/card_profile_footprint"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="14dp"
+                app:cardCornerRadius="16dp"
+                app:cardElevation="0dp"
+                app:strokeWidth="1dp"
+                app:strokeColor="@color/v3_border_nav"
+                app:cardBackgroundColor="@color/card_bg">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:padding="16dp">
+
+                    <!-- 看板头部 -->
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="horizontal"
+                        android:gravity="center_vertical">
+
+                        <ImageView
+                            android:id="@+id/iv_footprint_header_icon"
+                            android:layout_width="18dp"
+                            android:layout_height="18dp"
+                            android:src="@drawable/ic_history"
+                            app:tint="@color/brand_primary" />
+
+                        <TextView
+                            android:id="@+id/tv_footprint_header_title"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:layout_marginStart="7dp"
+                            android:text="@string/profile_section_footprint"
+                            android:textSize="13.5sp"
+                            android:textStyle="bold"
+                            android:textColor="@color/v3_text_title" />
+
+                        <!-- 全部足迹独立轻量链接 (按下时高亮背景与微缩放) -->
+                        <LinearLayout
+                            android:id="@+id/btn_footprint_all"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:orientation="horizontal"
+                            android:gravity="center_vertical"
+                            android:paddingStart="6dp"
+                            android:paddingEnd="4dp"
+                            android:paddingTop="3dp"
+                            android:paddingBottom="3dp">
+
+                            <TextView
+                                android:id="@+id/tv_footprint_all_text"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="@string/profile_btn_all_footprints"
+                                android:textSize="12sp"
+                                android:textStyle="bold"
+                                android:textColor="@color/brand_primary" />
+
+                            <ImageView
+                                android:id="@+id/iv_footprint_all_arrow"
+                                android:layout_width="14dp"
+                                android:layout_height="14dp"
+                                android:src="@drawable/ic_chevron_right"
+                                app:tint="@color/brand_primary" />
+                        </LinearLayout>
+                    </LinearLayout>
+
+                    <!-- 足迹作品摘要条目框 (方案二: 核心可点击项，圆角 12dp, padding 12dp 14dp, 按下时出现描边与微缩放) -->
+                    <LinearLayout
+                        android:id="@+id/layout_footprint_entry"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="12dp"
+                        android:orientation="vertical"
+                        android:paddingStart="14dp"
+                        android:paddingEnd="14dp"
+                        android:paddingTop="12dp"
+                        android:paddingBottom="12dp">
+
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:orientation="horizontal"
+                            android:gravity="center_vertical">
+
+                            <LinearLayout
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_weight="1"
+                                android:orientation="vertical">
+
+                                <TextView
+                                    android:id="@+id/tv_footprint_work_title"
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:text=""
+                                    android:maxLines="1"
+                                    android:ellipsize="end"
+                                    android:textSize="14.5sp"
+                                    android:textStyle="bold"
+                                    android:textColor="@color/v3_text_title" />
+
+                                <TextView
+                                    android:id="@+id/tv_footprint_chapter_info"
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:layout_marginTop="2dp"
+                                    android:text=""
+                                    android:maxLines="1"
+                                    android:ellipsize="end"
+                                    android:textSize="12sp"
+                                    android:textColor="@color/v3_text_secondary" />
+                            </LinearLayout>
+
+                            <!-- 进度胶囊 (方案二: cardBg 底色 + 1px 细微描边 + 主色字) -->
+                            <TextView
+                                android:id="@+id/tv_footprint_progress_badge"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text=""
+                                android:textSize="12sp"
+                                android:textStyle="bold"
+                                android:textColor="@color/brand_primary"
+                                android:paddingStart="8dp"
+                                android:paddingEnd="8dp"
+                                android:paddingTop="2dp"
+                                android:paddingBottom="2dp" />
+                        </LinearLayout>
+
+                        <!-- 进度条 (方案二: 高度 5dp, cardBg 轨道底色, accent 填充, 圆角 3dp) -->
+                        <ProgressBar
+                            android:id="@+id/pb_footprint_progress"
+                            style="?android:attr/progressBarStyleHorizontal"
+                            android:layout_width="match_parent"
+                            android:layout_height="5dp"
+                            android:layout_marginTop="9dp"
+                            android:layout_marginBottom="9dp"
+                            android:max="100"
+                            android:progress="0"
+                            android:progressDrawable="@drawable/bg_profile_progress" />
+
+                        <!-- 底部信息行 -->
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:orientation="horizontal"
+                            android:gravity="center_vertical">
+
+                            <TextView
+                                android:id="@+id/tv_footprint_last_read"
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_weight="1"
+                                android:text=""
+                                android:maxLines="1"
+                                android:ellipsize="end"
+                                android:textSize="11.5sp"
+                                android:textColor="@color/v3_text_muted" />
+
+                            <LinearLayout
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:orientation="horizontal"
+                                android:gravity="center_vertical">
+
+                                <TextView
+                                    android:id="@+id/tv_footprint_cta_text"
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:text="@string/profile_btn_continue_reading"
+                                    android:textSize="11.5sp"
+                                    android:textStyle="bold"
+                                    android:textColor="@color/brand_primary" />
+
+                                <ImageView
+                                    android:id="@+id/iv_footprint_cta_arrow"
+                                    android:layout_width="13dp"
+                                    android:layout_height="13dp"
+                                    android:layout_marginStart="3dp"
+                                    android:src="@drawable/ic_arrow_forward"
+                                    app:tint="@color/brand_primary" />
+                            </LinearLayout>
+                        </LinearLayout>
+                    </LinearLayout>
+
+                    <!-- 无足迹空状态 -->
+                    <LinearLayout
+                        android:id="@+id/layout_footprint_empty"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="12dp"
+                        android:orientation="vertical"
+                        android:gravity="center"
+                        android:paddingStart="14dp"
+                        android:paddingEnd="14dp"
+                        android:paddingTop="18dp"
+                        android:paddingBottom="18dp"
+                        android:visibility="gone">
+
+                        <TextView
+                            android:id="@+id/tv_footprint_empty_title"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="@string/profile_footprint_empty_title"
+                            android:textSize="13.5sp"
+                            android:textStyle="bold"
+                            android:textColor="@color/v3_text_secondary" />
+
+                        <TextView
+                            android:id="@+id/tv_footprint_empty_subtext"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="4dp"
+                            android:text="@string/profile_footprint_empty_desc"
+                            android:textSize="11.5sp"
+                            android:textColor="@color/v3_text_muted" />
+                    </LinearLayout>
+                </LinearLayout>
+            </com.google.android.material.card.MaterialCardView>
+
+            <!-- 快捷功能看板 标题 -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="16dp"
+                android:layout_marginBottom="8dp"
+                android:paddingStart="4dp"
+                android:paddingEnd="4dp"
+                android:orientation="horizontal"
+                android:gravity="center_vertical">
+
+                <TextView
+                    android:id="@+id/tv_label_tiles_section"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:text="@string/profile_section_quick_board"
+                    android:textSize="13sp"
+                    android:textStyle="bold"
+                    android:textColor="@color/v3_text_secondary" />
+
+                <TextView
+                    android:id="@+id/tv_helper_tiles_section"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/profile_board_subtitle"
+                    android:textSize="11sp"
+                    android:textColor="@color/v3_text_muted" />
+            </LinearLayout>
+
+            <!-- 3. 核心功能 2x2 磁贴矩阵 (方案二: 圆角 16dp, padding 14dp 14dp 13dp, 最小高度 112dp) -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical">
+
+                <!-- 第一行: 稍后再赞 & 稍后再评 -->
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="horizontal">
+
+                    <!-- 磁贴 1: 稍后再赞 (按下时边框变为 accent 主色描边高亮) -->
+                    <com.google.android.material.card.MaterialCardView
+                        android:id="@+id/card_tile_kudos"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:layout_marginEnd="6dp"
+                        app:cardCornerRadius="16dp"
+                        app:cardElevation="0dp"
+                        app:strokeWidth="1dp"
+                        app:strokeColor="@color/v3_border_nav"
+                        app:cardBackgroundColor="@color/card_bg">
+
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:orientation="vertical"
+                            android:minHeight="112dp"
+                            android:paddingStart="14dp"
+                            android:paddingEnd="14dp"
+                            android:paddingTop="14dp"
+                            android:paddingBottom="13dp">
+
+                            <LinearLayout
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:orientation="horizontal"
+                                android:gravity="center_vertical">
+
+                                <FrameLayout
+                                    android:id="@+id/bubble_tile_kudos"
+                                    android:layout_width="36dp"
+                                    android:layout_height="36dp"
+                                    android:background="@drawable/bg_profile_icon_bubble">
+
+                                    <ImageView
+                                        android:id="@+id/iv_tile_kudos"
+                                        android:layout_width="19dp"
+                                        android:layout_height="19dp"
+                                        android:layout_gravity="center"
+                                        android:src="@drawable/ic_favorite"
+                                        app:tint="@color/brand_primary" />
+                                </FrameLayout>
+
+                                <View
+                                    android:layout_width="0dp"
+                                    android:layout_height="0dp"
+                                    android:layout_weight="1" />
+
+                                <!-- 稍后再赞待重试数量 -->
+                                <TextView
+                                    android:id="@+id/tv_tile_kudos_count"
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:text="0"
+                                    android:textSize="15sp"
+                                    android:textColor="@color/v3_text_muted" />
+                            </LinearLayout>
+
+                            <TextView
+                                android:id="@+id/tv_tile_kudos_title"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="10dp"
+                                android:text="@string/profile_tile_later_kudos"
+                                android:textSize="13.5sp"
+                                android:textStyle="bold"
+                                android:textColor="@color/v3_text_title" />
+
+                            <TextView
+                                android:id="@+id/tv_tile_kudos_subtext"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="2dp"
+                                android:text="@string/profile_tile_later_kudos_empty"
+                                android:textSize="11sp"
+                                android:textColor="@color/v3_text_muted" />
+                        </LinearLayout>
+                    </com.google.android.material.card.MaterialCardView>
+
+                    <!-- 磁贴 2: 稍后再评 (按下时边框变为 accent 主色描边高亮) -->
+                    <com.google.android.material.card.MaterialCardView
+                        android:id="@+id/card_tile_comment"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:layout_marginStart="6dp"
+                        app:cardCornerRadius="16dp"
+                        app:cardElevation="0dp"
+                        app:strokeWidth="1dp"
+                        app:strokeColor="@color/v3_border_nav"
+                        app:cardBackgroundColor="@color/card_bg">
+
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:orientation="vertical"
+                            android:minHeight="112dp"
+                            android:paddingStart="14dp"
+                            android:paddingEnd="14dp"
+                            android:paddingTop="14dp"
+                            android:paddingBottom="13dp">
+
+                            <LinearLayout
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:orientation="horizontal"
+                                android:gravity="center_vertical">
+
+                                <FrameLayout
+                                    android:id="@+id/bubble_tile_comment"
+                                    android:layout_width="36dp"
+                                    android:layout_height="36dp"
+                                    android:background="@drawable/bg_profile_icon_bubble">
+
+                                    <ImageView
+                                        android:id="@+id/iv_tile_comment"
+                                        android:layout_width="19dp"
+                                        android:layout_height="19dp"
+                                        android:layout_gravity="center"
+                                        android:src="@drawable/ic_comment"
+                                        app:tint="@color/brand_primary" />
+                                </FrameLayout>
+
+                                <View
+                                    android:layout_width="0dp"
+                                    android:layout_height="0dp"
+                                    android:layout_weight="1" />
+
+                                <!-- 未实现功能占位标识 -->
+                                <TextView
+                                    android:id="@+id/tv_tile_comment_count"
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:text="--"
+                                    android:textSize="15sp"
+                                    android:textColor="@color/v3_text_muted" />
+                            </LinearLayout>
+
+                            <TextView
+                                android:id="@+id/tv_tile_comment_title"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="10dp"
+                                android:text="@string/profile_tile_later_comments"
+                                android:textSize="13.5sp"
+                                android:textStyle="bold"
+                                android:textColor="@color/v3_text_title" />
+
+                            <TextView
+                                android:id="@+id/tv_tile_comment_subtext"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="2dp"
+                                android:text="@string/common_wip_short"
+                                android:textSize="11sp"
+                                android:textColor="@color/v3_text_muted" />
+                        </LinearLayout>
+                    </com.google.android.material.card.MaterialCardView>
+                </LinearLayout>
+
+                <!-- 第二行: 术语对照库 & 扩展预留位 -->
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="12dp"
+                    android:orientation="horizontal">
+
+                    <!-- 磁贴 3: 术语对照库 (按下时边框变为 accent 主色描边高亮) -->
+                    <com.google.android.material.card.MaterialCardView
+                        android:id="@+id/card_tile_terms"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:layout_marginEnd="6dp"
+                        app:cardCornerRadius="16dp"
+                        app:cardElevation="0dp"
+                        app:strokeWidth="1dp"
+                        app:strokeColor="@color/v3_border_nav"
+                        app:cardBackgroundColor="@color/card_bg">
+
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:orientation="vertical"
+                            android:minHeight="112dp"
+                            android:paddingStart="14dp"
+                            android:paddingEnd="14dp"
+                            android:paddingTop="14dp"
+                            android:paddingBottom="13dp">
+
+                            <LinearLayout
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:orientation="horizontal"
+                                android:gravity="center_vertical">
+
+                                <FrameLayout
+                                    android:id="@+id/bubble_tile_terms"
+                                    android:layout_width="36dp"
+                                    android:layout_height="36dp"
+                                    android:background="@drawable/bg_profile_icon_bubble">
+
+                                    <ImageView
+                                        android:id="@+id/iv_tile_terms"
+                                        android:layout_width="19dp"
+                                        android:layout_height="19dp"
+                                        android:layout_gravity="center"
+                                        android:src="@drawable/ic_menu_book"
+                                        app:tint="@color/brand_primary" />
+                                </FrameLayout>
+
+                                <View
+                                    android:layout_width="0dp"
+                                    android:layout_height="0dp"
+                                    android:layout_weight="1" />
+
+                                <TextView
+                                    android:id="@+id/tv_tile_terms_count"
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:text="0"
+                                    android:textSize="15sp"
+                                    android:textStyle="bold"
+                                    android:textColor="@color/v3_text_muted" />
+                            </LinearLayout>
+
+                            <TextView
+                                android:id="@+id/tv_tile_terms_title"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="10dp"
+                                android:text="@string/profile_tile_glossary"
+                                android:textSize="13.5sp"
+                                android:textStyle="bold"
+                                android:textColor="@color/v3_text_title" />
+
+                            <TextView
+                                android:id="@+id/tv_tile_terms_subtext"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="2dp"
+                                android:text="@string/profile_tile_glossary_empty"
+                                android:textSize="11sp"
+                                android:textColor="@color/v3_text_muted" />
+                        </LinearLayout>
+                    </com.google.android.material.card.MaterialCardView>
+
+                    <!-- 磁贴 4: 扩展预留位 (方案二: 1px dashed 虚线描边、透明底，按下时变深色描边与微灰底) -->
+                    <LinearLayout
+                        android:id="@+id/layout_tile_reserved"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:layout_marginStart="6dp"
+                        android:minHeight="112dp"
+                        android:orientation="vertical"
+                        android:paddingStart="14dp"
+                        android:paddingEnd="14dp"
+                        android:paddingTop="14dp"
+                        android:paddingBottom="13dp">
+
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:orientation="horizontal"
+                            android:gravity="center_vertical">
+
+                            <FrameLayout
+                                android:id="@+id/bubble_tile_reserved"
+                                android:layout_width="36dp"
+                                android:layout_height="36dp"
+                                android:background="@drawable/bg_profile_icon_bubble">
+
+                                <ImageView
+                                    android:id="@+id/iv_tile_reserved"
+                                    android:layout_width="19dp"
+                                    android:layout_height="19dp"
+                                    android:layout_gravity="center"
+                                    android:src="@drawable/ic_add"
+                                    app:tint="@color/v3_text_muted" />
+                            </FrameLayout>
+
+                            <View
+                                android:layout_width="0dp"
+                                android:layout_height="0dp"
+                                android:layout_weight="1" />
+
+                            <!-- 纯净空态加号 (方案二: text-muted, font-weight 500, font-size 14px) -->
+                            <TextView
+                                android:id="@+id/tv_tile_reserved_count"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="+"
+                                android:textSize="15sp"
+                                android:textColor="@color/v3_text_muted" />
+                        </LinearLayout>
+
+                        <TextView
+                            android:id="@+id/tv_tile_reserved_title"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="10dp"
+                            android:text="@string/profile_tile_extension_slot"
+                            android:textSize="13.5sp"
+                            android:textStyle="bold"
+                            android:textColor="@color/v3_text_secondary" />
+
+                        <TextView
+                            android:id="@+id/tv_tile_reserved_subtext"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="2dp"
+                            android:text="@string/common_more_wip_short"
+                            android:textSize="11sp"
+                            android:textColor="@color/v3_text_muted" />
+                    </LinearLayout>
+                </LinearLayout>
+            </LinearLayout>
+
+            <!-- 4. 早期开发版本告示板 (方案二: 1px dashed 虚线、surfaceBg 灰底、不可点击、32x32dp cardBg 图标框) -->
+            <LinearLayout
+                android:id="@+id/layout_profile_notice"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="14dp"
+                android:orientation="horizontal"
+                android:gravity="center_vertical"
+                android:paddingStart="16dp"
+                android:paddingEnd="16dp"
+                android:paddingTop="14dp"
+                android:paddingBottom="14dp">
+
+                <!-- 内部独立图标框：32x32dp，8dp圆角，cardBg 底色，细描边 -->
+                <FrameLayout
+                    android:id="@+id/box_notice_icon"
+                    android:layout_width="32dp"
+                    android:layout_height="32dp">
+
+                    <ImageView
+                        android:id="@+id/iv_notice_icon"
+                        android:layout_width="17dp"
+                        android:layout_height="17dp"
+                        android:layout_gravity="center"
+                        android:src="@drawable/ic_priority_high"
+                        app:tint="@color/v3_text_muted" />
+                </FrameLayout>
+
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:layout_marginStart="12dp"
+                    android:orientation="vertical">
+
+                    <TextView
+                        android:id="@+id/tv_notice_title"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="@string/common_early_dev_title"
+                        android:textSize="13sp"
+                        android:textStyle="bold"
+                        android:textColor="@color/v3_text_title" />
+
+                    <TextView
+                        android:id="@+id/tv_notice_subtext"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="3dp"
+                        android:lineSpacingExtra="2dp"
+                        android:text="@string/common_early_dev_subtitle"
+                        android:textSize="11.5sp"
+                        android:textColor="@color/v3_text_muted" />
+                </LinearLayout>
+            </LinearLayout>
+
+        </LinearLayout>
+    </androidx.core.widget.NestedScrollView>
+
+</LinearLayout>

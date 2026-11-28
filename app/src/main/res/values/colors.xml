@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Brand Colors -->
+    <color name="brand_primary">#4A6572</color>
+    <color name="brand_primary_dark">#344955</color>
+    <color name="brand_accent">#F9AA33</color>
+
+    <color name="black">#FF000000</color>
+    <color name="white">#FFFFFFFF</color>
+
+    <!-- Reader Parchment (Eye Care) Theme -->
+    <color name="reader_bg_parchment">#FAF7F2</color>
+    <color name="reader_text_parchment">#2C2B29</color>
+    <color name="reader_bar_bg">#F3EDE3</color>
+    <color name="reader_bar_border">#E4DDD3</color>
+    <color name="reader_bar_text">#3E3A35</color>
+    <color name="reader_bar_icon">#5C564E</color>
+    <color name="reader_footer_text">#9C958A</color>
+
+    <!-- Main Entry Screen Colors -->
+    <color name="main_bg">#F7F8FA</color>
+    <color name="card_bg">#FFFFFF</color>
+    <color name="text_primary">#222222</color>
+    <color name="text_secondary">#777777</color>
+
+    <!-- Shelf Colors -->
+    <color name="shelf_badge_bg">#EEF2F6</color>
+    <color name="shelf_badge_text">#64748B</color>
+    <color name="empty_state_icon_bg">#ECEFF1</color>
+
+    <!-- Navigation & UI Colors -->
+    <color name="v3_page_bg">#F7F8FA</color>
+    <color name="v3_border_light">#F1F5F9</color>
+    <color name="v3_border_nav">#E2E8F0</color>
+    <color name="v3_text_title">#1E293B</color>
+    <color name="v3_text_secondary">#64748B</color>
+    <color name="v3_text_muted">#94A3B8</color>
+    <color name="v3_tag_bg">#F1F5F9</color>
+    <color name="v3_tag_text">#64748B</color>
+    <color name="v3_nav_active">#4A6572</color>
+    <color name="v3_nav_inactive">#94A3B8</color>
+</resources>

@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/item_chapter_container"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical"
+    android:paddingStart="22dp"
+    android:paddingEnd="22dp"
+    android:paddingTop="28dp"
+    android:paddingBottom="32dp">
+
+    <!-- Chapter Heading -->
+    <TextView
+        android:id="@+id/tv_item_chapter_title"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:layout_marginBottom="24dp"
+        android:textColor="@color/reader_text_parchment"
+        android:textSize="22sp"
+        android:textStyle="bold"
+        android:letterSpacing="0.02" />
+
+    <!-- Main Chapter Reading Text -->
+    <TextView
+        android:id="@+id/tv_item_chapter_content"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:textColor="@color/reader_text_parchment"
+        android:textSize="17sp"
+        android:lineSpacingMultiplier="1.45"
+        android:letterSpacing="0.01"
+        android:breakStrategy="simple"
+        android:hyphenationFrequency="none"
+        android:textIsSelectable="true" />
+
+    <!-- Bilingual Paragraph List (when paragraph translation is active) -->
+    <LinearLayout
+        android:id="@+id/layout_chapter_paragraphs"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:visibility="gone" />
+
+    <!-- Subtle Chapter Break Decorator -->
+    <LinearLayout
+        android:id="@+id/layout_chapter_divider"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center"
+        android:layout_marginTop="36dp"
+        android:layout_marginBottom="12dp">
+
+        <View
+            android:id="@+id/view_chapter_divider_line"
+            android:layout_width="48dp"
+            android:layout_height="1dp"
+            android:background="@color/reader_bar_border" />
+    </LinearLayout>
+
+</LinearLayout>

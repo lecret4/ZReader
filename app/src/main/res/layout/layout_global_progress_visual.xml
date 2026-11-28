@@ -1,0 +1,133 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:id="@+id/bookmark_root_card"
+    android:layout_width="wrap_content"
+    android:layout_height="wrap_content"
+    android:clickable="true"
+    android:focusable="true">
+
+    <!-- ================= 1. 收拢态：书签迷你形态 ================= -->
+    <LinearLayout
+        android:id="@+id/layout_bookmark_collapsed"
+        android:layout_width="wrap_content"
+        android:layout_height="36dp"
+        android:orientation="horizontal"
+        android:gravity="center_vertical"
+        android:paddingStart="12dp"
+        android:paddingEnd="12dp"
+        android:visibility="visible">
+
+        <ImageView
+            android:id="@+id/iv_collapsed_icon"
+            android:layout_width="16dp"
+            android:layout_height="16dp"
+            android:layout_marginEnd="6dp"
+            android:src="@drawable/ic_chevron_left"
+            android:contentDescription="@string/progress_expand_detail_cd" />
+
+        <TextView
+            android:id="@+id/tv_collapsed_text"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:maxWidth="170dp"
+            android:singleLine="true"
+            android:ellipsize="end"
+            android:textSize="12sp"
+            android:textStyle="bold"
+            tools:text="正在加载下一页" />
+
+        <ProgressBar
+            android:id="@+id/pb_collapsed_loading"
+            style="?android:attr/progressBarStyleSmall"
+            android:layout_width="14dp"
+            android:layout_height="14dp"
+            android:layout_marginStart="6dp"
+            android:indeterminate="true" />
+
+    </LinearLayout>
+
+    <!-- ================= 2. 展开态：详细进展面板 ================= -->
+    <LinearLayout
+        android:id="@+id/layout_bookmark_expanded"
+        android:layout_width="280dp"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:paddingStart="14dp"
+        android:paddingEnd="14dp"
+        android:paddingTop="10dp"
+        android:paddingBottom="12dp"
+        android:visibility="gone"
+        tools:visibility="visible">
+
+        <!-- 头部：折叠收起按键 + 主标题 + 状态/总耗时 -->
+        <RelativeLayout
+            android:id="@+id/layout_expanded_header"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:clickable="true"
+            android:focusable="true">
+
+            <ImageView
+                android:id="@+id/iv_expanded_collapse"
+                android:layout_width="20dp"
+                android:layout_height="20dp"
+                android:layout_alignParentStart="true"
+                android:layout_centerVertical="true"
+                android:src="@drawable/ic_expand_more"
+                android:contentDescription="@string/progress_collapse_detail_cd" />
+
+            <TextView
+                android:id="@+id/tv_expanded_title"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_toEndOf="@id/iv_expanded_collapse"
+                android:layout_toStartOf="@id/tv_expanded_status"
+                android:layout_centerVertical="true"
+                android:layout_marginStart="8dp"
+                android:layout_marginEnd="8dp"
+                android:singleLine="true"
+                android:ellipsize="end"
+                android:textSize="13sp"
+                android:textStyle="bold"
+                tools:text="正在加载下一页" />
+
+            <TextView
+                android:id="@+id/tv_expanded_status"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_alignParentEnd="true"
+                android:layout_centerVertical="true"
+                android:textSize="11.5sp"
+                tools:text="进行中" />
+
+        </RelativeLayout>
+
+        <!-- 细分割线 -->
+        <View
+            android:id="@+id/divider_expanded"
+            android:layout_width="match_parent"
+            android:layout_height="1dp"
+            android:layout_marginTop="8dp"
+            android:layout_marginBottom="8dp" />
+
+        <!-- 详细过程列表滚动区 -->
+        <androidx.core.widget.NestedScrollView
+            android:id="@+id/scroll_steps"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:maxHeight="260dp"
+            android:overScrollMode="never"
+            android:scrollbars="vertical">
+
+            <LinearLayout
+                android:id="@+id/layout_steps_container"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical" />
+
+        </androidx.core.widget.NestedScrollView>
+
+    </LinearLayout>
+
+</FrameLayout>

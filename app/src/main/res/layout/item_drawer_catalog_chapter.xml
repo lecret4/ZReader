@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:id="@+id/item_drawer_chapter_root"
+    android:layout_width="match_parent"
+    android:layout_height="35dp"
+    android:orientation="horizontal"
+    android:gravity="center_vertical"
+    android:paddingStart="8dp"
+    android:paddingEnd="8dp"
+    android:clickable="true"
+    android:focusable="true">
+
+    <!-- 01/02 序号 -->
+    <TextView
+        android:id="@+id/tv_drawer_chapter_num"
+        android:layout_width="26dp"
+        android:layout_height="wrap_content"
+        tools:text="01"
+        android:textSize="11.5sp"
+        android:textStyle="bold"
+        android:textColor="#A8A094"
+        android:includeFontPadding="false"
+        android:gravity="center_vertical" />
+
+    <!-- 章节名称 -->
+    <TextView
+        android:id="@+id/tv_drawer_chapter_title"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_weight="1"
+        tools:text="Chapter Title"
+        android:textSize="13.5sp"
+        android:textColor="#3D3730"
+        android:singleLine="true"
+        android:ellipsize="end"
+        android:includeFontPadding="false"
+        android:gravity="center_vertical" />
+
+    <!-- 在读 标签 -->
+    <TextView
+        android:id="@+id/tv_drawer_reading_now"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="8dp"
+        android:background="@drawable/bg_reading_now_badge"
+        android:text="@string/reader_catalog_reading_badge"
+        android:textColor="#FFFFFF"
+        android:textSize="10sp"
+        android:textStyle="bold"
+        android:paddingStart="6dp"
+        android:paddingEnd="6dp"
+        android:paddingTop="1.5dp"
+        android:paddingBottom="1.5dp"
+        android:visibility="gone" />
+
+</LinearLayout>

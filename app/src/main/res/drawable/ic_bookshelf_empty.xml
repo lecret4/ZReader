@@ -1,0 +1,21 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="96dp"
+    android:height="96dp"
+    android:viewportWidth="96"
+    android:viewportHeight="96">
+  <!-- Shelf frame -->
+  <path
+      android:fillColor="#B0BEC5"
+      android:pathData="M12,20h72v4h-72zM12,48h72v4h-72zM12,76h72v4h-72z"/>
+  <path
+      android:fillColor="#90A4AE"
+      android:pathData="M12,20v60h4v-60zM80,20v60h4v-60z"/>
+  <!-- Top shelf books -->
+  <path
+      android:fillColor="#78909C"
+      android:pathData="M22,28h8v20h-8zM32,24h7v24h-7zM41,30h8v18h-8z"/>
+  <!-- Middle shelf book (tilted) -->
+  <path
+      android:fillColor="#CFD8DC"
+      android:pathData="M24,56h6v20h-6zM32,56h7v20h-7zM52,58l14,18h-8l-12,-18z"/>
+</vector>

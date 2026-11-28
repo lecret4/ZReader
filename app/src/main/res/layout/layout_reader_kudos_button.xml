@@ -1,0 +1,80 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/kudos_anchor_container"
+    android:layout_width="48dp"
+    android:layout_height="48dp"
+    android:layout_gravity="bottom|end"
+    android:layout_marginEnd="16dp"
+    android:layout_marginBottom="112dp"
+    android:elevation="14dp"
+    android:clipChildren="false"
+    android:clipToPadding="false"
+    android:visibility="gone">
+
+    <!-- 方案 A: 纸上朱砂墨晕扩散波 (Organic Cinnabar Ink Bloom Wave) -->
+    <View
+        android:id="@+id/v_kudos_ink_bloom"
+        android:layout_width="48dp"
+        android:layout_height="48dp"
+        android:layout_gravity="center"
+        android:background="@drawable/bg_reader_kudos_ink_bloom"
+        android:alpha="0"
+        android:visibility="gone" />
+
+    <!-- 方案 A: 金石印章按键本体 (Ink Stamp Button Body) -->
+    <FrameLayout
+        android:id="@+id/btn_reader_kudos"
+        android:layout_width="48dp"
+        android:layout_height="48dp"
+        android:layout_gravity="center"
+        android:elevation="4dp"
+        android:clickable="true"
+        android:focusable="true"
+        android:foreground="?attr/selectableItemBackgroundBorderless">
+
+        <!-- 1. 外层圆形微浮雕底板 (Outer Seal Base) -->
+        <View
+            android:id="@+id/kudos_btn_bg"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:background="@drawable/bg_reader_kudos_button" />
+
+        <!-- 2. 内圈同心虚线暗纹印槽 (Double-rim Carving Motif) -->
+        <View
+            android:id="@+id/kudos_btn_inner_ring"
+            android:layout_width="40dp"
+            android:layout_height="40dp"
+            android:layout_gravity="center"
+            android:background="@drawable/bg_reader_kudos_inner_ring" />
+
+        <!-- 3. 印章顶边倒角微高光层 (Letterpress Bevel Highlight) -->
+        <View
+            android:id="@+id/kudos_btn_highlight"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:background="@drawable/bg_reader_kudos_highlight" />
+
+        <!-- 4. 主体文学手势印文图标 (Thumb Glyph) -->
+        <ImageView
+            android:id="@+id/iv_kudos_icon"
+            android:layout_width="22dp"
+            android:layout_height="22dp"
+            android:layout_gravity="center"
+            android:src="@drawable/ic_thumb_up"
+            app:tint="#8C5D3D"
+            android:contentDescription="@string/reader_kudos_cd" />
+
+        <!-- 5. 简约旋转墨环 Loading (Rotating Ink-Ring Spinner) -->
+        <ProgressBar
+            android:id="@+id/pb_kudos_loading"
+            android:layout_width="20dp"
+            android:layout_height="20dp"
+            android:layout_gravity="center"
+            android:indeterminate="true"
+            android:indeterminateTint="#A83626"
+            android:visibility="gone" />
+
+    </FrameLayout>
+
+</FrameLayout>

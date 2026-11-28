@@ -1,0 +1,764 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- AO3 账号与凭据页：身份视图切换选项卡（登录态） -->
+    <string name="profile_identity_login">登录</string>
+
+    <!-- AO3 账号与凭据页：身份视图切换选项卡（游客态） -->
+    <string name="profile_identity_guest">游客</string>
+
+    <!-- 运行期错误日志分类名：翻译错误 -->
+    <string name="error_log_cat_translation">翻译错误</string>
+
+    <!-- 运行期错误日志分类名：网络错误 -->
+    <string name="error_log_cat_network">网络错误</string>
+
+    <!-- 运行期错误日志分类名：其它异常 -->
+    <string name="error_log_cat_other">其它异常</string>
+
+    <!-- 运行期错误日志：剪贴板分类标签后的聚合失败标记 -->
+    <string name="error_log_agg_failed_suffix">&#160;· 聚合失败</string>
+
+    <!-- 运行期错误日志：剪贴板导出请求原文分隔头 -->
+    <string name="error_log_clip_orig_header">--- 请求原文 ---</string>
+
+    <!-- 运行期错误日志：剪贴板导出返回译文分隔头 -->
+    <string name="error_log_clip_trans_header">--- 返回译文 ---</string>
+
+    <!-- 运行期错误日志：原文或译文为空时的占位显示 -->
+    <string name="error_log_empty_value">(空)</string>
+
+    <!-- 运行期错误日志：文本超出内存预算时的截断后缀 -->
+    <string name="error_log_truncated_suffix">...(已截断)</string>
+
+    <!-- 运行期错误日志来源标签：未捕获异常（%s=线程名） -->
+    <string name="error_src_uncaught">未捕获异常 (%s)</string>
+
+    <!-- 运行期错误日志：未知异常兜底原因 -->
+    <string name="error_reason_unknown">未知异常</string>
+
+    <!-- 运行期错误日志页：复制单条日志成功 Toast -->
+    <string name="error_log_copied_single">已复制该条错误日志</string>
+
+    <!-- 运行期错误日志页：点击全部复制但无日志时的 Toast -->
+    <string name="error_log_copy_empty">当前暂无可复制的错误日志</string>
+
+    <!-- 运行期错误日志页：复制全部日志成功 Toast -->
+    <string name="error_log_copied_all">已复制全部错误日志</string>
+
+    <!-- 运行期错误日志页：点击清空但无日志时的 Toast -->
+    <string name="error_log_clear_empty">当前暂无可清空的错误日志</string>
+
+    <!-- 运行期错误日志页：清空确认弹窗标题 -->
+    <string name="error_log_clear_title">清空错误日志</string>
+
+    <!-- 运行期错误日志页：清空确认弹窗正文 -->
+    <string name="error_log_clear_msg">确定清空本次运行期间已记录的全部错误日志吗？</string>
+
+    <!-- 运行期错误日志页：已清空 Toast -->
+    <string name="error_log_cleared_toast">已清空错误日志</string>
+
+    <!-- 运行期错误日志页：顶栏统计信息（%1$d=条数，%2$,d=已用字符，%3$,d=总预算） -->
+    <string name="error_log_stats_format">%1$d 条记录 · %2$,d / %3$,d 字符</string>
+
+    <!-- 运行期错误日志页：开关关闭且无日志时的空状态标题 -->
+    <string name="error_log_empty_disabled_title">错误日志记录未开启</string>
+
+    <!-- 运行期错误日志页：开关关闭且无日志时的空状态描述 -->
+    <string name="error_log_empty_disabled_desc">打开上方开关后，本次运行期间产生的错误信息才会留存并显示在此页面</string>
+
+    <!-- 运行期错误日志页：某分类筛选结果为空时的标题 -->
+    <string name="error_log_empty_category_title">该分类下暂无记录</string>
+
+    <!-- 运行期错误日志页：某分类筛选结果为空时的描述（%s=分类名） -->
+    <string name="error_log_empty_category_desc">当前选中的“%s”分类尚无错误信息</string>
+
+    <!-- 运行期错误日志页：已开启记录但暂无日志时的空状态标题 -->
+    <string name="error_log_empty_default_title">暂无错误日志</string>
+
+    <!-- 运行期错误日志页：已开启记录但暂无日志时的空状态描述 -->
+    <string name="error_log_empty_default_desc">已开启本次运行期记录；后续发生的翻译、网络与其它异常将在此处显示</string>
+
+    <!-- 运行期错误日志条目：收起长请求/响应文本按钮 -->
+    <string name="error_log_collapse">收起</string>
+
+    <!-- 运行期错误日志条目：展开完整请求/响应文本按钮 -->
+    <string name="error_log_expand_full">展开完整文本</string>
+
+    <!-- 运行期错误日志来源标签：AO3 书架状态同步 -->
+    <string name="error_src_ao3_shelf_sync">AO3 书架状态同步</string>
+
+    <!-- 运行期错误日志描述：AO3 书架状态刷新失败 -->
+    <string name="error_msg_ao3_shelf_sync_failed">刷新书架状态失败</string>
+
+    <!-- 运行期错误日志来源标签：AO3 标签联想 -->
+    <string name="error_src_ao3_autocomplete">AO3 标签联想</string>
+
+    <!-- 运行期错误日志来源标签：特定分类 AO3 标签联想（%s=分类） -->
+    <string name="error_src_ao3_autocomplete_type">AO3 标签联想 (%s)</string>
+
+    <!-- 运行期错误日志来源标签：AO3 Cookie 管理 -->
+    <string name="error_src_ao3_cookie">Cookie 管理</string>
+
+    <!-- 运行期错误日志来源标签：AO3 点赞 -->
+    <string name="error_src_ao3_kudos">AO3 点赞</string>
+
+    <!-- 运行期错误日志来源标签：AO3 网络请求 -->
+    <string name="error_src_ao3_network">AO3 网络请求</string>
+
+    <!-- 运行期错误日志来源标签：稍后再赞持久化数据 -->
+    <string name="error_src_later_kudos_data">稍后再赞数据</string>
+
+    <!-- 个人中心页顶部主标题 -->
+    <string name="profile_title">我的</string>
+
+    <!-- 个人中心：AO3 账户已登录状态的说明副标题 -->
+    <string name="profile_ao3_logged_in_desc">AO3 账户已登录 · 点击查看凭据与安全说明</string>
+
+    <!-- 个人中心：游客态主标题 -->
+    <string name="profile_ao3_guest_login_title">点击登录 AO3 账户</string>
+
+    <!-- 个人中心：游客态说明副标题 -->
+    <string name="profile_ao3_guest_desc">点击查看游客凭据或登录 AO3 账户</string>
+
+    <!-- 个人中心：最近阅读足迹分区标题 -->
+    <string name="profile_section_footprint">最近阅读足迹</string>
+
+    <!-- 个人中心 & 全部足迹页：全部足迹标题与跳转按钮 -->
+    <string name="profile_btn_all_footprints">全部足迹</string>
+
+    <!-- 个人中心最近足迹卡片：继续阅读按钮 -->
+    <string name="profile_btn_continue_reading">继续阅读</string>
+
+    <!-- 个人中心 & 全部足迹页：暂无阅读足迹空状态标题 -->
+    <string name="profile_footprint_empty_title">暂无阅读足迹</string>
+
+    <!-- 个人中心：暂无阅读足迹时的引导说明 -->
+    <string name="profile_footprint_empty_desc">打开书架或 AO3 作品开始阅读后，将在此记录</string>
+
+    <!-- 个人中心：快捷功能看板分区标题 -->
+    <string name="profile_section_quick_board">快捷功能看板</string>
+
+    <!-- 个人中心：快捷功能看板右侧小标签 -->
+    <string name="profile_board_subtitle">即点即达</string>
+
+    <!-- 个人中心磁贴 & 稍后再赞页标题 -->
+    <string name="profile_tile_later_kudos">稍后再赞</string>
+
+    <!-- 个人中心稍后再赞磁贴 & 队列空状态标题：暂无待重试作品 -->
+    <string name="profile_tile_later_kudos_empty">暂无待重试作品</string>
+
+    <!-- 个人中心磁贴：稍后再评 -->
+    <string name="profile_tile_later_comments">稍后再评</string>
+
+    <!-- 个人中心磁贴 & 术语对照库页主标题 -->
+    <string name="profile_tile_glossary">术语对照库</string>
+
+    <!-- 个人中心术语库磁贴默认副标题：点击新增专属术语 -->
+    <string name="profile_tile_glossary_empty">点击新增专属术语</string>
+
+    <!-- 个人中心磁贴：扩展预留位 -->
+    <string name="profile_tile_extension_slot">扩展预留位</string>
+
+    <!-- AO3 账户与凭据页：顶部栏标题 -->
+    <string name="ao3_account_page_title">AO3 账户与凭据</string>
+
+    <!-- AO3 账户页：已授权登录默认状态描述 -->
+    <string name="ao3_account_auth_status_default">已登录</string>
+
+    <!-- AO3 账户页：会话凭据就绪徽章默认文案 -->
+    <string name="ao3_account_session_ready_badge">会话凭据已就绪</string>
+
+    <!-- AO3 账户页：Cloudflare 凭据未缓存徽章默认文案 -->
+    <string name="ao3_account_cf_uncached_badge">Cloudflare 凭据未缓存</string>
+
+    <!-- AO3 账户页：保存的 Cookie 凭据卡片标题 -->
+    <string name="ao3_account_saved_cookies_title">保存的 Cookie 凭据</string>
+
+    <!-- AO3 账户页：Cookie 展示框空占位提示 -->
+    <string name="ao3_account_no_cookies_hint">暂无保存的 Cookie</string>
+
+    <!-- AO3 账户页：安全与隐私说明卡片标题 -->
+    <string name="ao3_account_security_title">说明</string>
+
+    <!-- AO3 账户页：安全隐私说明第 1 条 -->
+    <string name="ao3_account_security_1">1. 您的账号密码不会被保存，App仅会获取您的 Cookie (相当于临时通行证)，并在本地加密存储，您可以在这里管理已保存的 Cookie，随时删除。</string>
+
+    <!-- AO3 账户页：安全隐私说明第 2 条 -->
+    <string name="ao3_account_security_2">2. Cookie 仅会随网络请求直接发送至 AO3 官网 (archiveofourown.org)，不会上传至任何第三方服务器。</string>
+
+    <!-- AO3 账户页：登录按钮文案 -->
+    <string name="ao3_account_btn_login">登录 AO3 账户</string>
+
+    <!-- AO3 账户页：退出并清空 Cookie 按钮默认文案 -->
+    <string name="ao3_account_btn_logout_and_clear">退出登录并清空全部 Cookie</string>
+
+    <!-- 稍后再赞页：顶栏默认计数占位 -->
+    <string name="later_kudos_count_initial">共 0 篇待点赞作品</string>
+
+    <!-- 稍后再赞页：空状态主标题 -->
+    <string name="later_kudos_empty_title">暂无待重试的点赞请求</string>
+
+    <!-- 稍后再赞页：空状态描述 -->
+    <string name="later_kudos_empty_desc">阅读时若因网络波动或冷却限制导致点赞失败，作品会自动暂存于此队列中</string>
+
+    <!-- 稍后再赞页：底部全部清空按钮 -->
+    <string name="later_kudos_btn_clear_all">全部清空</string>
+
+    <!-- 稍后再赞页：底部全部重试按钮 -->
+    <string name="later_kudos_btn_retry_all">全部重试</string>
+
+    <!-- 稍后再赞列表条目：正在发送点赞状态文本 -->
+    <string name="later_kudos_item_sending">发送中…</string>
+
+    <!-- 运行期错误日志页：顶部页面标题 -->
+    <string name="error_log_title">错误日志</string>
+
+    <!-- 运行期错误日志页：顶栏默认统计文本 -->
+    <string name="error_log_stats_initial">0 条记录 · 0 / 100,000 字符</string>
+
+    <!-- 运行期错误日志页：复制全部日志图标的无障碍描述 -->
+    <string name="error_log_copy_all_cd">复制全部日志</string>
+
+    <!-- 运行期错误日志页：清空全部日志图标的无障碍描述 -->
+    <string name="error_log_clear_all_cd">清空全部日志</string>
+
+    <!-- 运行期错误日志页：开关卡片标题 -->
+    <string name="error_log_switch_title">记录运行期错误日志</string>
+
+    <!-- 运行期错误日志页：开关卡片详细说明 -->
+    <string name="error_log_switch_desc">打开后开始留存本次运行期间的翻译、网络与其它异常日志；不持久化，关闭应用后自动清空</string>
+
+    <!-- 运行期错误日志条目：聚合失败标签 -->
+    <string name="error_log_agg_badge">聚合失败</string>
+
+    <!-- 运行期错误日志条目：复制单条日志按钮的无障碍描述 -->
+    <string name="error_log_copy_item_cd">复制单条日志</string>
+
+    <!-- 运行期错误日志条目：请求原文小标题 -->
+    <string name="error_log_item_orig_label">请求原文</string>
+
+    <!-- 运行期错误日志条目：返回译文小标题 -->
+    <string name="error_log_item_trans_label">返回译文</string>
+
+    <!-- 全部足迹页：顶栏默认计数占位 -->
+    <string name="footprint_count_initial">共 0 篇作品</string>
+
+    <!-- 全部足迹页：搜索栏输入提示 -->
+    <string name="footprint_search_hint">搜索作品名...</string>
+
+    <!-- 术语对照库页：顶栏默认计数占位 -->
+    <string name="glossary_count_initial">共 0 条术语</string>
+
+    <!-- 术语对照库页：搜索按钮的无障碍描述 -->
+    <string name="glossary_search_cd">搜索术语</string>
+
+    <!-- 术语对照库页：搜索输入框提示 -->
+    <string name="glossary_search_hint">搜索原文、译文、书架或作品名...</string>
+
+    <!-- 术语对照库页：筛选标签默认值（全部） -->
+    <string name="glossary_filter_all_initial">全部 (0)</string>
+
+    <!-- 术语对照库页：筛选标签默认值（全局） -->
+    <string name="glossary_filter_global_initial">全局 (0)</string>
+
+    <!-- 术语对照库页：筛选标签默认值（书架） -->
+    <string name="glossary_filter_shelf_initial">书架 (0)</string>
+
+    <!-- 术语对照库页：筛选标签默认值（单本） -->
+    <string name="glossary_filter_book_initial">单本 (0)</string>
+
+    <!-- 术语对照库页：筛选标签默认值（已失效） -->
+    <string name="glossary_filter_invalidated_initial">已失效 (0)</string>
+
+    <!-- 术语对照库页：已失效横幅默认提示 -->
+    <string name="glossary_invalidated_hint_default">翻译时将自动跳过已失效条目</string>
+
+    <!-- 术语对照库页：已失效横幅右侧清空全部按钮 -->
+    <string name="glossary_btn_clear_all">清空全部</string>
+
+    <!-- 术语对照库页：空状态主标题 -->
+    <string name="glossary_empty_title">还没有术语对照项</string>
+
+    <!-- 术语对照库页：空状态描述 -->
+    <string name="glossary_empty_desc">点击下方按钮添加专属翻译术语，支持全局、书架或单本精细生效</string>
+
+    <!-- 术语对照库页：空状态新增第一条术语按钮 -->
+    <string name="glossary_empty_btn_add_first">新增第一条术语</string>
+
+    <!-- 术语编辑页：默认套用上次偏好提示横幅 -->
+    <string name="glossary_editor_defaults_banner">已自动套用上次新增的「作用范围」与「忽略大小写」设置</string>
+
+    <!-- 术语编辑页：原文输入框标题 -->
+    <string name="glossary_editor_source_label">原文（匹配内容）</string>
+
+    <!-- 术语编辑页：原文输入框占位提示 --> <!-- 是的，这是一点点私货 XD -->
+    <string name="glossary_editor_source_hint">如：Star wars、Mando...</string>
+
+    <!-- 术语编辑页：清空原文按钮的无障碍描述 -->
+    <string name="glossary_clear_source_cd">清空原文</string>
+
+    <!-- 术语编辑页：译文输入框标题 -->
+    <string name="glossary_editor_target_label">译文（替换结果）</string>
+
+    <!-- 术语编辑页：译文输入框占位提示 -->
+    <string name="glossary_editor_target_hint">如：星球大战、曼多...</string>
+
+    <!-- 术语编辑页：清空译文按钮的无障碍描述 -->
+    <string name="glossary_clear_target_cd">清空译文</string>
+
+    <!-- 术语编辑页：忽略大小写开关标题 -->
+    <string name="glossary_editor_ignore_case">忽略大小写</string>
+
+    <!-- 术语编辑页：启用术语开关标题 -->
+    <string name="glossary_editor_enable_term">启用该术语</string>
+
+    <!-- 术语编辑页：作用范围标题 -->
+    <string name="glossary_editor_scope_label">作用范围</string>
+
+    <!-- 术语编辑页：作用范围选项卡与摘要 - 全局生效 -->
+    <string name="glossary_editor_scope_global">全局生效</string>
+
+    <!-- 术语编辑页：作用范围选项卡 - 指定书架 -->
+    <string name="glossary_editor_scope_shelf">指定书架</string>
+
+    <!-- 术语编辑页：作用范围选项卡 - 指定单本 -->
+    <string name="glossary_editor_scope_book">指定单本</string>
+
+    <!-- 术语编辑页：无本地书架或藏书时的提示 -->
+    <string name="glossary_editor_no_library_hint">本地书架暂无书架或藏书，请先创建或切换为全局生效</string>
+
+    <!-- 术语编辑页：选择书架区标题 -->
+    <string name="glossary_editor_pick_shelf_label">选择书架（单选）</string>
+
+    <!-- 术语编辑页：选择书籍区标题 -->
+    <string name="glossary_editor_pick_book_label">选择作品（单选）</string>
+
+    <!-- 术语编辑页：书籍搜索框提示 -->
+    <string name="glossary_editor_book_search_hint">搜作品名或所属书架...</string>
+
+    <!-- 术语编辑页：无匹配书架书籍空提示 -->
+    <string name="glossary_editor_books_empty">暂无匹配的书架与作品</string>
+
+    <!-- 术语编辑页：保存并继续录入按钮 -->
+    <string name="glossary_editor_btn_save_and_next">保存并继续</string>
+
+    <!-- 错误日志来源标签：阅读足迹 -->
+    <string name="error_src_footprint">阅读足迹</string>
+
+    <!-- 全部足迹页右上角菜单：搜索足迹 -->
+    <string name="footprint_menu_search">搜索足迹</string>
+
+    <!-- 全部足迹页右上角菜单：清空全部足迹 -->
+    <string name="footprint_menu_clear_all">清空全部足迹</string>
+
+    <!-- 清空足迹确认弹窗标题 -->
+    <string name="footprint_clear_dialog_title">清空全部足迹</string>
+
+    <!-- 清空足迹确认弹窗正文 -->
+    <string name="footprint_clear_dialog_msg">确定要清空全部阅读足迹记录吗？\n（注：不会删除已在书架中的作品或本地文件）</string>
+
+    <!-- 清空足迹成功提示 -->
+    <string name="footprint_cleared_toast">已清空全部阅读足迹</string>
+
+    <!-- 全部足迹页顶部数量统计格式 -->
+    <string name="footprint_count_format">共 %d 篇作品</string>
+
+    <!-- 全部足迹页空状态提示 -->
+    <string name="footprint_empty_default">暂无阅读足迹</string>
+
+    <!-- 全部足迹页搜索无匹配空状态提示 -->
+    <string name="footprint_empty_search">未找到匹配的阅读足迹</string>
+
+    <!-- 足迹重新下载提示弹窗标题 -->
+    <string name="footprint_redownload_title">作品文件不存在</string>
+
+    <!-- 足迹重新下载提示弹窗正文 -->
+    <string name="footprint_redownload_msg">未在原路径找到《%s》的本地文本文件，是否从 AO3 重新下载并阅读？</string>
+
+    <!-- 足迹重新下载提示弹窗确认按钮 -->
+    <string name="footprint_redownload_confirm">重新下载并阅读</string>
+
+    <!-- 足迹本地文件缺失提示弹窗标题 -->
+    <string name="footprint_missing_title">无法找到文件</string>
+
+    <!-- 足迹本地文件缺失提示弹窗正文 -->
+    <string name="footprint_missing_msg">未在原路径找到《%1$s》对应的文本文件，该文件可能已被移动、重命名、删除或访问权限已失效。\n\n路径：%2$s</string>
+
+    <!-- 足迹长按弹窗状态描述：未入架但本地文件可用 -->
+    <string name="footprint_status_unshelved_available">状态：未入架（本地文件可用）</string>
+
+    <!-- 足迹长按弹窗状态描述：未入架且原路径文件缺失 -->
+    <string name="footprint_status_unshelved_missing">状态：未入架（原路径文件缺失）</string>
+
+    <!-- 足迹长按弹窗按钮说明：移动到其它书架 -->
+    <string name="footprint_action_move_desc">将该作品从当前书架移动至其它书架</string>
+
+    <!-- 足迹长按弹窗按钮说明：加入书架保存 -->
+    <string name="footprint_action_add_desc">将该作品永久收纳至书架中保存</string>
+
+    <!-- 足迹长按弹窗按钮标题：移出足迹 -->
+    <string name="footprint_action_remove_title">移出足迹</string>
+
+    <!-- 足迹长按弹窗按钮说明：移出足迹不影响本地原文件 -->
+    <string name="footprint_action_remove_desc">从最近阅读足迹中移除（不影响书架与本地原文件）</string>
+
+    <!-- 移出足迹成功提示 -->
+    <string name="footprint_removed_toast">已将《%s》移出足迹</string>
+
+    <!-- 我的页面磁贴：稍后再评暂未实现提示 -->
+    <string name="profile_later_comments_wip_toast">稍后再评功能暂未实现</string>
+
+    <!-- 我的页面磁贴：扩展预留位提示 -->
+    <string name="profile_reserved_slot_toast">更多功能正在制作中\n(好吧，不一定 :D)</string>
+
+    <!-- 我的页面右上角菜单：已登录账户项 -->
+    <string name="profile_menu_account_logged_in">账户与 Cookie</string>
+
+    <!-- 我的页面右上角菜单：游客账户项 -->
+    <string name="profile_menu_account_guest">游客账户与登录</string>
+
+    <!-- 我的页面右上角菜单：全部阅读足迹项 -->
+    <string name="profile_menu_all_footprints">全部阅读足迹</string>
+
+    <!-- 我的页面右上角菜单：错误日志项 -->
+    <string name="profile_menu_error_logs">错误日志</string>
+
+    <!-- 我的页面术语库磁贴副标题：全部启用 -->
+    <string name="profile_tile_glossary_all_enabled">已启用 %d 条</string>
+
+    <!-- 我的页面术语库磁贴副标题：部分启用 -->
+    <string name="profile_tile_glossary_partial_enabled">已启用 %1$d 条，未启用 %2$d 条</string>
+
+    <!-- 我的页面稍后再赞磁贴副标题：后台重试中 -->
+    <string name="profile_tile_later_kudos_retrying">后台自动重试中…</string>
+
+    <!-- 我的页面稍后再赞磁贴副标题：存在待重试条目 -->
+    <string name="profile_tile_later_kudos_pending">点击管理或全部重试</string>
+
+    <!-- 我的页面最近阅读足迹卡片：上次阅读时间前缀 -->
+    <string name="profile_footprint_last_read">上次阅读: %s</string>
+
+    <!-- 稍后再赞条目：最近失败原因前缀 -->
+    <string name="later_kudos_recent_reason_prefix">最近原因：%s</string>
+
+    <!-- 稍后再赞管理页：已停止后台重试提示 -->
+    <string name="later_kudos_toast_stopped">已停止后台重试任务</string>
+
+    <!-- 稍后再赞管理页：队列为空提示 -->
+    <string name="later_kudos_toast_empty">暂无待重试的点赞请求</string>
+
+    <!-- 稍后再赞管理页：已启动后台重试提示 -->
+    <string name="later_kudos_toast_started">已开始后台队列自动点赞重试</string>
+
+    <!-- 稍后再赞管理页：清空确认弹窗标题 -->
+    <string name="later_kudos_clear_dialog_title">清空稍后再赞</string>
+
+    <!-- 稍后再赞管理页：清空确认弹窗正文 -->
+    <string name="later_kudos_clear_dialog_msg">确定要清空全部待点赞请求吗？\n（注：若正在后台重试，清空时将同步停止任务）</string>
+
+    <!-- 稍后再赞管理页：已清空队列提示 -->
+    <string name="later_kudos_cleared_toast">已清空稍后再赞队列</string>
+
+    <!-- 稍后再赞管理页：顶部待点赞数量统计格式 -->
+    <string name="later_kudos_count_format">共 %d 篇待点赞作品</string>
+
+    <!-- 稍后再赞管理页：停止重试按钮文案 -->
+    <string name="later_kudos_btn_stop_retry">停止重试</string>
+
+    <!-- 稍后再赞状态栏：后台重试冷却倒计时 -->
+    <string name="later_kudos_status_retrying_cooldown">后台全部重试运行中 · 冷却倒计时 %d 秒</string>
+
+    <!-- 稍后再赞状态栏：后台重试等待在途请求完成 -->
+    <string name="later_kudos_status_retrying_waiting">后台全部重试运行中 · 等待当前在途点赞请求完成…</string>
+
+    <!-- 稍后再赞状态栏：后台重试正在发起请求 -->
+    <string name="later_kudos_status_retrying_sending">后台全部重试运行中 · 正在发起点赞请求…</string>
+
+    <!-- 稍后再赞状态栏：手动点赞速率冷却中 -->
+    <string name="later_kudos_status_cooldown">点赞速率冷却中 · %d 秒后可再次向 AO3 发送</string>
+
+    <!-- 稍后再赞状态栏：当前正在提交单条点赞 -->
+    <string name="later_kudos_status_submitting">当前有作品正在提交点赞 · 请稍候</string>
+
+    <!-- AO3 登录弹窗：顶部标题 -->
+    <string name="ao3_login_title">AO3 账号安全登录</string>
+
+    <!-- AO3 登录弹窗：说明副标题 -->
+    <string name="ao3_login_subtitle">在官方页面登录您的 AO3 账户，成功后将自动返回。</string>
+
+    <!-- AO3 登录弹窗：手动同步凭据按钮 -->
+    <string name="ao3_login_manual_sync">我已登录，同步凭据</string>
+
+    <!-- AO3 登录弹窗：尚未捕获 Cookie 提示 -->
+    <string name="ao3_login_cookie_missing_toast">尚未获取到登录态 Cookie，请稍候或刷新页面后再试</string>
+
+    <!-- AO3 登录弹窗：尚未检测到有效登录状态提示 -->
+    <string name="ao3_login_not_logged_in_toast">尚未检测到有效登录状态，请在网页中完成登录（确认页面顶栏显示用户名与退出按钮）后再试</string>
+
+    <!-- 错误日志来源标签：AO3 登录页面 -->
+    <string name="error_src_ao3_login_page">AO3 登录页面</string>
+
+    <!-- 错误日志原因：AO3 登录页面加载失败 -->
+    <string name="error_msg_ao3_login_load_failed">登录页面加载失败</string>
+
+    <!-- 错误日志来源标签：AO3 登录弹窗 -->
+    <string name="error_src_ao3_login_dialog">AO3 登录弹窗</string>
+
+    <!-- 错误日志原因：无法打开登录页面 -->
+    <string name="error_msg_ao3_login_open_failed">无法打开登录页面</string>
+
+    <!-- AO3 登录弹窗打开失败回调提示 -->
+    <string name="ao3_login_open_failed_callback">无法打开登录页面: %s</string>
+
+    <!-- AO3 账户页：无可查看 Cookie 提示 -->
+    <string name="ao3_account_no_cookie_view_toast">暂无可查看的 Cookie</string>
+
+    <!-- AO3 账户页：登录成功提示 -->
+    <string name="ao3_account_logged_in_toast">已登录 AO3 账户: %s</string>
+
+    <!-- AO3 账户页：游客用户名占位 -->
+    <string name="ao3_account_guest_name">游客</string>
+
+    <!-- AO3 账户页：临时游客状态说明（无原用户名） -->
+    <string name="ao3_account_temp_guest_status_no_name">已暂时切换为游客身份\n原登录信息已保留</string>
+
+    <!-- AO3 账户页：临时游客状态说明（含原用户名） -->
+    <string name="ao3_account_temp_guest_status_named">已暂时切换为游客身份\n原账号「%s」登录信息已保留</string>
+
+    <!-- AO3 账户页：未登录但存在游客 Cookie 状态说明 -->
+    <string name="ao3_account_guest_status_with_cookies">未登录，当前正以游客身份访问</string>
+
+    <!-- AO3 账户页：未登录且无站点 Cookie 状态说明 -->
+    <string name="ao3_account_guest_status_no_cookies">未登录</string>
+
+    <!-- AO3 账户页凭据徽标：已登录会话 Cookie -->
+    <string name="ao3_account_badge_session_auth">已登录会话 Cookie</string>
+
+    <!-- AO3 账户页凭据徽标：游客会话 Cookie -->
+    <string name="ao3_account_badge_session_guest">游客会话 Cookie</string>
+
+    <!-- AO3 账户页凭据徽标：无会话 Cookie -->
+    <string name="ao3_account_badge_session_none">无会话 Cookie</string>
+
+    <!-- AO3 账户页凭据徽标：Cloudflare 凭据已就绪 -->
+    <string name="ao3_account_badge_cf_ready">Cloudflare 凭据已就绪</string>
+
+    <!-- AO3 账户页按钮：清空全部 Cookie（游客态） -->
+    <string name="ao3_account_btn_clear_all_cookies">清空全部 Cookie</string>
+
+    <!-- AO3 账户页：当前暂无可复制 Cookie 提示 -->
+    <string name="ao3_account_no_cookie_copy_toast">当前暂无可复制的 Cookie</string>
+
+    <!-- AO3 账户页：复制 Cookie 成功提示 -->
+    <string name="ao3_account_copied_cookie_toast">已复制 Cookie 到剪贴板，请注意保管，不要分享</string>
+
+    <!-- AO3 账户页：退出登录确认弹窗标题 -->
+    <string name="ao3_account_logout_dialog_title">退出登录并清空 Cookie</string>
+
+    <!-- AO3 账户页：退出登录确认弹窗正文 -->
+    <string name="ao3_account_logout_dialog_msg">确定要退出当前 AO3 账户并清空全部已保存的 Cookie 吗？\n\n此操作会清除登录会话、记住我令牌、Cloudflare 验证凭据以及内置浏览器中的所有 AO3 Cookie。</string>
+
+    <!-- AO3 账户页：游客清空 Cookie 确认弹窗正文 -->
+    <string name="ao3_account_clear_guest_dialog_msg">确定要清空全部已保存的 AO3 游客 Cookie（包括会话 Cookie、Cloudflare 验证凭据以及内置浏览器中的所有 AO3 Cookie）吗？</string>
+
+    <!-- AO3 账户页：确认退出并清空按钮 -->
+    <string name="ao3_account_logout_confirm">确认退出并清空</string>
+
+    <!-- AO3 账户页：确认清空按钮 -->
+    <string name="ao3_account_clear_confirm">确认清空</string>
+
+    <!-- AO3 账户页：已退出登录并清空 Cookie 提示 -->
+    <string name="ao3_account_logged_out_toast">已退出登录并清空全部 AO3 Cookie</string>
+
+    <!-- AO3 账户页：已清空全部 Cookie 提示 -->
+    <string name="ao3_account_cleared_toast">已清空全部 AO3 Cookie</string>
+
+    <!-- 术语库列表条目徽标：忽略大小写 -->
+    <string name="glossary_case_ignore">忽略大小写</string>
+
+    <!-- 术语库列表条目徽标：区分大小写 -->
+    <string name="glossary_case_sensitive">区分大小写</string>
+
+    <!-- 术语库列表条目失效警告：因被禁用且同范围已有启用重复项 -->
+    <string name="glossary_invalid_disabled_warning">⚠ 已失效：已被重复术语（→ %s）取代</string>
+
+    <!-- 术语库列表条目失效警告：已被优先级更高条目取代 -->
+    <string name="glossary_invalid_superseded_warning">⚠ 已失效：已被重复术语（→ %s）取代</string>
+
+    <!-- 术语库作用范围前缀：书架名 -->
+    <string name="glossary_scope_shelf_prefix">书架: %s</string>
+
+    <!-- 术语库作用范围兜底：未指定书架 -->
+    <string name="glossary_scope_shelf_unselected">未指定书架</string>
+
+    <!-- 术语库作用范围书名包裹格式 -->
+    <string name="glossary_scope_book_format">《%s》</string>
+
+    <!-- 术语库作用范围兜底：未指定书籍 -->
+    <string name="glossary_scope_book_unselected">未指定书籍</string>
+
+    <!-- 术语库作用范围兜底：未指定范围 -->
+    <string name="glossary_scope_unselected">未指定范围</string>
+
+    <!-- 术语库关联书架已被删除时的占位名称 -->
+    <string name="glossary_deleted_shelf">已删除书架</string>
+
+    <!-- 术语库关联书籍已被移除时的占位名称 -->
+    <string name="glossary_removed_book">已移除书籍</string>
+
+    <!-- 术语库管理页顶部标题 -->
+    <string name="glossary_page_title">术语对照库</string>
+
+    <!-- 术语库中书架名称为空时的兜底 -->
+    <string name="glossary_unnamed_shelf">未命名书架</string>
+
+    <!-- 术语库中书籍名称为空时的兜底 -->
+    <string name="glossary_unnamed_book">未命名书籍</string>
+
+    <!-- 术语库列表副标题：暂无条目 -->
+    <string name="glossary_subtitle_empty">暂无术语条目</string>
+
+    <!-- 术语库列表副标题：含已失效统计 -->
+    <string name="glossary_subtitle_with_invalidated">共 %1$d 条</string>
+
+    <!-- 术语库列表副标题：常规统计 -->
+    <string name="glossary_subtitle_normal">共 %1$d 条</string>
+
+    <!-- 术语库一级筛选标签：全部数量 -->
+    <string name="glossary_filter_all_format">全部 (%d)</string>
+
+    <!-- 术语库一级筛选标签：全局数量 -->
+    <string name="glossary_filter_global_format">全局 (%d)</string>
+
+    <!-- 术语库一级筛选标签：书架数量 -->
+    <string name="glossary_filter_shelf_format">书架 (%d)</string>
+
+    <!-- 术语库一级筛选标签：单本数量 -->
+    <string name="glossary_filter_book_format">单本 (%d)</string>
+
+    <!-- 术语库一级筛选标签：已失效数量 -->
+    <string name="glossary_filter_invalidated_format">已失效 (%d)</string>
+
+    <!-- 术语库已失效栏提示（全量） -->
+    <string name="glossary_invalidated_hint_all">当前共 %d 条已失效术语，翻译时不会被采用</string>
+
+    <!-- 术语库已失效栏提示（搜索筛选命中） -->
+    <string name="glossary_invalidated_hint_search">清空将仅删除当前筛选的 %d 条结果</string>
+
+    <!-- 术语库搜索无结果空状态标题 -->
+    <string name="glossary_empty_search_title">未找到匹配的术语</string>
+
+    <!-- 术语库搜索无结果空状态说明 -->
+    <string name="glossary_empty_search_desc">试试换个关键词，或清除当前分类筛选</string>
+
+    <!-- 术语库搜索无结果空状态清除筛选按钮 -->
+    <string name="glossary_empty_search_btn">清除筛选条件</string>
+
+    <!-- 术语库默认空状态引导说明（全场景生效介绍） -->
+    <string name="glossary_empty_default_desc">添加专有名词或人名译法后，翻译会自动遵循术语表</string>
+
+    <!-- 术语库二级筛选标签：全部书架 -->
+    <string name="glossary_subfilter_all_shelves">全部书架</string>
+
+    <!-- 术语库二级筛选标签：全部单本 -->
+    <string name="glossary_subfilter_all_books">全部单本</string>
+
+    <!-- 术语库二级筛选标签带数量格式 -->
+    <string name="glossary_subfilter_item_count">%1$s (%2$d)</string>
+
+    <!-- 术语库搜索匹配全球范围的本地化关键字 -->
+    <string name="glossary_search_global_keyword">全局</string>
+
+    <!-- 术语编辑模式标题：新增术语 -->
+    <string name="glossary_editor_add_title">新增术语</string>
+
+    <!-- 术语编辑模式标题：编辑术语 -->
+    <string name="glossary_editor_edit_title">编辑术语</string>
+
+    <!-- 术语编辑模式主按钮：保存修改 -->
+    <string name="glossary_editor_btn_save_modify">保存修改</string>
+
+    <!-- 术语编辑模式作用范围空提示：无书架 -->
+    <string name="glossary_editor_empty_shelves">本地暂无书架，请先创建书架或切换为全局生效</string>
+
+    <!-- 术语编辑模式作用范围空提示：无藏书 -->
+    <string name="glossary_editor_empty_books">本地书架暂无藏书，请先加入书籍或切换为全局生效</string>
+
+    <!-- 术语编辑模式摘要：未选书架提示 -->
+    <string name="glossary_editor_pick_one_shelf">请选择 1 个书架</string>
+
+    <!-- 术语编辑模式摘要：未选书籍提示 -->
+    <string name="glossary_editor_pick_one_book">请选择 1 本书籍</string>
+
+    <!-- 术语编辑保存校验：原文为空提示 -->
+    <string name="glossary_toast_empty_source">请输入需要匹配的原文术语</string>
+
+    <!-- 术语编辑保存校验：译文为空提示 -->
+    <string name="glossary_toast_empty_target">请输入对应的译文术语</string>
+
+    <!-- 术语编辑保存校验：未选择生效书架提示 -->
+    <string name="glossary_toast_pick_shelf">请选择一个生效书架，或切换为全局生效</string>
+
+    <!-- 术语编辑保存校验：未选择生效书籍提示 -->
+    <string name="glossary_toast_pick_book">请选择一篇生效作品，或切换为全局生效</string>
+
+    <!-- 术语编辑新增失败提示 -->
+    <string name="glossary_toast_save_failed">保存失败，请检查输入内容</string>
+
+    <!-- 术语编辑连续录入提示条 -->
+    <string name="glossary_editor_saved_continue_banner">已保存「%1$s → %2$s」，可继续录入下一条</string>
+
+    <!-- 术语保存成功提示 -->
+    <string name="glossary_toast_saved">已保存术语</string>
+
+    <!-- 术语更新失败提示 -->
+    <string name="glossary_toast_update_failed">保存修改失败，请检查输入内容</string>
+
+    <!-- 术语更新成功提示 -->
+    <string name="glossary_toast_updated">已更新术语</string>
+
+    <!-- 术语删除成功提示 -->
+    <string name="glossary_toast_deleted">已删除术语</string>
+
+    <!-- 清空已失效术语确认弹窗正文（全量） -->
+    <string name="glossary_clear_invalid_msg_all">确定要删除全部 %d 条已失效的重复术语吗？此操作不可撤销。</string>
+
+    <!-- 清空已失效术语确认弹窗正文（搜索筛选后） -->
+    <string name="glossary_clear_invalid_msg_search">确定要删除当前搜索筛选出的 %d 条已失效重复术语吗？此操作不可撤销。</string>
+
+    <!-- 清空已失效术语确认弹窗标题 -->
+    <string name="glossary_clear_invalid_title">清空已失效术语</string>
+
+    <!-- 清空已失效术语确认按钮 -->
+    <string name="glossary_clear_invalid_confirm">确定清空</string>
+
+    <!-- 已清空已失效术语数量提示 -->
+    <string name="glossary_toast_cleared_invalid">已清空 %d 条已失效术语</string>
+
+    <!-- 术语编辑内联删除二次确认按钮 -->
+    <string name="glossary_btn_confirm_delete">确认删除</string>
+
+    <!-- 术语编辑选书列表所属书架前缀 -->
+    <string name="glossary_book_picker_shelf_prefix">书架：%s</string>
+
+    <!-- 稍后再赞队列：无详细错误信息时的默认失败描述 -->
+    <string name="later_kudos_err_not_delivered">点赞请求未能成功送达</string>
+
+    <!-- 稍后再赞后台或单条重试成功提示 -->
+    <string name="later_kudos_toast_success_work">已成功点赞《%s》</string>
+
+    <!-- 稍后再赞后台重试失败时的兜底错误描述 -->
+    <string name="later_kudos_err_generic">点赞失败</string>
+
+    <!-- 稍后再赞后台重试连续失败达到上限自动终止提示 -->
+    <string name="later_kudos_toast_batch_aborted">稍后再赞后台重试已连续失败 %d 次，已自动停止</string>
+
+    <!-- 稍后再赞同步执行点赞被线程中断时的错误描述 -->
+    <string name="later_kudos_err_interrupted">任务被中断</string>
+
+    <!-- 稍后再赞同步执行点赞等待超时的错误描述 -->
+    <string name="later_kudos_err_timeout">点赞请求超时</string>
+
+    <!-- AO3 账户页：显示或隐藏 Cookie 按钮的无障碍描述 -->
+    <string name="ao3_account_toggle_cookie_cd">显示或隐藏 Cookie</string>
+</resources>

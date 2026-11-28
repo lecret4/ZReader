@@ -1,0 +1,145 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:id="@+id/page_shelf"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical"
+    android:background="@color/v3_page_bg">
+
+    <!-- 顶部工具栏 (白底，带轻微下边框) -->
+    <LinearLayout
+        android:id="@+id/toolbar_shelf_container"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:background="@color/white"
+        android:elevation="1dp">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="56dp"
+            android:orientation="horizontal"
+            android:gravity="center_vertical"
+            android:paddingStart="16dp"
+            android:paddingEnd="12dp">
+
+            <!-- 左上角分类切换与数量 -->
+            <LinearLayout
+                android:id="@+id/btn_category_toggle"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1"
+                android:orientation="vertical"
+                android:gravity="center_vertical"
+                android:clickable="true"
+                android:focusable="true"
+                android:background="?attr/selectableItemBackground">
+
+                <LinearLayout
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:orientation="horizontal"
+                    android:gravity="center_vertical">
+
+                    <TextView
+                        android:id="@+id/tv_current_cat_name"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="@string/v3_all_books"
+                        android:textSize="18sp"
+                        android:textStyle="bold"
+                        android:textColor="@color/v3_text_title"
+                        android:maxLines="1"
+                        android:ellipsize="end" />
+
+                    <ImageView
+                        android:id="@+id/iv_cat_arrow"
+                        android:layout_width="16dp"
+                        android:layout_height="16dp"
+                        android:layout_marginStart="4dp"
+                        android:src="@drawable/ic_expand_more"
+                        app:tint="@color/v3_text_muted" />
+                </LinearLayout>
+
+                <TextView
+                    android:id="@+id/tv_book_count_text"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="1dp"
+                    android:text="@string/shelf_book_count_initial"
+                    android:textSize="11sp"
+                    android:textColor="@color/v3_text_muted" />
+            </LinearLayout>
+
+            <!-- 右侧快捷操作按钮 (搜索、导入/新建) -->
+            <LinearLayout
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal"
+                android:gravity="center_vertical">
+
+                <ImageButton
+                    android:id="@+id/btn_shelf_search"
+                    android:layout_width="40dp"
+                    android:layout_height="40dp"
+                    android:background="?attr/selectableItemBackgroundBorderless"
+                    android:src="@drawable/ic_search"
+                    app:tint="@color/v3_text_secondary"
+                    android:contentDescription="@string/cd_search" />
+
+                <ImageButton
+                    android:id="@+id/btn_shelf_more"
+                    android:layout_width="40dp"
+                    android:layout_height="40dp"
+                    android:layout_marginStart="2dp"
+                    android:background="?attr/selectableItemBackgroundBorderless"
+                    android:src="@drawable/ic_add"
+                    app:tint="@color/v3_text_secondary"
+                    android:contentDescription="@string/shelf_import_more_cd" />
+            </LinearLayout>
+
+        </LinearLayout>
+
+        <!-- 搜索输入框横条 (默认隐藏，点击搜索图标按需展开) -->
+        <ViewStub
+            android:id="@+id/stub_shelf_search_bar"
+            android:inflatedId="@+id/layout_search_bar"
+            android:layout="@layout/layout_shelf_search_bar"
+            android:layout_width="match_parent"
+            android:layout_height="48dp" />
+
+        <!-- 底部浅灰分割线 -->
+        <View
+            android:id="@+id/divider_shelf_toolbar"
+            android:layout_width="match_parent"
+            android:layout_height="1dp"
+            android:background="@color/v3_border_light" />
+    </LinearLayout>
+
+    <!-- 书籍主滚动列表与空状态占位容器 -->
+    <FrameLayout
+        android:layout_width="match_parent"
+        android:layout_height="match_parent">
+
+        <androidx.recyclerview.widget.RecyclerView
+            android:id="@+id/rv_shelf_books"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:paddingTop="8dp"
+            android:paddingBottom="16dp"
+            android:clipToPadding="false"
+            tools:listitem="@layout/item_shelf_book_v3" />
+
+        <!-- 空状态提示 (仅空书架时按需填充) -->
+        <ViewStub
+            android:id="@+id/stub_shelf_empty"
+            android:inflatedId="@+id/layout_shelf_empty"
+            android:layout="@layout/layout_shelf_empty"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent" />
+
+    </FrameLayout>
+
+</LinearLayout>

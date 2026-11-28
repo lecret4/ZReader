@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 书架搜索输入框横条 (ViewStub 懒加载) -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/layout_search_bar"
+    android:layout_width="match_parent"
+    android:layout_height="48dp"
+    android:orientation="horizontal"
+    android:gravity="center_vertical"
+    android:paddingStart="16dp"
+    android:paddingEnd="12dp"
+    android:background="#F8FAFC"
+    android:visibility="gone">
+
+    <ImageView
+        android:layout_width="18dp"
+        android:layout_height="18dp"
+        android:src="@drawable/ic_search"
+        app:tint="@color/v3_text_muted" />
+
+    <EditText
+        android:id="@+id/et_shelf_search_input"
+        android:layout_width="0dp"
+        android:layout_height="match_parent"
+        android:layout_weight="1"
+        android:layout_marginStart="8dp"
+        android:background="@null"
+        android:hint="@string/shelf_search_hint"
+        android:textSize="13sp"
+        android:textColor="@color/v3_text_title"
+        android:textColorHint="@color/v3_text_muted"
+        android:singleLine="true"
+        android:imeOptions="actionSearch" />
+
+    <ImageButton
+        android:id="@+id/btn_search_clear"
+        android:layout_width="32dp"
+        android:layout_height="32dp"
+        android:background="?attr/selectableItemBackgroundBorderless"
+        android:src="@drawable/ic_close"
+        app:tint="@color/v3_text_muted"
+        android:contentDescription="@string/cd_clear"
+        android:visibility="gone" />
+
+    <ImageButton
+        android:id="@+id/btn_search_close"
+        android:layout_width="36dp"
+        android:layout_height="36dp"
+        android:background="?attr/selectableItemBackgroundBorderless"
+        android:src="@drawable/ic_close"
+        app:tint="@color/v3_text_secondary"
+        android:contentDescription="@string/cd_close_search" />
+</LinearLayout>

@@ -1,0 +1,66 @@
+plugins {
+    id 'com.android.application'
+}
+
+android {
+    namespace 'io.github.lecret4.zreader'
+    compileSdk 34
+
+    defaultConfig {
+        applicationId "io.github.lecret4.zreader"
+        minSdk 24
+        targetSdk 34
+        versionCode 1
+        versionName "1.0.0"
+    }
+
+    def releaseStorePath = System.getenv("ZREADER_RELEASE_STORE_FILE")
+    def hasReleaseSigning = releaseStorePath != null && !releaseStorePath.trim().isEmpty()
+
+    if (hasReleaseSigning) {
+        signingConfigs {
+            release {
+                storeFile file(releaseStorePath)
+                storePassword System.getenv("ZREADER_RELEASE_STORE_PASSWORD")
+                keyAlias System.getenv("ZREADER_RELEASE_KEY_ALIAS")
+                keyPassword System.getenv("ZREADER_RELEASE_KEY_PASSWORD")
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            if (hasReleaseSigning) {
+                signingConfig signingConfigs.release
+            }
+            minifyEnabled false
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+        }
+    }
+    compileOptions {
+        coreLibraryDesugaringEnabled true
+        sourceCompatibility JavaVersion.VERSION_1_8
+        targetCompatibility JavaVersion.VERSION_1_8
+    }
+    packaging {
+        resources {
+            excludes += '/META-INF/{AL2.0,LGPL2.1}'
+            excludes += '/META-INF/DEPENDENCIES'
+            excludes += '/META-INF/LICENSE*'
+            excludes += '/META-INF/NOTICE*'
+            excludes += '/META-INF/INDEX.LIST'
+        }
+    }
+}
+
+dependencies {
+    coreLibraryDesugaring 'com.android.tools:desugar_jdk_libs:2.0.4'
+
+    implementation 'androidx.appcompat:appcompat:1.7.0'
+    implementation 'androidx.security:security-crypto:1.1.0-alpha06'
+    implementation 'com.google.android.material:material:1.12.0'
+    implementation 'com.squareup.okhttp3:okhttp:4.12.0'
+    implementation 'com.openai:openai-java:0.22.0'
+    implementation 'com.google.mlkit:translate:17.0.3'
+    implementation 'org.jsoup:jsoup:1.17.2'
+}

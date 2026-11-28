@@ -1,0 +1,1364 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 静态字典：作品分级 - Explicit（对应英文 Explicit / E） -->
+    <string name="ao3_dict_rating_explicit">限制级</string>
+
+    <!-- 静态字典：作品分级 - Mature（对应英文 Mature / M） -->
+    <string name="ao3_dict_rating_mature">成熟级</string>
+
+    <!-- 静态字典：作品分级 - Teen And Up Audiences（对应英文 Teen And Up Audiences / T） -->
+    <string name="ao3_dict_rating_teen">青少年及以上</string>
+
+    <!-- 静态字典：作品分级 - General Audiences（对应英文 General Audiences / G） -->
+    <string name="ao3_dict_rating_general">大众级</string>
+
+    <!-- 静态字典：作品分级 - Not Rated（对应英文 Not Rated） -->
+    <string name="ao3_dict_rating_not_rated">未分级</string>
+
+    <!-- 静态字典：作者预警 - Creator Chose Not To Use Archive Warnings -->
+    <string name="ao3_dict_warning_chose_not_to_warn">创作者选择不使用警告</string>
+
+    <!-- 静态字典：作者预警 - Graphic Depictions Of Violence -->
+    <string name="ao3_dict_warning_graphic_violence">画面描绘暴力</string>
+
+    <!-- 静态字典：作者预警 - Major Character Death -->
+    <string name="ao3_dict_warning_major_death">主要角色死亡</string>
+
+    <!-- 静态字典：作者预警 - No Archive Warnings Apply -->
+    <string name="ao3_dict_warning_no_warnings_apply">无适用警告</string>
+
+    <!-- 静态字典：作者预警 - Rape/Non-Con -->
+    <string name="ao3_dict_warning_rape_non_con">非自愿行为</string>
+
+    <!-- 静态字典：作者预警 - Underage -->
+    <string name="ao3_dict_warning_underage">未成年行为</string>
+
+    <!-- 静态字典：作品性向分类 - F/F -->
+    <string name="ao3_dict_cat_ff">女/女</string>
+
+    <!-- 静态字典：作品性向分类 - F/M -->
+    <string name="ao3_dict_cat_fm">女/男</string>
+
+    <!-- 静态字典：作品性向分类 - M/M -->
+    <string name="ao3_dict_cat_mm">男/男</string>
+
+    <!-- 静态字典：作品性向分类 - Multi -->
+    <string name="ao3_dict_cat_multi">多元</string>
+
+    <!-- 静态字典：作品性向分类 - Other -->
+    <string name="ao3_dict_cat_other">其他</string>
+
+    <!-- 静态字典：作品性向分类 - Gen -->
+    <string name="ao3_dict_cat_gen">一般向</string>
+
+    <!-- 静态字典：作品原语言 - English -->
+    <string name="ao3_dict_lang_english">英语</string>
+
+    <!-- 静态字典：作品原语言 - Chinese -->
+    <string name="ao3_dict_lang_chinese">中文</string>
+
+    <!-- 静态字典：作品原语言 - Chinese (Simplified) -->
+    <string name="ao3_dict_lang_zh_cn">中文（简体）</string>
+
+    <!-- 静态字典：作品原语言 - Chinese (Traditional) -->
+    <string name="ao3_dict_lang_zh_tw">中文（繁体）</string>
+
+    <!-- 静态字典：作品原语言 - Japanese -->
+    <string name="ao3_dict_lang_japanese">日语</string>
+
+    <!-- 静态字典：作品原语言 - Korean -->
+    <string name="ao3_dict_lang_korean">韩语</string>
+
+    <!-- 静态字典：作品原语言 - French -->
+    <string name="ao3_dict_lang_french">法语</string>
+
+    <!-- 静态字典：作品原语言 - German -->
+    <string name="ao3_dict_lang_german">德语</string>
+
+    <!-- 静态字典：作品原语言 - Spanish -->
+    <string name="ao3_dict_lang_spanish">西班牙语</string>
+
+    <!-- 静态字典：作品原语言 - Russian -->
+    <string name="ao3_dict_lang_russian">俄语</string>
+
+    <!-- 静态字典：作品原语言 - Italian -->
+    <string name="ao3_dict_lang_italian">意大利语</string>
+
+    <!-- 静态字典：阅读器作品信息表标签 - Rating -->
+    <string name="ao3_dict_dt_rating">分级:</string>
+
+    <!-- 静态字典：阅读器作品信息表标签 - Archive Warning -->
+    <string name="ao3_dict_dt_archive_warning">官方警告:</string>
+
+    <!-- 静态字典：阅读器作品信息表标签 - Category -->
+    <string name="ao3_dict_dt_category">取向分类:</string>
+
+    <!-- 静态字典：阅读器作品信息表标签 - Fandom -->
+    <string name="ao3_dict_dt_fandom">同人圈:</string>
+
+    <!-- 静态字典：阅读器作品信息表标签 - Relationship -->
+    <string name="ao3_dict_dt_relationship">配对关系:</string>
+
+    <!-- 静态字典：阅读器作品信息表标签 - Character -->
+    <string name="ao3_dict_dt_character">主要角色:</string>
+
+    <!-- 静态字典：阅读器作品信息表标签 - Additional Tags -->
+    <string name="ao3_dict_dt_freeform">附加自由标签:</string>
+
+    <!-- 静态字典：阅读器作品信息表标签 - Language -->
+    <string name="ao3_dict_dt_language">语言:</string>
+
+    <!-- 静态字典：阅读器作品信息表标签 - Stats -->
+    <string name="ao3_dict_dt_stats">统计数据:</string>
+
+    <!-- 静态字典：阅读器作品信息表标签 - Series -->
+    <string name="ao3_dict_dt_series">系列:</string>
+
+    <!-- 静态字典：阅读器作品统计子项标签 - Published -->
+    <string name="ao3_dict_stats_published">发布日期:</string>
+
+    <!-- 静态字典：阅读器作品统计子项标签 - Updated -->
+    <string name="ao3_dict_stats_updated">更新日期:</string>
+
+    <!-- 静态字典：阅读器作品统计子项标签 - Words -->
+    <string name="ao3_dict_stats_words">字数:</string>
+
+    <!-- 静态字典：阅读器作品统计子项标签 - Chapters -->
+    <string name="ao3_dict_stats_chapters">章节:</string>
+
+    <!-- 静态字典：阅读器作品统计子项标签 - Comments -->
+    <string name="ao3_dict_stats_comments">评论:</string>
+
+    <!-- 静态字典：阅读器作品统计子项标签 - Kudos -->
+    <string name="ao3_dict_stats_kudos">点赞:</string>
+
+    <!-- 静态字典：阅读器作品统计子项标签 - Bookmarks -->
+    <string name="ao3_dict_stats_bookmarks">书签:</string>
+
+    <!-- 静态字典：阅读器作品统计子项标签 - Hits -->
+    <string name="ao3_dict_stats_hits">浏览量:</string>
+
+    <!-- 静态字典：阅读器作品来源声明（含链接，%s=原作品URL） -->
+    <string name="ao3_dict_origin_with_url">这篇作品最初发表于 Archive of Our Own (AO3)\n原作品链接：%s</string>
+
+    <!-- 静态字典：阅读器作品来源声明（无链接） -->
+    <string name="ao3_dict_origin_no_url">这篇作品最初发表于 Archive of Our Own (AO3)</string>
+
+    <!-- 静态字典：阅读器作品板块标题 - Summary -->
+    <string name="ao3_dict_summary_title">简介</string>
+
+    <!-- 静态字典：阅读器章节前/后附注标题 - Chapter Notes -->
+    <string name="ao3_dict_chapter_notes_title">章节附注</string>
+
+    <!-- 静态字典：阅读器作品题记标题 - Notes -->
+    <string name="ao3_dict_notes_title">前言</string>
+
+    <!-- 静态字典：阅读器作品尾注标题 - End Notes -->
+    <string name="ao3_dict_endnotes_title">尾注</string>
+
+    <!-- 静态字典：阅读器作者署名前缀（对应英文 "by "） -->
+    <string name="ao3_dict_by_prefix">作者：</string>
+
+    <!-- 静态字典：阅读器文末结束语头部（对应英文 "END OF WORK"） -->
+    <string name="ao3_dict_afterword_header">— 全书完 —</string>
+
+    <!-- 静态字典：阅读器文末留评邀请引导语 -->
+    <string name="ao3_dict_afterword_message">欢迎前往 AO3 原站留下评论，让创作者知晓您对本作品的喜爱！</string>
+
+    <!-- 静态字典：作品所属系列序号前缀（%d=第几部） -->
+    <string name="ao3_dict_series_part_prefix">第 %d 部分:&#160;</string>
+
+    <!-- 静态字典：AO3 作品卡片设置预览示例作品标题 -->
+    <string name="ao3_mock_preview_work_title">示例作品标题</string>
+
+    <!-- 静态字典：AO3 作品卡片设置预览示例系列标题 -->
+    <string name="ao3_mock_preview_series_title">示例系列标题</string>
+
+    <!-- 静态字典：AO3 作品卡片设置预览示例同人圈 A -->
+    <string name="ao3_mock_preview_fandom_a">同人圈 A</string>
+
+    <!-- 静态字典：AO3 作品卡片设置预览示例同人圈 B -->
+    <string name="ao3_mock_preview_fandom_b">同人圈 B</string>
+
+    <!-- 静态字典：AO3 作品卡片设置预览示例配对标签 -->
+    <string name="ao3_mock_preview_char_rel">角色 A/角色 B</string>
+
+    <!-- 静态字典：AO3 作品卡片设置预览示例角色 A 标签 -->
+    <string name="ao3_mock_preview_char_a">角色 A</string>
+
+    <!-- 静态字典：AO3 作品卡片设置预览示例角色 B 标签 -->
+    <string name="ao3_mock_preview_char_b">角色 B</string>
+
+    <!-- 静态字典：AO3 作品卡片设置预览示例自由标签 Alternate Universe -->
+    <string name="ao3_mock_preview_tag_au">架空世界</string>
+
+    <!-- 静态字典：AO3 作品卡片设置预览示例自由标签 Fluff -->
+    <string name="ao3_mock_preview_tag_fluff">小甜饼</string>
+
+    <!-- 静态字典：AO3 作品卡片设置预览示例自由标签 Happy Ending -->
+    <string name="ao3_mock_preview_tag_happy_ending">大团圆结局</string>
+
+    <!-- 静态字典：AO3 作品卡片设置预览长简介示例译文 -->
+    <string name="ao3_mock_preview_summary_long">这是一段用于预览作品卡片样式的示例简介。故事探讨了角色之间的各种主题与互动。\n\n这是第二段内容，用于展示排版间距与布局效果。</string>
+
+    <!-- 静态字典：AO3 作品卡片设置预览短简介示例译文 -->
+    <string name="ao3_mock_preview_summary_short">这是一段用于预览作品卡片样式的示例简介。故事探讨了角色之间的各种主题与互动。</string>
+
+    <!-- AO3 作品卡片统计行标签：语言 -->
+    <string name="ao3_stats_label_language">语言:&#160;</string>
+
+    <!-- AO3 作品卡片统计行标签：字数 -->
+    <string name="ao3_stats_label_words">字数:&#160;</string>
+
+    <!-- AO3 作品卡片统计行标签：章节 -->
+    <string name="ao3_stats_label_chapters">章节:&#160;</string>
+
+    <!-- AO3 作品卡片统计行标签：评论 -->
+    <string name="ao3_stats_label_comments">评论:&#160;</string>
+
+    <!-- AO3 作品卡片统计行标签：点赞 -->
+    <string name="ao3_stats_label_kudos">点赞:&#160;</string>
+
+    <!-- AO3 作品卡片统计行标签：书签 -->
+    <string name="ao3_stats_label_bookmarks">书签:&#160;</string>
+
+    <!-- AO3 作品卡片统计行标签：访问 -->
+    <string name="ao3_stats_label_hits">访问:&#160;</string>
+
+    <!-- AO3 网络异常分类：未知网络异常 -->
+    <string name="ao3_err_unknown_network">发生未知网络异常</string>
+
+    <!-- AO3 网络异常分类：默认请求过于频繁提示 -->
+    <string name="ao3_err_rate_limited_default">AO3 请求过于频繁，请稍候重试</string>
+
+    <!-- AO3 网络异常分类：无网络或 DNS 失败 -->
+    <string name="ao3_err_no_network">无法连接网络，请检查手机网络开关或 DNS 配置</string>
+
+    <!-- AO3 网络异常分类：响应超时 -->
+    <string name="ao3_err_timeout">连接 AO3 响应超时</string>
+
+    <!-- AO3 网络异常分类：SSL 安全握手失败 -->
+    <string name="ao3_err_ssl_handshake">SSL 安全握手失败或连接被重置</string>
+
+    <!-- AO3 网络异常分类：通用连接中断 -->
+    <string name="ao3_err_connection_interrupted">网络连接中断，请检查网络后重试</string>
+
+    <!-- AO3 网络异常分类：HTTP 429 保护冷却 -->
+    <string name="ao3_err_http_429">AO3 提示请求过于频繁 (HTTP 429)，已触发保护冷却，请稍候再试</string>
+
+    <!-- AO3 熔断器：HTTP 429 默认熔断原因 -->
+    <string name="ao3_err_http_429_reason">AO3 提示请求过于频繁 (HTTP 429)</string>
+
+    <!-- AO3 网络请求：HTTP 429 保护冷却带倒计时提示（%d=剩余秒数） -->
+    <string name="ao3_err_http_429_cooldown">AO3 提示请求过于频繁 (HTTP 429)，已触发保护冷却，请在 %d 秒后再试</string>
+
+    <!-- AO3 熔断器：默认熔断原因 -->
+    <string name="ao3_err_rate_limit_reason_default">AO3 提示请求过于频繁</string>
+
+    <!-- AO3 熔断器：带原因和冷却秒数的拦截提示（%1$s=原因，%2$d=剩余秒数） -->
+    <string name="ao3_err_circuit_breaker">%1$s，已触发保护冷却，请在 %2$d 秒后再试</string>
+
+    <!-- AO3 限流器：点赞过于频繁冷却提示（%d=剩余秒数） -->
+    <string name="ao3_err_kudos_too_fast">点赞太频繁了，请 %d 秒后再试</string>
+
+    <!-- AO3 网络异常分类：遭遇 Cloudflare 防护（%d=HTTP状态码） -->
+    <string name="ao3_err_cloudflare_http">遭遇 Cloudflare 安全防护拦截 (HTTP %d)</string>
+
+    <!-- AO3 网络异常分类：官网闭站维护提示 -->
+    <string name="ao3_err_maintenance">AO3 官网当前正在闭站维护中，请稍后再试</string>
+
+    <!-- AO3 Cloudflare 验证器：官网闭站维护简短状态 -->
+    <string name="ao3_err_maintenance_short">AO3 官网正在闭站维护</string>
+
+    <!-- AO3 网络异常分类：HTTP 404 不存在 -->
+    <string name="ao3_err_not_found_404">请求的 AO3 页面或作品不存在 (HTTP 404)</string>
+
+    <!-- AO3 网络异常分类：HTTP 5xx 服务端异常（%d=HTTP状态码） -->
+    <string name="ao3_err_server_5xx">AO3 官方服务器内部异常 (HTTP %d)，请稍后重试</string>
+
+    <!-- AO3 网络异常分类：通用 HTTP 状态异常（%d=HTTP状态码） -->
+    <string name="ao3_err_http_status">AO3 服务器响应异常: HTTP %d</string>
+
+    <!-- AO3 Cloudflare 穿盾弹窗：未找到可用 Activity -->
+    <string name="ao3_cf_no_activity">未找到可用界面 Activity，无法弹出安全验证对话框</string>
+
+    <!-- AO3 Cloudflare 穿盾弹窗：顶栏标题 -->
+    <string name="ao3_cf_dialog_title">AO3 访问安全验证 (Cloudflare)</string>
+
+    <!-- AO3 Cloudflare 穿盾弹窗：顶栏操作引导副标题 -->
+    <string name="ao3_cf_dialog_subtitle">AO3 人机验证已激活。若下方出现验证码，请勾选「确认您是真人」复选框，完成后将自动返回。</string>
+
+    <!-- AO3 Cloudflare 穿盾弹窗：取消验证按钮 -->
+    <string name="ao3_cf_btn_cancel">取消验证</string>
+
+    <!-- AO3 Cloudflare 穿盾弹窗：用户取消验证原因 -->
+    <string name="ao3_cf_cancelled">用户取消验证</string>
+
+    <!-- AO3 Cloudflare 穿盾弹窗：宿主界面已关闭原因 -->
+    <string name="ao3_cf_activity_closed">宿主界面已关闭</string>
+
+    <!-- AO3 Cloudflare 穿盾弹窗：展示失败提示（%s=异常信息） -->
+    <string name="ao3_cf_show_failed">无法显示验证对话框: %s</string>
+
+    <!-- AO3 Cloudflare 穿盾弹窗：检测到闭站维护时的新标题 -->
+    <string name="ao3_cf_maintenance_title">AO3 官方正在闭站维护</string>
+
+    <!-- AO3 Cloudflare 穿盾弹窗：检测到闭站维护时的新说明 -->
+    <string name="ao3_cf_maintenance_subtitle">当前 AO3 官网正在进行维护，暂时无法访问作品，请留意官方通知并稍后重试。</string>
+
+    <!-- AO3 Cloudflare 穿盾弹窗：闭站维护状态下的确认按钮 -->
+    <string name="ao3_cf_maintenance_ack">我已知晓</string>
+
+    <!-- AO3 官网评论引导页：顶部标题 -->
+    <string name="ao3_comment_guide_title">前往官网写评论</string>
+
+    <!-- AO3 官网评论引导页：声明与使用说明卡片标题 -->
+    <string name="ao3_comment_guide_section">声明与使用说明</string>
+
+    <!-- AO3 官网评论引导页：说明第 1 条 -->
+    <string name="ao3_comment_guide_1"> 抱歉，内置评论功能还没有做完，作为一个临时替代方案，你可以通过底部按键快速跳转到官网进行评论，App会自动帮你定位到这一章的评论区</string>
+
+    <!-- AO3 官网评论引导页：底部打开官网评论区按钮 -->
+    <string name="ao3_comment_guide_btn_open">打开作品官网评论区</string>
+
+    <!-- AO3 官网评论内置浏览页：顶部关闭按钮的无障碍描述 -->
+    <string name="ao3_comment_web_close_cd">退出官网评论页</string>
+
+    <!-- AO3 官网评论内置浏览页：默认标题 -->
+    <string name="ao3_comment_web_title">作品官网评论区</string>
+
+    <!-- AO3 官网评论内置浏览页：网页后退按钮的无障碍描述 -->
+    <string name="ao3_comment_web_back_cd">网页后退</string>
+
+    <!-- AO3 官网评论内置浏览页：刷新网页按钮的无障碍描述 -->
+    <string name="ao3_comment_web_refresh_cd">刷新网页</string>
+
+    <!-- AO3 系列详情页：顶部翻译开关的无障碍描述 -->
+    <string name="ao3_series_toggle_trans_cd">开启/关闭系列翻译</string>
+
+    <!-- AO3 系列详情页：加载中提示 -->
+    <string name="ao3_series_loading">正在加载系列作品...</string>
+
+    <!-- AO3 系列详情页：加载失败默认提示 -->
+    <string name="ao3_series_error">加载系列失败</string>
+
+    <!-- AO3 系列头部：系列简介标题默认文本 -->
+    <string name="ao3_series_header_desc">系列简介</string>
+
+    <!-- AO3 系列头部：系列说明标题默认文本 -->
+    <string name="ao3_series_header_notes">系列说明</string>
+
+    <!-- AO3 系列头部：系列收录作品标题默认文本 -->
+    <string name="ao3_series_header_works">系列收录作品</string>
+
+    <!-- AO3 评论抽屉：正在调取评论加载文案 -->
+    <string name="ao3_comments_loading">正在加载本章读者讨论…</string>
+
+    <!-- AO3 评论抽屉：加载失败标题 -->
+    <string name="ao3_comments_error_title">评论加载失败</string>
+
+    <!-- AO3 评论抽屉：加载失败默认原因 -->
+    <string name="ao3_comments_error_desc">网络连接中断或远端响应超时，未能加载本章读者讨论。</string>
+
+    <!-- AO3 评论抽屉 & 章节反馈区：无评论空状态标题 -->
+    <string name="ao3_comments_empty_title">暂无读者评论</string>
+
+    <!-- AO3 评论抽屉 & 章节反馈区：无评论空状态描述 -->
+    <string name="ao3_comments_empty_desc">本章末尾静谧无语，留白以待首位访客开启对话。</string>
+
+    <!-- 章节底部反馈区：正在获取评论加载文案 -->
+    <string name="ao3_chapter_comments_loading">正在获取本章评论…</string>
+
+    <!-- 章节底部反馈区：评论载入失败标题 -->
+    <string name="ao3_chapter_comments_error_title">评论列表载入失败</string>
+
+    <!-- 章节底部反馈区：点赞按钮文案 -->
+    <string name="ao3_chapter_kudos_btn">点赞</string>
+
+    <!-- 章节底部反馈区：读评论按钮文案 -->
+    <string name="ao3_chapter_read_comments_btn">读评论</string>
+
+    <!-- 章节底部反馈区：写评论按钮文案 -->
+    <string name="ao3_chapter_write_comment_btn">写评论</string>
+
+    <!-- 章节底部反馈区：收起评论区按钮文案 -->
+    <string name="ao3_chapter_collapse_btn">收起</string>
+
+    <!-- AO3 分页栏：上一页按钮文案 -->
+    <string name="ao3_page_prev">‹ 上页</string>
+
+    <!-- AO3 分页栏：下一页按钮文案 -->
+    <string name="ao3_page_next">下页 ›</string>
+
+    <!-- AO3 分页栏：跳转前缀标签 -->
+    <string name="ao3_page_jump_prefix">跳转至</string>
+
+    <!-- AO3 分页栏：页码后缀标签 -->
+    <string name="ao3_page_jump_suffix">页</string>
+
+    <!-- AO3 搜索栏：输入框占位提示 -->
+    <string name="ao3_search_hint">搜索作品、角色或配对...</string>
+
+    <!-- AO3 搜索栏：筛选抽屉按钮的无障碍描述 -->
+    <string name="ao3_filter_expand_cd">展开筛选器</string>
+
+    <!-- AO3 搜索栏：列表翻译开关的无障碍描述 -->
+    <string name="ao3_toggle_list_trans_cd">开启/关闭翻译</string>
+
+    <!-- AO3 搜索头：当前已生效筛选标题 -->
+    <string name="ao3_active_filters_label">当前已生效筛选:</string>
+
+    <!-- AO3 搜索头：草稿筛选改变时的应用按钮文案 -->
+    <string name="ao3_apply_new_filters">应用新的筛选</string>
+
+    <!-- AO3 主页：实时联想浮层顶部提示标题 -->
+    <string name="ao3_suggest_header">实时联想推荐 (点击直接补全)</string>
+
+    <!-- AO3 搜索筛选器弹窗：顶栏标题 -->
+    <string name="ao3_filter_title">AO3 搜索筛选器</string>
+
+    <!-- AO3 搜索筛选器弹窗：全字段关键词标题 -->
+    <string name="ao3_filter_field_any">全字段 / 关键词 (Any Field)</string>
+
+    <!-- AO3 搜索筛选器弹窗：全字段关键词提示 -->
+    <string name="ao3_filter_hint_any">匹配作品任何字段内容</string>
+
+    <!-- AO3 搜索筛选器弹窗：作品标题栏标题 -->
+    <string name="ao3_filter_field_title">作品标题 (Title)</string>
+
+    <!-- AO3 搜索筛选器弹窗：作品标题输入框提示 -->
+    <string name="ao3_filter_hint_title">作品标题 / 篇名</string>
+
+    <!-- AO3 搜索筛选器弹窗：作者栏标题 -->
+    <string name="ao3_filter_field_creator">作者 / 创作者 (Creator)</string>
+
+    <!-- AO3 搜索筛选器弹窗：作者输入框提示 -->
+    <string name="ao3_filter_hint_creator">创作者 / 作者用户名</string>
+
+    <!-- AO3 搜索筛选器弹窗：日期栏标题 -->
+    <string name="ao3_filter_field_date">发布 / 更新日期 (Date)</string>
+
+    <!-- AO3 搜索筛选器弹窗：日期输入框提示 -->
+    <string name="ao3_filter_hint_date">如：5 days ago、&gt; 1 year ago</string>
+
+    <!-- AO3 搜索筛选器弹窗：完结状态栏标题 -->
+    <string name="ao3_filter_field_completion">完结状态 (Completion Status)</string>
+
+    <!-- AO3 搜索筛选器弹窗：跨圈作品栏标题 -->
+    <string name="ao3_filter_field_crossover">跨圈作品 (Crossovers)</string>
+
+    <!-- AO3 搜索筛选器弹窗：单章篇幅栏标题 -->
+    <string name="ao3_filter_field_single_chapter">单章篇幅 (Single Chapter)</string>
+
+    <!-- AO3 搜索筛选器弹窗：字数范围栏标题 -->
+    <string name="ao3_filter_field_words">字数范围 (Word Count)</string>
+
+    <!-- AO3 搜索筛选器弹窗：字数子标题 -->
+    <string name="ao3_filter_sub_single_or_custom_rule">单选或自填规则</string>
+
+    <!-- AO3 搜索筛选器弹窗：自定义字数规则提示 -->
+    <string name="ao3_filter_hint_words_custom">填写自定义规则 (如：5000-20000、&lt;3000)</string>
+
+    <!-- AO3 搜索筛选器弹窗：作品语言栏标题 -->
+    <string name="ao3_filter_field_language">作品语言 (Language)</string>
+
+    <!-- AO3 搜索筛选器弹窗：语言子标题 -->
+    <string name="ao3_filter_sub_single_or_custom_code">单选或自填代码</string>
+
+    <!-- AO3 搜索筛选器弹窗：自定义语言代码提示 -->
+    <string name="ao3_filter_hint_lang_custom">填写语言代码 (如：ja, ko, es, fr, ru 等)</string>
+
+    <!-- AO3 搜索筛选器弹窗：同人原典栏标题 -->
+    <string name="ao3_filter_field_fandoms">同人原典 / 圈子 (Fandoms)</string>
+
+    <!-- AO3 搜索筛选器弹窗：同人原典联想输入框提示 -->
+    <string name="ao3_filter_hint_fandoms">输入同人圈后回车或点选联想...</string>
+
+    <!-- AO3 搜索筛选器弹窗：分级体系栏标题 -->
+    <string name="ao3_filter_field_rating">分级体系 (Rating)</string>
+
+    <!-- AO3 搜索筛选器弹窗：多选区右侧辅助提示 -->
+    <string name="ao3_filter_sub_multi">多选</string>
+
+    <!-- AO3 搜索筛选器弹窗：警告体系栏标题 -->
+    <string name="ao3_filter_field_warnings">警告体系 (Warnings)</string>
+
+    <!-- AO3 搜索筛选器弹窗：取向分类栏标题 -->
+    <string name="ao3_filter_field_categories">取向分类 (Categories)</string>
+
+    <!-- AO3 搜索筛选器弹窗：出场角色栏标题 -->
+    <string name="ao3_filter_field_characters">出场角色 (Characters)</string>
+
+    <!-- AO3 搜索筛选器弹窗：角色联想输入框提示 -->
+    <string name="ao3_filter_hint_characters">输入角色后回车或点选联想...</string>
+
+    <!-- AO3 搜索筛选器弹窗：关系配对栏标题 -->
+    <string name="ao3_filter_field_relationships">关系配对 / CP (Relationships)</string>
+
+    <!-- AO3 搜索筛选器弹窗：配对联想输入框提示 -->
+    <string name="ao3_filter_hint_relationships">输入配对后回车或点选联想...</string>
+
+    <!-- AO3 搜索筛选器弹窗：自由标签栏标题 -->
+    <string name="ao3_filter_field_additional_tags">其他自由标签 (Additional Tags)</string>
+
+    <!-- AO3 搜索筛选器弹窗：自由标签联想输入框提示 -->
+    <string name="ao3_filter_hint_additional_tags">输入标签后回车或点选联想...</string>
+
+    <!-- AO3 搜索筛选器弹窗：点击量栏标题 -->
+    <string name="ao3_filter_field_hits">点击量 (Hits)</string>
+
+    <!-- AO3 搜索筛选器弹窗：点击量输入框提示 -->
+    <string name="ao3_filter_hint_hits">如：&gt;1000 或 500-2000</string>
+
+    <!-- AO3 搜索筛选器弹窗：点赞数栏标题 -->
+    <string name="ao3_filter_field_kudos">点赞数 (Kudos)</string>
+
+    <!-- AO3 搜索筛选器弹窗：点赞数输入框提示 -->
+    <string name="ao3_filter_hint_kudos">如：&gt;100 或 50-200</string>
+
+    <!-- AO3 搜索筛选器弹窗：评论数栏标题 -->
+    <string name="ao3_filter_field_comments">评论数 (Comments)</string>
+
+    <!-- AO3 搜索筛选器弹窗：评论数输入框提示 -->
+    <string name="ao3_filter_hint_comments">如：&gt;20</string>
+
+    <!-- AO3 搜索筛选器弹窗：收藏数栏标题 -->
+    <string name="ao3_filter_field_bookmarks">收藏数 (Bookmarks)</string>
+
+    <!-- AO3 搜索筛选器弹窗：收藏数输入框提示 -->
+    <string name="ao3_filter_hint_bookmarks">如：&gt;50</string>
+
+    <!-- AO3 搜索筛选器弹窗：排序依据栏标题 -->
+    <string name="ao3_filter_field_sort_by">排序依据 (Sort By)</string>
+
+    <!-- AO3 搜索筛选器弹窗：排序方向栏标题 -->
+    <string name="ao3_filter_field_sort_dir">排序方向 (Sort Direction)</string>
+
+    <!-- AO3 搜索筛选器弹窗：底部应用筛选按钮 -->
+    <string name="ao3_filter_btn_apply">应用筛选</string>
+
+    <!-- AO3 作品检查更新弹窗：章节进度行标签 -->
+    <string name="ao3_work_update_label_chapters">章节进度</string>
+
+    <!-- AO3 作品检查更新弹窗：作品字数行标签 -->
+    <string name="ao3_work_update_label_words">作品字数</string>
+
+    <!-- AO3 作品检查更新弹窗：更新日期行标签 -->
+    <string name="ao3_work_update_label_date">更新日期</string>
+
+    <!-- AO3 作品检查更新弹窗：新增章节预览标题 -->
+    <string name="ao3_work_update_label_new_chapters">新增章节预览</string>
+
+    <!-- AO3 作品检查更新弹窗：暂不更新按钮 -->
+    <string name="ao3_work_update_btn_skip">暂不更新</string>
+
+    <!-- AO3 作品检查更新弹窗：立即更新按钮 -->
+    <string name="ao3_work_update_btn_update">立即更新</string>
+
+    <!-- AO3 评论列表/抽屉：作者身份标签 -->
+    <string name="ao3_comment_badge_author">(作者)</string>
+
+    <!-- AO3 评论列表/抽屉：访客身份标签 -->
+    <string name="ao3_comment_badge_guest">(访客)</string>
+
+    <!-- AO3 评论列表/抽屉：回复对象前缀 -->
+    <string name="ao3_comment_reply_prefix">回复 @%s</string>
+
+    <!-- AO3 评论抽屉底部分页摘要格式 -->
+    <string name="ao3_comments_drawer_pagination_summary">第 %1$d / %2$d 页 · 共 %3$d 条</string>
+
+    <!-- AO3 评论抽屉跳页校验：输入为空 -->
+    <string name="ao3_comments_jump_empty_toast">请输入要跳转的页码</string>
+
+    <!-- AO3 评论抽屉跳页校验：超出范围 -->
+    <string name="ao3_comments_jump_range_toast">请输入有效的页码 (1 - %d)</string>
+
+    <!-- AO3 评论抽屉跳页校验：格式错误 -->
+    <string name="ao3_comments_jump_invalid_toast">页码格式不正确</string>
+
+    <!-- AO3 评论列表加载错误：返回数据为空 -->
+    <string name="ao3_comments_parse_empty_error">评论数据解析为空，请稍后重试</string>
+
+    <!-- AO3 评论区空状态：作者已关闭评论标题 -->
+    <string name="ao3_comments_disabled_title">作者已关闭评论</string>
+
+    <!-- AO3 评论区空状态：作者已关闭评论说明 -->
+    <string name="ao3_comments_disabled_desc">当前作品不允许新增或浏览读者评论。</string>
+
+    <!-- AO3 评论抽屉顶部标题：读者讨论及总数 -->
+    <string name="ao3_comments_drawer_title_format">读者评论 · 共 %d 条</string>
+
+    <!-- AO3 评论抽屉顶部页码标签 -->
+    <string name="ao3_comments_drawer_page_tag_format">第 %1$d / %2$d 页</string>
+
+    <!-- AO3 章节反馈栏：点赞提交中状态文案 -->
+    <string name="ao3_kudos_submitting">提交中...</string>
+
+    <!-- AO3 章节反馈栏：已点赞状态文案 -->
+    <string name="ao3_kudos_done">已赞</string>
+
+    <!-- AO3 章节内嵌评论区头部：默认读者讨论标题 -->
+    <string name="ao3_comments_stream_title">读者评论</string>
+
+    <!-- AO3 章节内嵌评论区头部：获取异常标题 -->
+    <string name="ao3_comments_stream_error">读者评论 · 获取异常</string>
+
+    <!-- AO3 章节内嵌评论区头部：评论已关闭标题 -->
+    <string name="ao3_comments_stream_disabled">读者评论 · 评论已关闭</string>
+
+    <!-- AO3 章节内嵌评论区头部：暂无评论标题 -->
+    <string name="ao3_comments_stream_empty">读者评论 · 暂无评论</string>
+
+    <!-- AO3 章节内嵌评论区头部：评论总数标题 -->
+    <string name="ao3_comments_stream_count_format">读者评论 · 共 %d 条</string>
+
+    <!-- AO3 章节内嵌评论区底部：查看更多评论按钮 -->
+    <string name="ao3_comments_view_more_format">查看更多评论 (%d条) ›</string>
+
+    <!-- AO3 打开官网评论引导页/网页异常：缺少作品 ID -->
+    <string name="ao3_comment_guide_no_work_id_toast">未识别 AO3 作品 ID，无法打开官网评论区</string>
+
+    <!-- AO3 作品缺少标题时的编号兜底标题 -->
+    <string name="ao3_work_id_title_fallback">AO3 作品 #%s</string>
+
+    <!-- AO3 评论引导页目标说明：单章作品 -->
+    <string name="ao3_comment_guide_target_single">目标位置：第 1 章</string>
+
+    <!-- AO3 评论引导页目标说明：多章指定章节 -->
+    <string name="ao3_comment_guide_target_chapter">第 %1$d 章 %2$s</string>
+
+    <!-- AO3 官网评论网页退出二次确认弹窗标题 -->
+    <string name="ao3_comment_web_exit_title">确认退出官网评论页</string>
+
+    <!-- AO3 官网评论网页退出二次确认弹窗内容 -->
+    <string name="ao3_comment_web_exit_msg">退出后当前网页将被关闭，已键入但尚未提交的评论内容将会丢失，确定要退出吗？</string>
+
+    <!-- AO3 官网评论网页退出确认按钮 -->
+    <string name="ao3_comment_web_exit_confirm">确认退出</string>
+
+    <!-- AO3 官网评论网页继续留页按钮 -->
+    <string name="ao3_comment_web_exit_stay">继续留在页面</string>
+
+    <!-- AO3 点赞失败：未收到服务器响应 -->
+    <string name="ao3_kudos_err_no_response">点赞失败，未收到服务器响应</string>
+
+    <!-- AO3 点赞失败已转存稍后再赞提示 -->
+    <string name="ao3_kudos_failed_moved_later_toast">点赞失败，已移至稍后再赞中</string>
+
+    <!-- AO3 点赞成功提示 -->
+    <string name="ao3_kudos_success_toast">Kudos已成功送达作者！</string>
+
+    <!-- AO3 重复点赞提示 -->
+    <string name="ao3_kudos_already_given_toast">你已经点过赞了哦 :)</string>
+
+    <!-- AO3 通用网络连接失败提示 -->
+    <string name="ao3_err_network_connect_failed">网络连接失败</string>
+
+    <!-- AO3 内嵌评论错误信息：缺少作品 ID -->
+    <string name="ao3_err_comments_no_work_id">未识别 AO3 作品 ID，无法从官网获取评论</string>
+
+    <!-- AO3 内嵌评论错误信息：获取章节列表失败 -->
+    <string name="ao3_err_fetch_chapters_retry">获取章节目录失败，请重试</string>
+
+    <!-- AO3 内嵌评论错误信息：数据解析为空 -->
+    <string name="ao3_err_comments_parse_retry">评论数据解析为空，请重试</string>
+
+    <!-- AO3 内嵌评论错误信息：请求评论失败 -->
+    <string name="ao3_err_comments_fetch_retry">获取评论失败，请检查网络连接后重试</string>
+
+    <!-- AO3 阅读器点赞错误：缺少 AO3 ID -->
+    <string name="ao3_toast_local_kudos_no_id">当前本地作品缺少 AO3 ID，无法点赞</string>
+
+    <!-- AO3 阅读器评论抽屉错误：缺少 AO3 ID -->
+    <string name="ao3_toast_comments_drawer_no_id">未识别 AO3 作品 ID，无法展开读者讨论</string>
+
+    <!-- AO3 阅读器文末检查更新按钮状态：正在检查 -->
+    <string name="ao3_afterword_checking">检查中...</string>
+
+    <!-- AO3 阅读器文末检查更新按钮状态：发现更新可查看 -->
+    <string name="ao3_afterword_view_update">查看更新</string>
+
+    <!-- AO3 阅读器文末检查更新按钮状态：检查出错后重试 -->
+    <string name="ao3_afterword_recheck">重新检查</string>
+
+    <!-- AO3 作品来源卡片点击复制链接后的提示 -->
+    <string name="ao3_origin_link_copied">已复制作品链接至剪贴板</string>
+
+    <!-- AO3 成人内容二次确认弹窗标题 -->
+    <string name="ao3_adult_warning_title">成人内容提示</string>
+
+    <!-- AO3 成人内容二次确认弹窗说明文案 -->
+    <string name="ao3_adult_warning_message">这篇作品可能包含成人内容，如果您继续，即表示您愿意查看此类内容\n(您可以在「设置 - 系统」中记录偏好)</string>
+
+    <!-- AO3 成人内容确认继续按钮 -->
+    <string name="ao3_adult_warning_proceed">是的，继续</string>
+
+    <!-- AO3 成人内容确认取消返回按钮 -->
+    <string name="ao3_adult_warning_cancel">不，返回</string>
+
+    <!-- AO3 分级枚举显示名：全年龄 General -->
+    <string name="ao3_rating_general_label">General (全年龄)</string>
+
+    <!-- AO3 分级枚举显示名：青少年 Teen -->
+    <string name="ao3_rating_teen_label">Teen (青少年)</string>
+
+    <!-- AO3 分级枚举显示名：成熟 Mature -->
+    <string name="ao3_rating_mature_label">Mature (成熟级)</string>
+
+    <!-- AO3 分级枚举显示名：限制级 Explicit -->
+    <string name="ao3_rating_explicit_label">Explicit (限制级)</string>
+
+    <!-- AO3 分级枚举显示名：未评 Not Rated -->
+    <string name="ao3_rating_not_rated_label">Not Rated (未评级)</string>
+
+    <!-- AO3 官方警告简称：未选择使用警告 -->
+    <string name="ao3_warning_chose_not_to_warn_short">未选择使用警告</string>
+
+    <!-- AO3 官方警告简称：无警告适用 -->
+    <string name="ao3_warning_no_warnings_apply_short">无警告适用</string>
+
+    <!-- AO3 官方警告简称：暴力画面描绘 -->
+    <string name="ao3_warning_violence_short">暴力画面描绘</string>
+
+    <!-- AO3 官方警告简称：主要角色死亡 -->
+    <string name="ao3_warning_major_death_short">主要角色死亡</string>
+
+    <!-- AO3 官方警告简称：非自愿性行为 -->
+    <string name="ao3_warning_rape_non_con_short">非自愿行为</string>
+
+    <!-- AO3 官方警告简称：未成年性行为 -->
+    <string name="ao3_warning_underage_short">未成年行为</string>
+
+    <!-- AO3 筛选抽屉警告网格短选项：未选择警告 -->
+    <string name="ao3_filter_warning_chose_not_to_warn">未选择警告</string>
+
+    <!-- AO3 筛选抽屉警告网格短选项：无警告适用 -->
+    <string name="ao3_filter_warning_no_warnings_apply">无警告适用</string>
+
+    <!-- AO3 筛选抽屉警告网格短选项：暴力描写 -->
+    <string name="ao3_filter_warning_violence">暴力描写</string>
+
+    <!-- AO3 筛选抽屉警告网格短选项：角色死亡 -->
+    <string name="ao3_filter_warning_major_death">角色死亡</string>
+
+    <!-- AO3 筛选抽屉警告网格短选项：非自愿行为 -->
+    <string name="ao3_filter_warning_rape_non_con">非自愿行为</string>
+
+    <!-- AO3 筛选抽屉警告网格短选项：未成年行为 -->
+    <string name="ao3_filter_warning_underage">未成年行为</string>
+
+    <!-- AO3 筛选枚举默认全选标签：全部 -->
+    <string name="ao3_filter_all">全部</string>
+
+    <!-- AO3 筛选完结状态选项：仅完结 -->
+    <string name="ao3_filter_completed_only">仅完结</string>
+
+    <!-- AO3 筛选完结状态选项：连载中 -->
+    <string name="ao3_filter_in_progress">连载中</string>
+
+    <!-- AO3 筛选跨圈选项：排除跨圈 -->
+    <string name="ao3_filter_exclude_crossovers">排除跨圈</string>
+
+    <!-- AO3 筛选跨圈选项：仅限跨圈 -->
+    <string name="ao3_filter_only_crossovers">仅限跨圈</string>
+
+    <!-- AO3 筛选单章选项胶囊标签：仅单章 -->
+    <string name="ao3_filter_single_chapter_short">仅单章</string>
+
+    <!-- AO3 筛选抽屉单章选项按钮：仅单章作品 -->
+    <string name="ao3_filter_single_chapter_full">仅单章作品</string>
+
+    <!-- AO3 筛选字数模式选项：自定义 -->
+    <string name="ao3_filter_custom">自定义</string>
+
+    <!-- AO3 筛选语言模式选项：中文 (zh) -->
+    <string name="ao3_filter_lang_zh">中文 (zh)</string>
+
+    <!-- AO3 筛选语言模式选项：自定义代码 -->
+    <string name="ao3_filter_custom_code">自定义代码</string>
+
+    <!-- AO3 筛选抽屉取向分类选项：M/M -->
+    <string name="ao3_filter_cat_mm">M/M (男男)</string>
+
+    <!-- AO3 筛选抽屉取向分类选项：F/M -->
+    <string name="ao3_filter_cat_fm">F/M (异性)</string>
+
+    <!-- AO3 筛选抽屉取向分类选项：F/F -->
+    <string name="ao3_filter_cat_ff">F/F (女女)</string>
+
+    <!-- AO3 筛选抽屉取向分类选项：Gen -->
+    <string name="ao3_filter_cat_gen">Gen (无恋爱)</string>
+
+    <!-- AO3 筛选抽屉取向分类选项：Multi -->
+    <string name="ao3_filter_cat_multi">Multi (多角)</string>
+
+    <!-- AO3 筛选抽屉取向分类选项：Other -->
+    <string name="ao3_filter_cat_other">Other (其它)</string>
+
+    <!-- AO3 排序枚举胶囊标签：最新更新 -->
+    <string name="ao3_sort_date_updated">最近更新</string>
+
+    <!-- AO3 排序枚举胶囊标签：相关度 -->
+    <string name="ao3_sort_best_match">相关度</string>
+
+    <!-- AO3 排序枚举胶囊标签：点赞数 -->
+    <string name="ao3_sort_kudos">点赞数</string>
+
+    <!-- AO3 排序枚举胶囊标签：篇幅字数 -->
+    <string name="ao3_sort_words">字数</string>
+
+    <!-- AO3 排序枚举胶囊标签：发布时间 -->
+    <string name="ao3_sort_date_posted">发布时间</string>
+
+    <!-- AO3 排序枚举胶囊标签：点击量 -->
+    <string name="ao3_sort_hits">点击量</string>
+
+    <!-- AO3 排序枚举胶囊标签：评论数 -->
+    <string name="ao3_sort_comments">评论数</string>
+
+    <!-- AO3 排序枚举胶囊标签：收藏数 -->
+    <string name="ao3_sort_bookmarks">收藏数</string>
+
+    <!-- AO3 排序枚举胶囊标签：作者名称 -->
+    <string name="ao3_sort_author">作者名称</string>
+
+    <!-- AO3 排序枚举胶囊标签：作品标题 -->
+    <string name="ao3_sort_title">作品标题</string>
+
+    <!-- AO3 排序方向枚举胶囊标签：降序 -->
+    <string name="ao3_sort_dir_desc">降序</string>
+
+    <!-- AO3 排序方向枚举胶囊标签：升序 -->
+    <string name="ao3_sort_dir_asc">升序</string>
+
+    <!-- AO3 筛选抽屉排序选项：最新更新 -->
+    <string name="ao3_filter_sort_date_updated">最近更新 (Updated)</string>
+
+    <!-- AO3 筛选抽屉排序选项：相关度 -->
+    <string name="ao3_filter_sort_best_match">相关度 (Best Match)</string>
+
+    <!-- AO3 筛选抽屉排序选项：点赞数 -->
+    <string name="ao3_filter_sort_kudos">点赞数 (Kudos)</string>
+
+    <!-- AO3 筛选抽屉排序选项：篇幅字数 -->
+    <string name="ao3_filter_sort_words">字数 (Words)</string>
+
+    <!-- AO3 筛选抽屉排序选项：发布时间 -->
+    <string name="ao3_filter_sort_date_posted">发布时间 (Posted)</string>
+
+    <!-- AO3 筛选抽屉排序选项：点击量 -->
+    <string name="ao3_filter_sort_hits">点击量 (Hits)</string>
+
+    <!-- AO3 筛选抽屉排序选项：评论数 -->
+    <string name="ao3_filter_sort_comments">评论数 (Comments)</string>
+
+    <!-- AO3 筛选抽屉排序选项：收藏数 -->
+    <string name="ao3_filter_sort_bookmarks">收藏数 (Bookmarks)</string>
+
+    <!-- AO3 筛选抽屉排序选项：作者名称 -->
+    <string name="ao3_filter_sort_author">作者名称 (Author)</string>
+
+    <!-- AO3 筛选抽屉排序选项：作品标题 -->
+    <string name="ao3_filter_sort_title">作品标题 (Title)</string>
+
+    <!-- AO3 筛选抽屉排序方向选项：降序 -->
+    <string name="ao3_filter_dir_desc">降序 (最新 / 从大到小)</string>
+
+    <!-- AO3 筛选抽屉排序方向选项：升序 -->
+    <string name="ao3_filter_dir_asc">升序 (最早 / 从小到大)</string>
+
+    <!-- AO3 已生效筛选胶囊格式：关键词搜索 -->
+    <string name="ao3_pill_keyword">搜索: %s</string>
+
+    <!-- AO3 已生效筛选胶囊格式：作品标题 -->
+    <string name="ao3_pill_title">标题: %s</string>
+
+    <!-- AO3 已生效筛选胶囊格式：作者 -->
+    <string name="ao3_pill_creator">作者: %s</string>
+
+    <!-- AO3 已生效筛选胶囊格式：日期 -->
+    <string name="ao3_pill_date">日期: %s</string>
+
+    <!-- AO3 已生效筛选胶囊格式：完结状态 -->
+    <string name="ao3_pill_status">状态: %s</string>
+
+    <!-- AO3 已生效筛选胶囊格式：跨圈作品 -->
+    <string name="ao3_pill_crossover">跨圈: %s</string>
+
+    <!-- AO3 已生效筛选胶囊格式：单章篇幅 -->
+    <string name="ao3_pill_single_chapter">篇幅: %s</string>
+
+    <!-- AO3 已生效筛选胶囊格式：字数范围 -->
+    <string name="ao3_pill_words">字数: %s</string>
+
+    <!-- AO3 已生效筛选胶囊格式：作品语言 -->
+    <string name="ao3_pill_language">语言: %s</string>
+
+    <!-- AO3 已生效筛选胶囊格式：同人圈 -->
+    <string name="ao3_pill_fandom">圈子: %s</string>
+
+    <!-- AO3 已生效筛选胶囊格式：分级 -->
+    <string name="ao3_pill_rating">分级: %s</string>
+
+    <!-- AO3 已生效筛选胶囊格式：官方警告 -->
+    <string name="ao3_pill_warning">警告: %s</string>
+
+    <!-- AO3 已生效筛选胶囊格式：取向分类 -->
+    <string name="ao3_pill_category">取向: %s</string>
+
+    <!-- AO3 已生效筛选胶囊格式：出场角色 -->
+    <string name="ao3_pill_character">角色: %s</string>
+
+    <!-- AO3 已生效筛选胶囊格式：关系配对 -->
+    <string name="ao3_pill_relationship">配对: %s</string>
+
+    <!-- AO3 已生效筛选胶囊格式：附加标签 -->
+    <string name="ao3_pill_additional_tags">标签: %s</string>
+
+    <!-- AO3 已生效筛选胶囊格式：点击量 -->
+    <string name="ao3_pill_hits">点击: %s</string>
+
+    <!-- AO3 已生效筛选胶囊格式：点赞数 -->
+    <string name="ao3_pill_kudos">点赞: %s</string>
+
+    <!-- AO3 已生效筛选胶囊格式：评论数 -->
+    <string name="ao3_pill_comments">评论: %s</string>
+
+    <!-- AO3 已生效筛选胶囊格式：收藏数 -->
+    <string name="ao3_pill_bookmarks">收藏: %s</string>
+
+    <!-- AO3 已生效筛选胶囊格式：排序方式 -->
+    <string name="ao3_pill_sort">排序: %s</string>
+
+    <!-- AO3 已生效筛选胶囊格式：排序方向 -->
+    <string name="ao3_pill_sort_direction">顺序: %s</string>
+
+    <!-- AO3 作品卡片书架按钮状态：已在书架 -->
+    <string name="ao3_action_in_shelf">已在书架</string>
+
+    <!-- AO3 作品 Hit 计数成功提示 -->
+    <string name="ao3_toast_hit_success">成功为作品增加了1个Hits！</string>
+
+    <!-- AO3 搜索进度详情：命中内存分页缓存 -->
+    <string name="ao3_progress_hit_memory_cache">命中内存暂留数据 (已缓存 %d 篇)</string>
+
+    <!-- AO3 搜索列表全局进度标题：应用新筛选条件 -->
+    <string name="ao3_progress_applying_filters">正在应用新筛选条件...</string>
+
+    <!-- AO3 列表添加筛选联想提示 -->
+    <string name="ao3_toast_filter_added">已添加筛选：%s</string>
+
+    <!-- AO3 搜索列表全局进度标题：加载指定页 -->
+    <string name="ao3_progress_loading_page">正在加载第 %d 页</string>
+
+    <!-- AO3 列表分页跳转为空提示 -->
+    <string name="ao3_toast_jump_empty">请输入要跳转的页码</string>
+
+    <!-- AO3 列表分页跳转超出范围提示 -->
+    <string name="ao3_toast_jump_range">请输入 1 ~ %d 之间的页码</string>
+
+    <!-- AO3 列表分页跳转非数字提示 -->
+    <string name="ao3_toast_jump_invalid">请输入有效数字页码</string>
+
+    <!-- AO3 列表全局进度步骤：准备抓取作品区间 -->
+    <string name="ao3_progress_fetching_works_range">准备获取第 %1$d ~ %2$d 篇作品数据...</string>
+
+    <!-- AO3 列表全局进度完成标题：指定页加载完成 -->
+    <string name="ao3_progress_page_loaded">第 %d 页加载完成</string>
+
+    <!-- AO3 列表全局进度完成副文案：加载完成 -->
+    <string name="ao3_progress_page_loaded_badge">加载完成</string>
+
+    <!-- AO3 列表全局进度失败标题：指定页加载失败 -->
+    <string name="ao3_progress_page_load_failed">加载第 %d 页失败</string>
+
+    <!-- AO3 列表全局进度兜底失败原因 -->
+    <string name="ao3_err_load_failed">加载失败</string>
+
+    <!-- AO3 搜索列表顶部结果总数提示格式 -->
+    <string name="ao3_total_works_count_format">共找到 %s 篇作品</string>
+
+    <!-- AO3 搜索列表底部分页摘要格式 -->
+    <string name="ao3_pagination_summary_format">第 %1$d / %2$d 页 · 每页 %3$d 篇 · 共 %4$,d 篇</string>
+
+    <!-- AO3 列表应用抽屉筛选后的提示 -->
+    <string name="ao3_toast_filters_applied">已应用新筛选条件，重新加载第 1 页</string>
+
+    <!-- AO3 卡片翻译进度初始步骤提示 -->
+    <string name="ao3_progress_waiting_translation">等待翻译响应...</string>
+
+    <!-- AO3 系列详情页：无效系列 ID 提示 -->
+    <string name="ao3_series_invalid_id">无效的系列 ID</string>
+
+    <!-- AO3 系列详情页标题栏文案 -->
+    <string name="ao3_series_toolbar_title">系列信息</string>
+
+    <!-- AO3 系列详情页加载失败错误文案格式 -->
+    <string name="ao3_series_load_failed">系列加载失败: %s</string>
+
+    <!-- AO3 系列详情元信息（已翻译态）：开始日期格式 -->
+    <string name="ao3_series_meta_begun_format">始于: %s</string>
+
+    <!-- AO3 系列详情元信息（已翻译态）：更新日期格式 -->
+    <string name="ao3_series_meta_updated_format">更新于: %s</string>
+
+    <!-- AO3 系列详情元信息（已翻译态）：字数统计格式 -->
+    <string name="ao3_series_meta_words_format">字数: %,d</string>
+
+    <!-- AO3 系列详情元信息（已翻译态）：作品篇数格式 -->
+    <string name="ao3_series_meta_works_format">&#160;· 篇数: %d</string>
+
+    <!-- AO3 系列详情元信息（已翻译态）：完结状态格式 -->
+    <string name="ao3_series_meta_complete_format">&#160;· 完结: %s</string>
+
+    <!-- AO3 系列详情元信息（已翻译态）：书签数格式 -->
+    <string name="ao3_series_meta_bookmarks_format">&#160;· 书签: %,d</string>
+
+    <!-- AO3 系列详情页（已翻译态）收录作品总数 -->
+    <string name="ao3_series_works_count_format">共 %d 篇</string>
+
+    <!-- AO3 系列详情页分页面摘要格式 -->
+    <string name="ao3_series_pagination_summary">第 %1$d / %2$d 页 · 共 %3$,d 篇作品</string>
+
+    <!-- AO3 更新助手：检查更新全球任务标题 -->
+    <string name="ao3_update_check_global_title">检查更新: %s</string>
+
+    <!-- AO3 更新助手：检查结束默认标题 -->
+    <string name="ao3_update_check_done">检查完成</string>
+
+    <!-- AO3 更新助手：已是最新版本结束标题 -->
+    <string name="ao3_update_already_latest">已是最新版本</string>
+
+    <!-- AO3 更新助手：已是最新版本提示文案 -->
+    <string name="ao3_update_toast_latest">《%1$s》已是最新版本（%2$s）</string>
+
+    <!-- AO3 更新助手：发现可用更新进度结束标题 -->
+    <string name="ao3_update_found_title">发现可用更新</string>
+
+    <!-- AO3 更新助手：更新完成提示中的新增章节数单位 -->
+    <string name="ao3_update_new_chapters_unit">%d 章</string>
+
+    <!-- AO3 更新助手：作品更新完成提示文案 -->
+    <string name="ao3_update_toast_updated">《%1$s》已更新（%2$s）</string>
+
+    <!-- AO3 更新助手：未能获取到远端信息错误提示 -->
+    <string name="ao3_update_err_no_remote">未能获取到远端作品信息</string>
+
+    <!-- AO3 更新助手：读取本地作品信息失败兜底文案 -->
+    <string name="ao3_update_err_read_local">读取本地作品信息失败</string>
+
+    <!-- AO3 更新确认弹窗结论标题：发现新章节 -->
+    <string name="ao3_update_heading_new_chapters">发现 %d 个新章节</string>
+
+    <!-- AO3 更新确认弹窗结论标题：章节数变化 -->
+    <string name="ao3_update_heading_chapters_changed">章节数量发生变化</string>
+
+    <!-- AO3 更新确认弹窗结论标题：作品已完结 -->
+    <string name="ao3_update_heading_completed">作品已标为完结</string>
+
+    <!-- AO3 更新确认弹窗结论标题：内容或信息更新 -->
+    <string name="ao3_update_heading_content_updated">作品内容或信息有更新</string>
+
+    <!-- AO3 更新确认弹窗徽标：已完结 -->
+    <string name="ao3_update_badge_completed">已完结 ✔</string>
+
+    <!-- AO3 更新确认弹窗徽标：连载中 -->
+    <string name="ao3_update_badge_ongoing">连载中</string>
+
+    <!-- AO3 更新确认弹窗书名书名号格式 -->
+    <string name="ao3_update_book_title_format">《%s》</string>
+
+    <!-- AO3 更新确认弹窗远端章节已完结后缀 -->
+    <string name="ao3_update_remote_completed_suffix">\u0020(已完结)</string>
+
+    <!-- AO3 更新确认弹窗字数带单位格式 -->
+    <string name="ao3_update_words_count_format">%s 词</string>
+
+    <!-- AO3 更新确认弹窗本地字数缺失占位 -->
+    <string name="ao3_update_words_unrecorded">未记录</string>
+
+    <!-- AO3 更新确认弹窗新增章节序号前缀格式 -->
+    <string name="ao3_update_chapter_index_format">第 %d 章</string>
+
+    <!-- AO3 更新确认弹窗新增章节省略汇总文案 -->
+    <string name="ao3_update_chapters_more_format">……等共 %d 个新章节</string>
+
+    <!-- AO3 更新确认弹窗提示：外部导入文件迁移说明 -->
+    <string name="ao3_update_notice_external_import">• 本作品为外部导入文件，更新后将把最新版作品文件保存至App作品目录并自动迁移书架信息，不会覆盖原文件。</string>
+
+    <!-- AO3 更新确认弹窗提示：作者修改官方预警标签 -->
+    <string name="ao3_update_notice_warning_changed">• 注意：作者调整了作品的官方预警标签。</string>
+
+    <!-- AO3 更新确认弹窗提示：作品标题变更说明 -->
+    <string name="ao3_update_notice_title_changed">• 原作品标题已修改为《%s》。</string>
+
+    <!-- AO3 更新助手：已有其他全局后台任务运行提示 -->
+    <string name="ao3_update_err_other_task_running">当前已有其他后台任务正在执行，请稍后再试</string>
+
+    <!-- AO3 更新助手：下载并应用更新全局进度标题 -->
+    <string name="ao3_update_global_title">更新作品: %s</string>
+
+    <!-- AO3 更新助手：更新文件写入失败提示 -->
+    <string name="ao3_update_err_write_failed">更新文件写入失败</string>
+
+    <!-- AO3 更新助手：作品更新完成进度标题 -->
+    <string name="ao3_update_end_title">作品更新完成</string>
+
+    <!-- AO3 更新助手：应用更新异常兜底提示 -->
+    <string name="ao3_update_err_apply_exception">应用更新时发生异常</string>
+
+    <!-- AO3 更新助手：更新失败进度标题 -->
+    <string name="ao3_update_failed_title">更新失败</string>
+
+    <!-- AO3 更新助手：检查更新失败进度标题 -->
+    <string name="ao3_update_check_failed_title">检查更新失败</string>
+
+    <!-- AO3 章节解析器兜底章节标题格式 -->
+    <string name="ao3_chapter_default_title_format">第 %d 章</string>
+
+    <!-- AO3 章节目录解析兜底单章全篇标题 -->
+    <string name="ao3_chapter_single_fallback">全篇 / 第 1 章</string>
+
+    <!-- AO3 评论解析器匿名作者回退名 -->
+    <string name="ao3_comment_anonymous_author">匿名 / Anonymous</string>
+
+    <!-- AO3 作品页解析失败：需要登录访问受限作品 -->
+    <string name="ao3_parse_err_login_required_update">该作品仅限已登录的 AO3 注册用户访问，请先前往「我的 → AO3 账号」登录后再检查更新</string>
+
+    <!-- AO3 作品页解析失败：作品未公开 (Mystery Work) -->
+    <string name="ao3_parse_err_mystery_work">该作品当前处于未公开（Mystery Work）状态，暂无法检查更新</string>
+
+    <!-- AO3 作品页解析失败：未找到作品 (404/已隐藏) -->
+    <string name="ao3_parse_err_work_not_found">未在 AO3 官网找到该作品（可能已被作者删除或设为隐藏）</string>
+
+    <!-- AO3 作品页解析失败：无法识别页面结构 -->
+    <string name="ao3_parse_err_unrecognized_structure">未能识别 AO3 作品页面结构，请稍后重试</string>
+
+    <!-- AO3 搜索联想标签类别：配对 CP -->
+    <string name="ao3_suggest_type_relationship">配对 CP</string>
+
+    <!-- AO3 搜索联想标签类别：角色 -->
+    <string name="ao3_suggest_type_character">角色</string>
+
+    <!-- AO3 搜索联想标签类别：圈子 -->
+    <string name="ao3_suggest_type_fandom">圈子</string>
+
+    <!-- AO3 搜索联想标签类别：自由标签 -->
+    <string name="ao3_suggest_type_freeform">自由标签</string>
+
+    <!-- AO3 搜索联想标签类别：默认标签 -->
+    <string name="ao3_suggest_type_default">标签</string>
+
+    <!-- AO3 网络服务报错：无效作品 ID -->
+    <string name="ao3_api_err_invalid_work_id">无效的作品 ID</string>
+
+    <!-- AO3 网络服务进度步骤：已发送请求 -->
+    <string name="ao3_api_step_request_sent">已向 AO3 官网发送请求</string>
+
+    <!-- AO3 网络服务进度步骤：等待响应 -->
+    <string name="ao3_api_step_waiting_response">等待响应中...</string>
+
+    <!-- AO3 网络服务进度步骤：遇到 Cloudflare 拦截准备穿盾 -->
+    <string name="ao3_api_step_cf_intercepted">需要进行 Cloudflare 验证，打开验证窗口...</string>
+
+    <!-- AO3 网络服务进度步骤：Cloudflare 穿盾成功 -->
+    <string name="ao3_api_step_cf_passed">验证成功，更新 Cookie 重新连接</string>
+
+    <!-- AO3 网络服务报错：Cloudflare 验证未通过或取消 -->
+    <string name="ao3_api_err_cf_cancelled">Cloudflare 验证未通过或已取消: %s</string>
+
+    <!-- AO3 网络服务报错：Cloudflare 验证未通过 -->
+    <string name="ao3_api_err_cf_failed_reason">Cloudflare 验证未通过: %s</string>
+
+    <!-- AO3 网络服务报错：HTTP 层 Cloudflare 校验未通过 -->
+    <string name="ao3_api_err_cf_http">未能通过 AO3 Cloudflare 安全校验 (HTTP %d)</string>
+
+    <!-- AO3 网络服务报错：未能通过 Cloudflare 安全校验 -->
+    <string name="ao3_api_err_cf_failed">未能通过 Cloudflare 安全校验</string>
+
+    <!-- AO3 网络服务进度步骤：成功收到 HTTP 响应 -->
+    <string name="ao3_api_step_response_ok">成功收到响应 (HTTP %d)</string>
+
+    <!-- AO3 网络服务进度步骤：解析完作品区间 -->
+    <string name="ao3_api_step_parsed_works">解析完成，已载入第 %1$d ~ %2$d 篇作品</string>
+
+    <!-- AO3 搜索列表解析兜底标题：未知篇名 -->
+    <string name="ao3_api_unknown_title">未知篇名</string>
+
+    <!-- AO3 网络服务进度步骤：检查作品最新状态 -->
+    <string name="ao3_api_step_checking_work">正在检查 AO3 作品最新状态...</string>
+
+    <!-- AO3 网络服务报错：闭站维护期间无法检查更新 -->
+    <string name="ao3_api_err_maintenance_check">AO3 官网当前正在闭站维护中，暂时无法检查更新</string>
+
+    <!-- AO3 网络服务报错：安全验证未通过（带原因） -->
+    <string name="ao3_api_err_verify_failed_reason">安全验证未通过: %s</string>
+
+    <!-- AO3 网络服务报错：返回空页面 -->
+    <string name="ao3_api_err_empty_page">AO3 返回空页面，请稍后重试</string>
+
+    <!-- AO3 网络服务进度步骤：作品信息解析完成 -->
+    <string name="ao3_api_step_work_info_parsed">作品信息解析完成</string>
+
+    <!-- AO3 网络服务报错：加入书架无可用书架 -->
+    <string name="ao3_api_err_no_available_shelf">未找到可用书架</string>
+
+    <!-- AO3 网络服务进度步骤：本地作品文件已就绪 -->
+    <string name="ao3_api_step_local_file_ready">本地文件已就绪</string>
+
+    <!-- AO3 网络服务进度步骤：获取官方下载地址 -->
+    <string name="ao3_api_step_fetching_download_url">正在获取官方下载地址...</string>
+
+    <!-- AO3 网络服务报错：需登录后下载受限作品 -->
+    <string name="ao3_api_err_login_required_download">该作品仅限已登录的 AO3 注册用户访问，请先前往「我的 → AO3 账号」登录后再下载</string>
+
+    <!-- AO3 网络服务进度步骤：连接 AO3 下载资源 -->
+    <string name="ao3_api_step_connecting_resource">正在连接 AO3 资源...</string>
+
+    <!-- AO3 网络服务报错：闭站维护期间无法下载 -->
+    <string name="ao3_api_err_maintenance_download">AO3 官网当前正在闭站维护中，暂时无法下载</string>
+
+    <!-- AO3 网络服务报错：下载穿盾验证未通过 -->
+    <string name="ao3_api_err_download_verify_failed">下载安全验证未通过: %s</string>
+
+    <!-- AO3 网络服务进度标题：下载失败 -->
+    <string name="ao3_api_err_download_failed_title">下载失败</string>
+
+    <!-- AO3 网络服务进度步骤：正在接收作品正文内容 -->
+    <string name="ao3_api_step_receiving_work">正在接收作品内容...</string>
+
+    <!-- AO3 网络服务报错：无法下载完整作品 -->
+    <string name="ao3_api_err_download_incomplete">无法从 AO3 下载完整作品: %s</string>
+
+    <!-- AO3 网络服务进度步骤：下载完成 -->
+    <string name="ao3_api_step_download_complete">下载完成</string>
+
+    <!-- AO3 点赞接口状态标题：点赞处理中 -->
+    <string name="ao3_api_kudos_in_progress_title">点赞处理中</string>
+
+    <!-- AO3 点赞接口提示：同作品重复点赞请勿重复操作 -->
+    <string name="ao3_api_kudos_in_progress_msg">该作品的点赞请求已在处理中，请勿重复操作</string>
+
+    <!-- AO3 点赞接口错误：同作品并发重复发送 -->
+    <string name="ao3_api_kudos_duplicate_send">该作品的点赞请求已在处理中，请勿重复发送</string>
+
+    <!-- AO3 点赞接口状态标题：点赞排队受限 -->
+    <string name="ao3_api_kudos_queue_limited_title">点赞排队受限</string>
+
+    <!-- AO3 点赞接口限制：已有其他作品正在提交点赞 -->
+    <string name="ao3_api_kudos_other_in_progress">当前已有其他作品正在提交点赞，请稍后再试</string>
+
+    <!-- AO3 点赞接口报错：启动点赞请求失败 -->
+    <string name="ao3_api_kudos_start_failed">启动点赞请求失败</string>
+
+    <!-- AO3 点赞接口状态标题：点赞未完成 -->
+    <string name="ao3_api_kudos_not_completed_title">点赞未完成</string>
+
+    <!-- AO3 点赞接口步骤：准备点赞请求 -->
+    <string name="ao3_api_kudos_preparing">正在准备点赞请求...</string>
+
+    <!-- AO3 点赞或评论接口报错：Cloudflare 人机拦截 -->
+    <string name="ao3_api_err_cf_human_check">安全验证未通过: Cloudflare 人机拦截</string>
+
+    <!-- AO3 点赞接口报错：缺少 CSRF Token -->
+    <string name="ao3_api_err_csrf_kudos">未能获取到有效的安全凭据 (CSRF Token)，点赞失败</string>
+
+    <!-- AO3 点赞接口步骤：正在提交点赞 -->
+    <string name="ao3_api_kudos_submitting">正在提交点赞...</string>
+
+    <!-- AO3 点赞接口报错：点赞处理异常 -->
+    <string name="ao3_api_kudos_error_handling">点赞处理异常</string>
+
+    <!-- AO3 点赞接口报错：启动点赞重试失败 -->
+    <string name="ao3_api_kudos_retry_start_failed">启动点赞重试失败</string>
+
+    <!-- AO3 网络接口报错：安全验证启动失败 -->
+    <string name="ao3_api_err_cf_start_failed">安全验证启动失败</string>
+
+    <!-- AO3 网络接口报错：安全验证调度失败 -->
+    <string name="ao3_api_err_cf_schedule_failed">安全验证调度失败</string>
+
+    <!-- AO3 点赞结果解析文案：已经点过赞 -->
+    <string name="ao3_api_kudos_res_already">你之前已经给这部作品点过赞了 :)</string>
+
+    <!-- AO3 点赞结果解析文案：无法给自己作品点赞 -->
+    <string name="ao3_api_kudos_res_own_work">不能给自己发表的作品点赞哦</string>
+
+    <!-- AO3 点赞结果解析文案：受限作品需登录 -->
+    <string name="ao3_api_kudos_res_need_login">该作品为受限锁定作品，需登录身份后才可点赞</string>
+
+    <!-- AO3 点赞结果解析文案：点赞成功 -->
+    <string name="ao3_api_kudos_res_success">点赞成功，感谢留下点赞！</string>
+
+    <!-- AO3 限流结果兜底文案：请求过于频繁 -->
+    <string name="ao3_api_res_rate_limited">请求过于频繁，请稍候再试</string>
+
+    <!-- AO3 点赞结果解析文案：HTTP 失败码 -->
+    <string name="ao3_api_kudos_res_http_err">点赞未成功: HTTP %d</string>
+
+    <!-- AO3 网络接口进度步骤：拉取章节目录索引 -->
+    <string name="ao3_api_step_fetching_chapters">正在加载作品章节目录索引 (/navigate)...</string>
+
+    <!-- AO3 网络接口进度步骤：章节目录索引加载完成 -->
+    <string name="ao3_api_step_chapters_loaded">章节目录索引加载完成，共 %d 章</string>
+
+    <!-- AO3 网络接口失败标题：获取章节目录失败 -->
+    <string name="ao3_api_err_chapters_title">加载章节目录失败</string>
+
+    <!-- AO3 网络接口进度步骤：正在拉取评论页 -->
+    <string name="ao3_api_step_fetching_comments">正在加载作品评论 (第 %d 页)...</string>
+
+    <!-- AO3 网络接口进度步骤：评论页加载完成 -->
+    <string name="ao3_api_step_comments_loaded">评论加载完成，本页包含 %d 条讨论</string>
+
+    <!-- AO3 网络接口失败标题：获取评论失败 -->
+    <string name="ao3_api_err_comments_title">加载评论失败</string>
+
+    <!-- AO3 网络接口进度步骤：正在拉取系列页 -->
+    <string name="ao3_api_step_fetching_series">正在加载系列作品 (第 %d 页)...</string>
+
+    <!-- AO3 网络接口进度步骤：系列作品页加载完成 -->
+    <string name="ao3_api_step_series_loaded">系列信息加载完成，共 %d 篇作品</string>
+
+    <!-- AO3 网络接口失败标题：获取系列信息失败 -->
+    <string name="ao3_api_err_series_title">加载系列信息失败</string>
+
+    <!-- AO3 发表评论校验错误：评论正文为空 -->
+    <string name="ao3_api_comment_empty">评论内容不能为空</string>
+
+    <!-- AO3 发表评论校验错误：游客未填写昵称邮箱 -->
+    <string name="ao3_api_comment_guest_fields">游客身份发表评论必须填写昵称和邮箱</string>
+
+    <!-- AO3 发表评论进度步骤：正在准备发表 -->
+    <string name="ao3_api_comment_preparing">正在准备发表评论...</string>
+
+    <!-- AO3 发表评论报错：缺少 CSRF Token -->
+    <string name="ao3_api_err_csrf_comment">未能获取到有效的安全凭据 (CSRF Token)，发表失败</string>
+
+    <!-- AO3 发表评论进度步骤：正在提交 -->
+    <string name="ao3_api_comment_submitting">正在向 AO3 提交评论...</string>
+
+    <!-- AO3 发表评论限流错误：触发 HTTP 429 冷却提示 -->
+    <string name="ao3_api_comment_rate_limit_cooldown">AO3 提示请求过于频繁，请在 %d 秒后再试</string>
+
+    <!-- AO3 发表评论失败进度标题 -->
+    <string name="ao3_api_err_comment_failed_title">发表评论失败</string>
+
+    <!-- AO3 发表评论结果文案：已提交待审核 -->
+    <string name="ao3_api_comment_res_moderated">评论已提交，需待作者审核通过后展示</string>
+
+    <!-- AO3 发表评论结果文案：仅限登录用户 -->
+    <string name="ao3_api_comment_res_guest_not_allowed">该作品仅限登录用户发表评论</string>
+
+    <!-- AO3 发表评论结果文案：作品已关闭评论 -->
+    <string name="ao3_api_comment_res_disabled">该作品已关闭评论功能</string>
+
+    <!-- AO3 发表评论结果文案：发表成功 -->
+    <string name="ao3_api_comment_res_success">评论发表成功！</string>
+
+    <!-- AO3 发表评论结果文案：HTTP 失败码 -->
+    <string name="ao3_api_comment_res_http_err">发表评论未成功: HTTP %d</string>
+
+    <!-- 书架 AO3 作品检查更新失败提示：未识别 AO3 ID -->
+    <string name="ao3_update_no_work_id_toast">未识别该作品的 AO3 ID，无法检查更新</string>
+</resources>

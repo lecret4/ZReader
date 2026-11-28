@@ -1,0 +1,234 @@
+<?xml version="1.0" encoding="utf-8"?>
+<RelativeLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/page_settings"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/v3_page_bg"
+    android:visibility="gone">
+
+    <!-- 顶部工具栏 (保持与设计规范一致的56dp和阴影) -->
+    <LinearLayout
+        android:id="@+id/app_bar_settings_tab"
+        android:layout_width="match_parent"
+        android:layout_height="56dp"
+        android:layout_alignParentTop="true"
+        android:orientation="horizontal"
+        android:gravity="center_vertical"
+        android:paddingStart="16dp"
+        android:paddingEnd="16dp"
+        android:background="@color/white"
+        android:elevation="1dp">
+
+        <!-- 标题区域容器：支撑主页标题与二级页标题（含返回按键）同场平滑视差切换，根除布局跳变与标题闪烁 -->
+        <FrameLayout
+            android:id="@+id/layout_header_title_container"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1">
+
+            <!-- 1. 一级主设置页标题 (固定在最左侧，无返回键) -->
+            <TextView
+                android:id="@+id/tv_settings_tab_title"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="center_vertical|start"
+                android:text="@string/settings_title"
+                android:textSize="18sp"
+                android:textStyle="bold"
+                android:textColor="@color/v3_text_title" />
+
+            <!-- 2. 二级设置页标题栏 (包含返回按键与二级分类标题，作为一个整体进行平移与淡入淡出) -->
+            <LinearLayout
+                android:id="@+id/layout_header_sub"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:orientation="horizontal"
+                android:gravity="center_vertical"
+                android:visibility="gone">
+
+                <ImageView
+                    android:id="@+id/btn_settings_tab_back"
+                    android:layout_width="24dp"
+                    android:layout_height="24dp"
+                    android:layout_marginEnd="12dp"
+                    android:src="@drawable/ic_arrow_back"
+                    app:tint="@color/v3_text_title"
+                    android:background="?attr/selectableItemBackgroundBorderless"
+                    android:contentDescription="@string/cd_back" />
+
+                <TextView
+                    android:id="@+id/tv_settings_sub_title"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:textSize="18sp"
+                    android:textStyle="bold"
+                    android:textColor="@color/v3_text_title"
+                    android:singleLine="true"
+                    android:ellipsize="end" />
+            </LinearLayout>
+
+        </FrameLayout>
+
+        <!-- 顶部栏右上角重置按钮 (搜索相关专属) -->
+        <TextView
+            android:id="@+id/btn_settings_reset_tab"
+            android:layout_width="wrap_content"
+            android:layout_height="34dp"
+            android:gravity="center"
+            android:text="@string/common_reset"
+            android:textSize="13sp"
+            android:textStyle="bold"
+            android:textColor="@color/brand_primary"
+            android:paddingStart="12dp"
+            android:paddingEnd="12dp"
+            android:background="?android:attr/selectableItemBackground"
+            android:visibility="gone"
+            android:clickable="true"
+            android:focusable="true" />
+
+        <!-- 顶部栏右上角刷新按钮 (应用缓存专属) -->
+        <ImageButton
+            android:id="@+id/btn_settings_cache_refresh_tab"
+            android:layout_width="38dp"
+            android:layout_height="38dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:src="@drawable/ic_refresh"
+            app:tint="@color/v3_text_title"
+            android:contentDescription="@string/settings_refresh_cache_cd"
+            android:visibility="gone" />
+
+        <!-- 顶部栏右上角配置生效范围下拉菜单切换按钮 -->
+        <LinearLayout
+            android:id="@+id/btn_scope_dropdown_tab"
+            android:layout_width="wrap_content"
+            android:layout_height="34dp"
+            android:background="@drawable/bg_scope_dropdown_pill"
+            android:gravity="center_vertical"
+            android:paddingStart="12dp"
+            android:paddingEnd="10dp"
+            android:clickable="true"
+            android:focusable="true">
+
+            <TextView
+                android:id="@+id/tv_tab_scope_name"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/settings_layer_global_full"
+                android:textSize="13sp"
+                android:textStyle="bold"
+                android:textColor="@color/text_primary"
+                android:maxLines="1"
+                android:ellipsize="end" />
+
+            <ImageView
+                android:id="@+id/iv_tab_scope_arrow"
+                android:layout_width="16dp"
+                android:layout_height="16dp"
+                android:layout_marginStart="4dp"
+                android:src="@drawable/ic_expand_more"
+                app:tint="@color/text_secondary" />
+        </LinearLayout>
+
+    </LinearLayout>
+
+    <!-- 分割线 -->
+    <View
+        android:id="@+id/divider_settings_tab"
+        android:layout_width="match_parent"
+        android:layout_height="1dp"
+        android:layout_below="@id/app_bar_settings_tab"
+        android:background="@color/v3_border_light" />
+
+    <!-- 设置主视口容器 (包含主设置页与二级页) -->
+    <FrameLayout
+        android:id="@+id/layout_tab_settings_container"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:layout_below="@id/divider_settings_tab">
+
+        <!-- 1. 一级主设置页面 -->
+        <include layout="@layout/layout_settings_page_main" />
+
+        <!-- 2. 通用二级设置页面 (承载 11 大二级分类) -->
+        <ViewStub
+            android:id="@+id/stub_tab_settings_generic"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:inflatedId="@+id/scroll_tab_settings_generic"
+            android:layout="@layout/layout_settings_page_generic" />
+
+        <!-- 3. 上下分屏二级设置页面 (针对搜索相关/作品卡片自定义) -->
+        <ViewStub
+            android:id="@+id/stub_tab_settings_split"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:inflatedId="@+id/split_layout_tab_root"
+            android:layout="@layout/layout_settings_page_split" />
+
+
+
+    </FrameLayout>
+
+    <!-- 方案 A 精简版物理吸顶浮动预览卡片 (仅正文框脱离外层白框独立浮动置顶) -->
+    <com.google.android.material.card.MaterialCardView
+        android:id="@+id/card_preview_box"
+        android:layout_width="match_parent"
+        android:layout_height="236dp"
+        android:layout_marginStart="32dp"
+        android:layout_marginEnd="32dp"
+        android:clickable="false"
+        android:focusable="false"
+        app:rippleColor="@android:color/transparent"
+        app:cardCornerRadius="10dp"
+        app:cardElevation="0dp"
+        app:strokeWidth="1dp"
+        app:strokeColor="#CBD5E1"
+        app:cardBackgroundColor="@color/reader_bg_parchment"
+        android:visibility="gone">
+
+        <RelativeLayout
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:clipChildren="true">
+
+            <TextView
+                android:id="@+id/tv_preview_content"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:clickable="false"
+                android:focusable="false"
+                android:paddingTop="16dp"
+                android:paddingBottom="0dp"
+                android:paddingStart="22dp"
+                android:paddingEnd="22dp"
+                android:text="@string/settings_preview_sample"
+                android:textColor="@color/reader_text_parchment"
+                android:textSize="14sp"
+                android:lineSpacingMultiplier="1.5" />
+
+            <!-- 脱离白框置顶时显示的快速取消置顶按键 -->
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btn_pin_icon_only"
+                style="@style/Widget.MaterialComponents.Button.TextButton"
+                android:layout_width="32dp"
+                android:layout_height="32dp"
+                android:layout_alignParentEnd="true"
+                android:layout_alignParentTop="true"
+                android:layout_marginTop="6dp"
+                android:layout_marginEnd="6dp"
+                android:minWidth="0dp"
+                android:padding="0dp"
+                android:insetTop="0dp"
+                android:insetBottom="0dp"
+                android:visibility="gone"
+                app:icon="@drawable/ic_push_pin"
+                app:iconSize="16dp"
+                app:iconTint="@color/brand_accent"
+                app:iconGravity="textStart"
+                android:contentDescription="@string/settings_cancel_pin_cd" />
+        </RelativeLayout>
+    </com.google.android.material.card.MaterialCardView>
+
+</RelativeLayout>

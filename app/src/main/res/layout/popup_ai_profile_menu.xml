@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/layout_ai_profile_menu_root"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical"
+    android:background="@drawable/bg_shelf_dropdown_menu"
+    android:elevation="10dp"
+    android:paddingTop="6dp"
+    android:paddingBottom="6dp">
+
+    <!-- 动态配置列表容器 -->
+    <androidx.recyclerview.widget.RecyclerView
+        android:id="@+id/rv_ai_profiles"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:maxHeight="220dp"
+        android:scrollbars="vertical" />
+
+    <!-- 分割线 -->
+    <View
+        android:id="@+id/divider_menu_profile"
+        android:layout_width="match_parent"
+        android:layout_height="1dp"
+        android:background="@color/v3_border_light"
+        android:layout_marginTop="4dp"
+        android:layout_marginBottom="4dp" />
+
+    <!-- 固定在末尾的“+ 新建配置”按钮 -->
+    <LinearLayout
+        android:id="@+id/btn_menu_create_profile"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal"
+        android:gravity="center_vertical"
+        android:paddingStart="16dp"
+        android:paddingEnd="16dp"
+        android:paddingTop="10dp"
+        android:paddingBottom="10dp"
+        android:background="?attr/selectableItemBackground"
+        android:clickable="true"
+        android:focusable="true">
+
+        <ImageView
+            android:id="@+id/iv_menu_create_profile_icon"
+            android:layout_width="16dp"
+            android:layout_height="16dp"
+            android:src="@drawable/ic_add"
+            app:tint="@color/brand_primary"
+            android:contentDescription="@string/settings_trans_btn_create_profile" />
+
+        <TextView
+            android:id="@+id/tv_menu_create_profile_text"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="8dp"
+            android:text="@string/settings_trans_btn_create_profile"
+            android:textColor="@color/brand_primary"
+            android:textSize="13sp"
+            android:textStyle="bold" />
+
+    </LinearLayout>
+
+</LinearLayout>
