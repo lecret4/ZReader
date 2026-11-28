@@ -1,0 +1,101 @@
+<?xml version="1.0" encoding="utf-8"?>
+<androidx.core.widget.NestedScrollView
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:id="@+id/scroll_settings_generic"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:fillViewport="true"
+    android:background="@color/main_bg"
+    android:visibility="gone">
+
+    <LinearLayout
+        android:id="@+id/layout_generic_root"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:paddingStart="16dp"
+        android:paddingEnd="16dp"
+        android:paddingTop="16dp"
+        android:paddingBottom="36dp">
+
+        <!-- 仅针对 Category 1 (正文显示) 使用的预览框外层卡片 (支持置顶图钉交互) -->
+        <com.google.android.material.card.MaterialCardView
+            android:id="@+id/card_preview_wrapper"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:clickable="false"
+            android:focusable="false"
+            app:rippleColor="@android:color/transparent"
+            app:cardCornerRadius="16dp"
+            app:cardElevation="1dp"
+            app:strokeWidth="1dp"
+            app:strokeColor="#E5E7EB"
+            app:cardBackgroundColor="@color/card_bg"
+            android:visibility="gone">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:padding="16dp">
+
+                <RelativeLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginBottom="12dp">
+
+                    <TextView
+                        android:id="@+id/tv_title_preview"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_alignParentStart="true"
+                        android:layout_centerVertical="true"
+                        android:text="@string/settings_section_preview"
+                        android:textSize="12sp"
+                        android:textColor="@color/text_secondary"
+                        android:textStyle="bold" />
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btn_pin_preview"
+                        style="@style/Widget.MaterialComponents.Button.TextButton"
+                        android:layout_width="wrap_content"
+                        android:layout_height="32dp"
+                        android:layout_alignParentEnd="true"
+                        android:layout_centerVertical="true"
+                        android:minWidth="0dp"
+                        android:minHeight="0dp"
+                        android:insetTop="0dp"
+                        android:insetBottom="0dp"
+                        android:paddingLeft="8dp"
+                        android:paddingRight="8dp"
+                        android:text="@string/settings_pin_preview"
+                        android:textSize="12sp"
+                        android:textColor="@color/brand_primary"
+                        app:icon="@drawable/ic_push_pin"
+                        app:iconSize="14dp"
+                        app:iconTint="@color/brand_primary"
+                        app:iconGravity="textStart" />
+                </RelativeLayout>
+
+                <!-- 内部占位槽：由 EffectPreviewViewTemplate 动态注入单层预览框 -->
+                <FrameLayout
+                    android:id="@+id/layout_preview_slot"
+                    android:layout_width="match_parent"
+                    android:layout_height="236dp"
+                    android:clickable="false"
+                    android:focusable="false" />
+
+            </LinearLayout>
+        </com.google.android.material.card.MaterialCardView>
+
+        <!-- 动态卡片容器：按分类包含的 Group 自动生成各 Group 的 MaterialCardView -->
+        <LinearLayout
+            android:id="@+id/layout_generic_cards_container"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical" />
+
+    </LinearLayout>
+</androidx.core.widget.NestedScrollView>

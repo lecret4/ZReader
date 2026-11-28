@@ -1,0 +1,202 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/layout_comments_drawer_root"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical">
+
+    <!-- 顶部抽屉拖拽手柄条 -->
+    <View
+        android:id="@+id/v_drawer_drag_handle"
+        android:layout_width="36dp"
+        android:layout_height="4dp"
+        android:layout_gravity="center_horizontal"
+        android:layout_marginTop="8dp"
+        android:layout_marginBottom="4dp" />
+
+    <!-- 抽屉顶部标题与操作栏 -->
+    <RelativeLayout
+        android:id="@+id/layout_comments_drawer_header"
+        android:layout_width="match_parent"
+        android:layout_height="44dp"
+        android:paddingStart="16dp"
+        android:paddingEnd="16dp">
+
+        <TextView
+            android:id="@+id/tv_comments_drawer_title"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_alignParentStart="true"
+            android:layout_centerVertical="true"
+            android:textSize="14sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/tv_comments_drawer_page_tag"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_alignParentEnd="true"
+            android:layout_centerVertical="true"
+            android:textSize="12sp" />
+    </RelativeLayout>
+
+    <View
+        android:id="@+id/v_comments_drawer_header_divider"
+        android:layout_width="match_parent"
+        android:layout_height="1dp" />
+
+    <!-- 内容展示容器：包含 RecyclerView、骨架加载态、错误重试态、空数据态 -->
+    <FrameLayout
+        android:id="@+id/fl_comments_drawer_body"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1">
+
+        <!-- 评论列表虚拟化 RecyclerView -->
+        <androidx.recyclerview.widget.RecyclerView
+            android:id="@+id/rv_comments_drawer"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:clipToPadding="false"
+            android:overScrollMode="never"
+            android:paddingStart="0dp"
+            android:paddingEnd="0dp"
+            android:paddingTop="8dp"
+            android:paddingBottom="12dp"
+            android:scrollbarStyle="outsideOverlay"
+            android:scrollbars="vertical" />
+
+        <!-- 状态 1：骨架屏加载态 -->
+        <LinearLayout
+            android:id="@+id/layout_drawer_loading"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:padding="16dp"
+            android:visibility="gone">
+
+            <LinearLayout
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <io.github.lecret4.zreader.reader.ao3.node.Ao3SpinnerView
+                    android:id="@+id/sv_drawer_comments_loading"
+                    android:layout_width="14dp"
+                    android:layout_height="14dp" />
+
+                <TextView
+                    android:id="@+id/tv_drawer_loading_hint"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="8dp"
+                    android:text="@string/ao3_comments_loading"
+                    android:textSize="12.5sp" />
+            </LinearLayout>
+
+            <View
+                android:id="@+id/v_drawer_skeleton_1"
+                android:layout_width="120dp"
+                android:layout_height="12dp"
+                android:layout_marginTop="16dp" />
+
+            <View
+                android:id="@+id/v_drawer_skeleton_2"
+                android:layout_width="match_parent"
+                android:layout_height="14dp"
+                android:layout_marginTop="8dp" />
+
+            <View
+                android:id="@+id/v_drawer_skeleton_3"
+                android:layout_width="220dp"
+                android:layout_height="14dp"
+                android:layout_marginTop="6dp" />
+        </LinearLayout>
+
+        <!-- 状态 2：错误态 -->
+        <LinearLayout
+            android:id="@+id/layout_drawer_error"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center"
+            android:gravity="center"
+            android:orientation="vertical"
+            android:padding="24dp"
+            android:visibility="gone">
+
+            <ImageView
+                android:id="@+id/iv_drawer_error_icon"
+                android:layout_width="36dp"
+                android:layout_height="36dp"
+                android:src="@drawable/ic_priority_high" />
+
+            <TextView
+                android:id="@+id/tv_drawer_error_title"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="10dp"
+                android:text="@string/ao3_comments_error_title"
+                android:textSize="14sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/tv_drawer_error_msg"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
+                android:gravity="center"
+                android:text="@string/ao3_comments_error_desc"
+                android:textSize="12sp" />
+
+            <TextView
+                android:id="@+id/btn_drawer_error_retry"
+                android:layout_width="wrap_content"
+                android:layout_height="32dp"
+                android:layout_marginTop="14dp"
+                android:clickable="true"
+                android:focusable="true"
+                android:gravity="center"
+                android:paddingStart="16dp"
+                android:paddingEnd="16dp"
+                android:text="@string/common_reload"
+                android:textSize="12.5sp" />
+        </LinearLayout>
+
+        <!-- 状态 3：空数据态 -->
+        <LinearLayout
+            android:id="@+id/layout_drawer_empty"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center"
+            android:gravity="center"
+            android:orientation="vertical"
+            android:padding="24dp"
+            android:visibility="gone">
+
+            <ImageView
+                android:id="@+id/iv_drawer_empty_icon"
+                android:layout_width="36dp"
+                android:layout_height="36dp"
+                android:src="@drawable/ic_comment_outline" />
+
+            <TextView
+                android:id="@+id/tv_drawer_empty_msg"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="10dp"
+                android:text="@string/ao3_comments_empty_title"
+                android:textSize="14sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/tv_drawer_empty_desc"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
+                android:gravity="center"
+                android:text="@string/ao3_comments_empty_desc"
+                android:textSize="12sp" />
+        </LinearLayout>
+    </FrameLayout>
+</LinearLayout>

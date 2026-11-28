@@ -1,0 +1,189 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:id="@+id/layout_series_header_root"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical">
+
+    <com.google.android.material.card.MaterialCardView
+        android:id="@+id/card_series_info"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="12dp"
+        android:layout_marginEnd="12dp"
+        android:layout_marginTop="12dp"
+        android:layout_marginBottom="8dp"
+        app:cardCornerRadius="8dp"
+        app:cardElevation="1dp"
+        app:strokeWidth="1dp">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:padding="14dp">
+
+            <!-- 顶部行：标题/作者 (左侧) 与 翻译进度指示器 (右侧) -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal"
+                android:gravity="top">
+
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:orientation="vertical">
+
+                    <!-- 系列标题 -->
+                    <TextView
+                        android:id="@+id/tv_series_title"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:textSize="17sp"
+                        android:textStyle="bold"
+                        android:textColor="#2A2421"
+                        tools:text="示例系列名称" />
+
+                    <!-- 作者信息 -->
+                    <TextView
+                        android:id="@+id/tv_series_author"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="4dp"
+                        android:textSize="13sp"
+                        android:textColor="#990000"
+                        tools:text="by 作者名" />
+
+                </LinearLayout>
+
+                <!-- 进度可视化卡片任务视图：宽度固定 80dp，内部元素垂直居中、贴右 -->
+                <io.github.lecret4.zreader.common.progress.CardProgressVisualView
+                    android:id="@+id/view_series_trans_progress"
+                    android:layout_width="80dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="8dp"
+                    android:layout_gravity="top"
+                    android:visibility="gone" />
+
+            </LinearLayout>
+
+            <!-- 时间元数据 -->
+            <TextView
+                android:id="@+id/tv_series_dates"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:textSize="11sp"
+                android:textColor="#8C7B70"
+                tools:text="始于: 2024-01-01 · 更新于: 2025-01-01" />
+
+            <!-- 统计数据 (字数、篇数、完结、书签) -->
+            <TextView
+                android:id="@+id/tv_series_stats"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:textSize="12sp"
+                android:textColor="#736152"
+                tools:text="字数: 25.8k · 篇数: 3 · 完结: 是 · 书签: 42" />
+
+            <!-- 系列简介容器 -->
+            <LinearLayout
+                android:id="@+id/layout_series_description"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="10dp"
+                android:orientation="vertical"
+                android:visibility="gone"
+                tools:visibility="visible">
+
+                <TextView
+                    android:id="@+id/tv_series_desc_label"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/ao3_series_header_desc"
+                    android:textSize="12sp"
+                    android:textStyle="bold"
+                    android:textColor="#736152" />
+
+                <TextView
+                    android:id="@+id/tv_series_description"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="2dp"
+                    android:textSize="13sp"
+                    android:textColor="#2A2421"
+                    android:lineSpacingExtra="2dp"
+                    tools:text="这是系列的详细简介内容..." />
+            </LinearLayout>
+
+            <!-- 系列说明/Notes 容器 -->
+            <LinearLayout
+                android:id="@+id/layout_series_notes"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:orientation="vertical"
+                android:visibility="gone"
+                tools:visibility="visible">
+
+                <TextView
+                    android:id="@+id/tv_series_notes_label"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/ao3_series_header_notes"
+                    android:textSize="12sp"
+                    android:textStyle="bold"
+                    android:textColor="#736152" />
+
+                <TextView
+                    android:id="@+id/tv_series_notes"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="2dp"
+                    android:textSize="12sp"
+                    android:textColor="#736152"
+                    android:lineSpacingExtra="2dp"
+                    tools:text="这是作者对系列的补充说明..." />
+            </LinearLayout>
+
+        </LinearLayout>
+
+    </com.google.android.material.card.MaterialCardView>
+
+    <!-- 系列作品列表区标题栏 -->
+    <LinearLayout
+        android:id="@+id/layout_series_works_bar"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal"
+        android:paddingStart="16dp"
+        android:paddingEnd="16dp"
+        android:paddingTop="6dp"
+        android:paddingBottom="4dp">
+
+        <TextView
+            android:id="@+id/tv_series_works_title"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:text="@string/ao3_series_header_works"
+            android:textSize="13sp"
+            android:textStyle="bold"
+            android:textColor="#736152" />
+
+        <TextView
+            android:id="@+id/tv_series_works_count"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:textSize="12sp"
+            android:textColor="#990000"
+            tools:text="共 3 篇" />
+
+    </LinearLayout>
+
+</LinearLayout>

@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/layout_paragraph_item"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical">
+
+    <!-- 原文 -->
+    <TextView
+        android:id="@+id/tv_paragraph_source"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:textColor="@color/reader_text_parchment"
+        android:textSize="17sp"
+        android:lineSpacingMultiplier="1.45"
+        android:letterSpacing="0.01"
+        android:breakStrategy="simple"
+        android:hyphenationFrequency="none" />
+
+    <!-- 正在翻译的转圈指示器 (向AI发送请求后显示) -->
+    <FrameLayout
+        android:id="@+id/layout_paragraph_loading"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:paddingBottom="2dp"
+        android:visibility="gone">
+
+        <ProgressBar
+            android:id="@+id/pb_paragraph_loading"
+            style="?android:attr/progressBarStyleSmall"
+            android:layout_width="20dp"
+            android:layout_height="20dp"
+            android:layout_gravity="start|center_vertical" />
+    </FrameLayout>
+
+    <!-- 译文 (保持与原文一致样式，无特殊背景色，上下间距动态与行间距对齐) -->
+    <TextView
+        android:id="@+id/tv_paragraph_target"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:textColor="@color/reader_text_parchment"
+        android:textSize="17sp"
+        android:lineSpacingMultiplier="1.45"
+        android:letterSpacing="0.01"
+        android:breakStrategy="simple"
+        android:hyphenationFrequency="none"
+        android:visibility="gone" />
+
+</LinearLayout>

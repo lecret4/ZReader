@@ -1,0 +1,71 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/reader_top_bar"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_gravity="top"
+    android:orientation="vertical"
+    android:paddingTop="6dp"
+    android:paddingBottom="2dp"
+    android:background="@color/reader_bar_bg"
+    android:elevation="6dp">
+
+    <!-- Status Bar Spacer (仅在全屏/未消费Insets时动态展开，默认0dp隐藏避免双重边距) -->
+    <View
+        android:id="@+id/status_bar_spacer"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:visibility="gone" />
+
+    <RelativeLayout
+        android:layout_width="match_parent"
+        android:layout_height="54dp"
+        android:paddingStart="12dp"
+        android:paddingEnd="12dp">
+
+        <ImageButton
+            android:id="@+id/btn_reader_back"
+            android:layout_width="44dp"
+            android:layout_height="44dp"
+            android:layout_alignParentStart="true"
+            android:layout_centerVertical="true"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:src="@drawable/ic_arrow_back"
+            app:tint="@color/reader_bar_icon"
+            android:contentDescription="@string/cd_back" />
+
+        <ImageButton
+            android:id="@+id/btn_reader_options"
+            android:layout_width="44dp"
+            android:layout_height="44dp"
+            android:layout_alignParentEnd="true"
+            android:layout_centerVertical="true"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:src="@drawable/ic_more_vert"
+            app:tint="@color/reader_bar_icon"
+            android:contentDescription="@string/reader_options_desc" />
+
+        <TextView
+            android:id="@+id/tv_reader_top_title"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_toEndOf="@id/btn_reader_back"
+            android:layout_toStartOf="@id/btn_reader_options"
+            android:layout_centerVertical="true"
+            android:layout_marginStart="10dp"
+            android:layout_marginEnd="10dp"
+            android:text="@string/reader_sample_title"
+            android:textSize="16sp"
+            android:textStyle="bold"
+            android:textColor="@color/reader_bar_text"
+            android:singleLine="true"
+            android:ellipsize="end" />
+    </RelativeLayout>
+
+    <View
+        android:id="@+id/view_top_bar_divider"
+        android:layout_width="match_parent"
+        android:layout_height="1dp"
+        android:background="@color/reader_bar_border" />
+</LinearLayout>

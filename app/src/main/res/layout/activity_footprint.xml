@@ -1,0 +1,199 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:id="@+id/page_footprint_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical"
+    android:background="@color/v3_page_bg">
+
+    <!-- 顶部工具栏 (样式与书架页对齐，左侧增加返回按钮，标题为“全部足迹”) -->
+    <LinearLayout
+        android:id="@+id/toolbar_footprint_container"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:background="@color/white"
+        android:elevation="1dp">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="56dp"
+            android:orientation="horizontal"
+            android:gravity="center_vertical"
+            android:paddingStart="6dp"
+            android:paddingEnd="12dp">
+
+            <ImageButton
+                android:id="@+id/btn_footprint_back"
+                android:layout_width="44dp"
+                android:layout_height="44dp"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:src="@drawable/ic_arrow_back"
+                app:tint="@color/v3_text_title"
+                android:contentDescription="@string/cd_back" />
+
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1"
+                android:layout_marginStart="4dp"
+                android:orientation="vertical"
+                android:gravity="center_vertical">
+
+                <TextView
+                    android:id="@+id/tv_footprint_page_title"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/profile_btn_all_footprints"
+                    android:textSize="18sp"
+                    android:textStyle="bold"
+                    android:textColor="@color/v3_text_title"
+                    android:maxLines="1"
+                    android:ellipsize="end" />
+
+                <TextView
+                    android:id="@+id/tv_footprint_count_text"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="1dp"
+                    android:text="@string/footprint_count_initial"
+                    android:textSize="11sp"
+                    android:textColor="@color/v3_text_muted" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal"
+                android:gravity="center_vertical">
+
+                <ImageButton
+                    android:id="@+id/btn_footprint_search"
+                    android:layout_width="40dp"
+                    android:layout_height="40dp"
+                    android:background="?attr/selectableItemBackgroundBorderless"
+                    android:src="@drawable/ic_search"
+                    app:tint="@color/v3_text_secondary"
+                    android:contentDescription="@string/cd_search" />
+
+                <ImageButton
+                    android:id="@+id/btn_footprint_more"
+                    android:layout_width="40dp"
+                    android:layout_height="40dp"
+                    android:layout_marginStart="2dp"
+                    android:background="?attr/selectableItemBackgroundBorderless"
+                    android:src="@drawable/ic_more_vert"
+                    app:tint="@color/v3_text_secondary"
+                    android:contentDescription="@string/cd_more" />
+            </LinearLayout>
+
+        </LinearLayout>
+
+        <!-- 搜索输入框横条 (默认隐藏，点击搜索图标展开，样式与书架一致) -->
+        <LinearLayout
+            android:id="@+id/layout_footprint_search_bar"
+            android:layout_width="match_parent"
+            android:layout_height="48dp"
+            android:orientation="horizontal"
+            android:gravity="center_vertical"
+            android:paddingStart="16dp"
+            android:paddingEnd="12dp"
+            android:background="#F8FAFC"
+            android:visibility="gone">
+
+            <ImageView
+                android:id="@+id/iv_footprint_search_bar_icon"
+                android:layout_width="18dp"
+                android:layout_height="18dp"
+                android:src="@drawable/ic_search"
+                app:tint="@color/v3_text_muted" />
+
+            <EditText
+                android:id="@+id/et_footprint_search_input"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1"
+                android:layout_marginStart="8dp"
+                android:background="@null"
+                android:hint="@string/footprint_search_hint"
+                android:textSize="13sp"
+                android:textColor="@color/v3_text_title"
+                android:textColorHint="@color/v3_text_muted"
+                android:singleLine="true"
+                android:imeOptions="actionSearch" />
+
+            <ImageButton
+                android:id="@+id/btn_footprint_search_clear"
+                android:layout_width="32dp"
+                android:layout_height="32dp"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:src="@drawable/ic_close"
+                app:tint="@color/v3_text_muted"
+                android:contentDescription="@string/cd_clear"
+                android:visibility="gone" />
+
+            <ImageButton
+                android:id="@+id/btn_footprint_search_close"
+                android:layout_width="36dp"
+                android:layout_height="36dp"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:src="@drawable/ic_close"
+                app:tint="@color/v3_text_secondary"
+                android:contentDescription="@string/cd_close_search" />
+        </LinearLayout>
+
+        <!-- 底部浅灰分割线 -->
+        <View
+            android:id="@+id/divider_footprint_toolbar"
+            android:layout_width="match_parent"
+            android:layout_height="1dp"
+            android:background="@color/v3_border_light" />
+    </LinearLayout>
+
+    <!-- 作品列表与空状态占位容器 -->
+    <FrameLayout
+        android:layout_width="match_parent"
+        android:layout_height="match_parent">
+
+        <androidx.recyclerview.widget.RecyclerView
+            android:id="@+id/rv_footprint_books"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:paddingTop="8dp"
+            android:paddingBottom="16dp"
+            android:clipToPadding="false"
+            tools:listitem="@layout/item_shelf_book_v3" />
+
+        <LinearLayout
+            android:id="@+id/layout_footprint_empty"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:gravity="center"
+            android:orientation="vertical"
+            android:padding="24dp"
+            android:visibility="gone">
+
+            <ImageView
+                android:id="@+id/iv_footprint_empty_icon"
+                android:layout_width="64dp"
+                android:layout_height="64dp"
+                android:src="@drawable/ic_history"
+                app:tint="@color/v3_text_muted"
+                android:alpha="0.6"
+                android:contentDescription="@string/profile_footprint_empty_title" />
+
+            <TextView
+                android:id="@+id/tv_footprint_empty_tip"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:text="@string/profile_footprint_empty_title"
+                android:textSize="13sp"
+                android:textColor="@color/v3_text_muted" />
+        </LinearLayout>
+
+    </FrameLayout>
+
+</LinearLayout>

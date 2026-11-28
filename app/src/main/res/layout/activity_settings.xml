@@ -1,0 +1,188 @@
+<?xml version="1.0" encoding="utf-8"?>
+<androidx.coordinatorlayout.widget.CoordinatorLayout
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:id="@+id/coordinator_settings"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/main_bg">
+
+    <com.google.android.material.appbar.AppBarLayout
+        android:id="@+id/app_bar_settings"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="@color/white"
+        app:elevation="1dp">
+
+        <androidx.appcompat.widget.Toolbar
+            android:id="@+id/toolbar_settings"
+            android:layout_width="match_parent"
+            android:layout_height="?attr/actionBarSize"
+            app:navigationIcon="@drawable/ic_arrow_back"
+            app:title="@string/settings_title"
+            app:titleTextColor="@color/text_primary">
+
+            <!-- 顶部栏右上角配置生效范围下拉菜单切换按钮 (类似书架切换下拉菜单) -->
+            <LinearLayout
+                android:id="@+id/btn_scope_dropdown"
+                android:layout_width="wrap_content"
+                android:layout_height="34dp"
+                android:layout_gravity="end|center_vertical"
+                android:layout_marginEnd="16dp"
+                android:background="@drawable/bg_scope_dropdown_pill"
+                android:gravity="center_vertical"
+                android:paddingStart="12dp"
+                android:paddingEnd="10dp"
+                android:clickable="true"
+                android:focusable="true">
+
+                <TextView
+                    android:id="@+id/tv_toolbar_scope_name"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/settings_layer_global_full"
+                    android:textSize="13sp"
+                    android:textStyle="bold"
+                    android:textColor="@color/text_primary"
+                    android:maxLines="1"
+                    android:ellipsize="end" />
+
+                <ImageView
+                    android:id="@+id/iv_toolbar_scope_arrow"
+                    android:layout_width="16dp"
+                    android:layout_height="16dp"
+                    android:layout_marginStart="4dp"
+                    android:src="@drawable/ic_expand_more"
+                    app:tint="@color/text_secondary" />
+            </LinearLayout>
+
+            <!-- 顶部栏右上角重置按钮 (搜索相关专属) -->
+            <TextView
+                android:id="@+id/btn_settings_reset"
+                android:layout_width="wrap_content"
+                android:layout_height="34dp"
+                android:layout_gravity="end|center_vertical"
+                android:layout_marginEnd="16dp"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:gravity="center"
+                android:paddingStart="12dp"
+                android:paddingEnd="12dp"
+                android:text="@string/common_reset"
+                android:textSize="14sp"
+                android:textStyle="bold"
+                android:textColor="@color/text_primary"
+                android:clickable="true"
+                android:focusable="true"
+                android:visibility="gone" />
+
+            <!-- 顶部栏右上角刷新按钮 (应用缓存专属) -->
+            <ImageButton
+                android:id="@+id/btn_settings_cache_refresh"
+                android:layout_width="38dp"
+                android:layout_height="38dp"
+                android:layout_gravity="end|center_vertical"
+                android:layout_marginEnd="12dp"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:src="@drawable/ic_refresh"
+                app:tint="@color/text_primary"
+                android:contentDescription="@string/settings_refresh_cache_cd"
+                android:visibility="gone" />
+        </androidx.appcompat.widget.Toolbar>
+    </com.google.android.material.appbar.AppBarLayout>
+
+    <FrameLayout
+        android:id="@+id/layout_settings_container"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        app:layout_behavior="@string/appbar_scrolling_view_behavior">
+
+        <!-- 1. 一级主设置页面 (惰性按需加载) -->
+        <ViewStub
+            android:id="@+id/stub_settings_main"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:inflatedId="@+id/scroll_settings_main"
+            android:layout="@layout/layout_settings_page_main" />
+
+        <!-- 2. 通用二级设置页面 (承载 11 大二级分类) -->
+        <ViewStub
+            android:id="@+id/stub_settings_generic"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:inflatedId="@+id/scroll_settings_generic"
+            android:layout="@layout/layout_settings_page_generic" />
+
+        <!-- 3. 上下分屏二级设置页面 (针对搜索相关/作品卡片自定义) -->
+        <ViewStub
+            android:id="@+id/stub_settings_split"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:inflatedId="@+id/split_layout_root"
+            android:layout="@layout/layout_settings_page_split" />
+
+
+
+    </FrameLayout>
+
+    <!-- 方案 A 精简版物理吸顶浮动预览卡片 (仅正文框脱离外层白框独立浮动置顶) -->
+    <com.google.android.material.card.MaterialCardView
+        android:id="@+id/card_preview_box"
+        android:layout_width="match_parent"
+        android:layout_height="236dp"
+        android:layout_marginStart="32dp"
+        android:layout_marginEnd="32dp"
+        android:clickable="false"
+        android:focusable="false"
+        app:rippleColor="@android:color/transparent"
+        app:cardCornerRadius="10dp"
+        app:cardElevation="0dp"
+        app:strokeWidth="1dp"
+        app:strokeColor="#CBD5E1"
+        app:cardBackgroundColor="@color/reader_bg_parchment"
+        android:visibility="gone">
+
+        <RelativeLayout
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:clipChildren="true">
+
+            <TextView
+                android:id="@+id/tv_preview_content"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:clickable="false"
+                android:focusable="false"
+                android:paddingTop="16dp"
+                android:paddingBottom="0dp"
+                android:paddingStart="22dp"
+                android:paddingEnd="22dp"
+                android:text="@string/settings_preview_sample"
+                android:textColor="@color/reader_text_parchment"
+                android:textSize="14sp"
+                android:lineSpacingMultiplier="1.5" />
+
+            <!-- 脱离白框置顶时显示的快速取消置顶按键 -->
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btn_pin_icon_only"
+                style="@style/Widget.MaterialComponents.Button.TextButton"
+                android:layout_width="32dp"
+                android:layout_height="32dp"
+                android:layout_alignParentEnd="true"
+                android:layout_alignParentTop="true"
+                android:layout_marginTop="6dp"
+                android:layout_marginEnd="6dp"
+                android:minWidth="0dp"
+                android:padding="0dp"
+                android:insetTop="0dp"
+                android:insetBottom="0dp"
+                android:visibility="gone"
+                app:icon="@drawable/ic_push_pin"
+                app:iconSize="16dp"
+                app:iconTint="@color/brand_accent"
+                app:iconGravity="textStart"
+                android:contentDescription="@string/settings_cancel_pin_cd" />
+        </RelativeLayout>
+    </com.google.android.material.card.MaterialCardView>
+
+</androidx.coordinatorlayout.widget.CoordinatorLayout>

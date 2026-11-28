@@ -1,0 +1,366 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical"
+    android:background="@android:color/transparent"
+    android:paddingStart="16dp"
+    android:paddingEnd="16dp"
+    android:paddingTop="12dp"
+    android:paddingBottom="24dp">
+
+    <!-- 顶部拖拽手柄条 -->
+    <View
+        android:id="@+id/trans_handle_bar"
+        android:layout_width="40dp"
+        android:layout_height="4dp"
+        android:layout_gravity="center_horizontal"
+        android:layout_marginBottom="12dp"
+        android:background="#D1D5DB" />
+
+    <!-- 标题行与控制按钮 -->
+    <RelativeLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginBottom="12dp">
+
+        <LinearLayout
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_alignParentStart="true"
+            android:layout_centerVertical="true"
+            android:layout_toStartOf="@+id/layout_trans_actions"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <ImageView
+                android:id="@+id/iv_trans_icon"
+                android:layout_width="22dp"
+                android:layout_height="22dp"
+                android:src="@drawable/ic_translate"
+                app:tint="@color/brand_primary"
+                android:contentDescription="@string/cd_translation_icon" />
+
+            <TextView
+                android:id="@+id/tv_trans_dialog_title"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="8dp"
+                android:text="@string/trans_dialog_title"
+                android:textSize="17sp"
+                android:textStyle="bold"
+                android:textColor="@color/text_primary" />
+
+            <TextView
+                android:id="@+id/tv_trans_model_badge"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="8dp"
+                android:background="@drawable/bg_badge_model"
+                android:paddingStart="7dp"
+                android:paddingEnd="7dp"
+                android:paddingTop="2dp"
+                android:paddingBottom="2dp"
+                android:textSize="11sp"
+                android:textColor="#475569"
+                android:textStyle="bold"
+                android:ellipsize="end"
+                android:maxLines="1"
+                tools:text="Model" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/layout_trans_actions"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_alignParentEnd="true"
+            android:layout_centerVertical="true"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <ImageButton
+                android:id="@+id/btn_trans_copy"
+                android:layout_width="36dp"
+                android:layout_height="36dp"
+                android:layout_marginEnd="4dp"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:src="@drawable/ic_content_copy"
+                app:tint="@color/text_secondary"
+                android:contentDescription="@string/trans_dialog_btn_copy" />
+
+            <ImageButton
+                android:id="@+id/btn_trans_close"
+                android:layout_width="36dp"
+                android:layout_height="36dp"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:src="@drawable/ic_close"
+                app:tint="@color/text_secondary"
+                android:contentDescription="@string/cd_close" />
+        </LinearLayout>
+    </RelativeLayout>
+
+    <!-- 可滚动区域：原文与译文卡片 -->
+    <androidx.core.widget.NestedScrollView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:overScrollMode="never"
+        android:scrollbars="vertical">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical">
+
+            <!-- 原文卡片 -->
+            <com.google.android.material.card.MaterialCardView
+                android:id="@+id/card_trans_source"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                app:cardCornerRadius="12dp"
+                app:cardElevation="0dp"
+                app:strokeWidth="1dp"
+                app:strokeColor="#E2E8F0"
+                app:cardBackgroundColor="#F8FAFC">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:padding="12dp">
+
+                    <TextView
+                        android:id="@+id/tv_trans_source_label"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="@string/trans_dialog_source_label"
+                        android:textSize="12sp"
+                        android:textStyle="bold"
+                        android:textColor="#64748B" />
+
+                    <TextView
+                        android:id="@+id/tv_trans_source_text"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="6dp"
+                        android:textSize="14sp"
+                        android:textColor="#334155"
+                        android:lineSpacingMultiplier="1.3"
+                        android:textIsSelectable="true"
+                        tools:text="Selected text snippet goes here..." />
+                </LinearLayout>
+            </com.google.android.material.card.MaterialCardView>
+
+            <!-- 译文卡片 -->
+            <com.google.android.material.card.MaterialCardView
+                android:id="@+id/card_trans_result"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="10dp"
+                app:cardCornerRadius="12dp"
+                app:cardElevation="0dp"
+                app:strokeWidth="1dp"
+                app:strokeColor="#C7D2FE"
+                app:cardBackgroundColor="#FFFFFF">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:padding="12dp">
+
+                    <!-- 译文标题行与耗时提示 -->
+                    <RelativeLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content">
+
+                        <TextView
+                            android:id="@+id/tv_trans_result_label"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_alignParentStart="true"
+                            android:layout_centerVertical="true"
+                            android:text="@string/trans_dialog_result_label"
+                            android:textSize="12sp"
+                            android:textStyle="bold"
+                            android:textColor="#4F46E5" />
+
+                        <TextView
+                            android:id="@+id/tv_trans_latency"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_alignParentEnd="true"
+                            android:layout_centerVertical="true"
+                            android:textSize="11sp"
+                            android:textColor="#94A3B8"
+                            android:visibility="gone"
+                            tools:text="340ms"
+                            tools:visibility="visible" />
+                    </RelativeLayout>
+
+                    <!-- 状态 1：加载中 -->
+                    <LinearLayout
+                        android:id="@+id/layout_trans_loading"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="16dp"
+                        android:layout_marginBottom="16dp"
+                        android:gravity="center"
+                        android:orientation="vertical"
+                        android:visibility="visible">
+
+                        <ProgressBar
+                            android:id="@+id/pb_trans_loading"
+                            android:layout_width="32dp"
+                            android:layout_height="32dp"
+                            android:indeterminate="true"
+                            android:indeterminateTint="#4F46E5" />
+
+                        <TextView
+                            android:id="@+id/tv_trans_loading_hint"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="10dp"
+                            android:text="@string/trans_dialog_translating"
+                            android:textSize="13sp"
+                            android:textColor="#4F46E5" />
+                    </LinearLayout>
+
+                    <!-- 状态 2：翻译成功内容展示 -->
+                    <LinearLayout
+                        android:id="@+id/layout_trans_success"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp"
+                        android:orientation="vertical"
+                        android:visibility="gone"
+                        tools:visibility="visible">
+
+                        <TextView
+                            android:id="@+id/tv_trans_result_text"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:textSize="15sp"
+                            android:textColor="#0F172A"
+                            android:lineSpacingMultiplier="1.4"
+                            android:textIsSelectable="true"
+                            tools:text="这是由大模型翻译输出的结果内容，支持任意排版与字符长文本展示。" />
+                    </LinearLayout>
+
+                    <!-- 状态 3：错误提示与重试/设置入口 -->
+                    <LinearLayout
+                        android:id="@+id/layout_trans_error"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="10dp"
+                        android:orientation="vertical"
+                        android:visibility="gone">
+
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:gravity="center_vertical"
+                            android:orientation="horizontal">
+
+                            <ImageView
+                                android:id="@+id/iv_trans_error_icon"
+                                android:layout_width="18dp"
+                                android:layout_height="18dp"
+                                android:src="@drawable/ic_close"
+                                app:tint="#DC2626"
+                                android:contentDescription="@string/cd_error_icon" />
+
+                            <TextView
+                                android:id="@+id/tv_trans_error_text"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:layout_marginStart="8dp"
+                                android:textSize="13sp"
+                                android:textColor="#B91C1C"
+                                tools:text="API Key 无效或未授权 (HTTP 401)" />
+                        </LinearLayout>
+
+                        <LinearLayout
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_gravity="end"
+                            android:layout_marginTop="12dp"
+                            android:orientation="horizontal">
+
+                            <com.google.android.material.button.MaterialButton
+                                android:id="@+id/btn_trans_retry"
+                                style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+                                android:layout_width="wrap_content"
+                                android:layout_height="36dp"
+                                android:layout_marginEnd="8dp"
+                                android:paddingStart="12dp"
+                                android:paddingEnd="12dp"
+                                android:text="@string/trans_dialog_btn_retry"
+                                android:textSize="12sp"
+                                app:icon="@drawable/ic_restore"
+                                app:iconSize="14dp"
+                                app:strokeColor="#CBD5E1" />
+
+                            <com.google.android.material.button.MaterialButton
+                                android:id="@+id/btn_trans_error_settings"
+                                style="@style/Widget.MaterialComponents.Button.TextButton"
+                                android:layout_width="wrap_content"
+                                android:layout_height="36dp"
+                                android:paddingStart="12dp"
+                                android:paddingEnd="12dp"
+                                android:text="@string/trans_dialog_btn_settings"
+                                android:textSize="12sp"
+                                app:icon="@drawable/ic_settings"
+                                app:iconSize="14dp" />
+                        </LinearLayout>
+                    </LinearLayout>
+
+                    <!-- 状态 4：未配置提示与前往设置入口 -->
+                    <LinearLayout
+                        android:id="@+id/layout_trans_unconfigured"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp"
+                        android:layout_marginBottom="8dp"
+                        android:gravity="center"
+                        android:orientation="vertical"
+                        android:visibility="gone">
+
+                        <TextView
+                            android:id="@+id/tv_trans_unconfigured_title"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="@string/trans_dialog_not_configured_title"
+                            android:textSize="14sp"
+                            android:textStyle="bold"
+                            android:textColor="#334155" />
+
+                        <TextView
+                            android:id="@+id/tv_trans_unconfigured_desc"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="4dp"
+                            android:gravity="center"
+                            android:text="@string/trans_dialog_not_configured_desc"
+                            android:textSize="12sp"
+                            android:textColor="#64748B" />
+
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/btn_trans_go_settings"
+                            android:layout_width="wrap_content"
+                            android:layout_height="38dp"
+                            android:layout_marginTop="12dp"
+                            android:text="@string/trans_dialog_btn_settings"
+                            android:textSize="13sp"
+                            app:icon="@drawable/ic_settings"
+                            app:iconSize="16dp"
+                            app:cornerRadius="8dp"
+                            android:backgroundTint="@color/brand_primary" />
+                    </LinearLayout>
+                </LinearLayout>
+            </com.google.android.material.card.MaterialCardView>
+        </LinearLayout>
+    </androidx.core.widget.NestedScrollView>
+</LinearLayout>

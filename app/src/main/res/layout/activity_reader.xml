@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:id="@+id/reader_root_layout"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:clipChildren="false"
+    android:clipToPadding="false"
+    android:background="@color/reader_bg_parchment">
+
+    <!-- Continuous Reading RecyclerView: 支持全书无缝上下滑动 -->
+    <androidx.recyclerview.widget.RecyclerView
+        android:id="@+id/reader_recycler_view"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:clipToPadding="false"
+        android:paddingTop="36dp"
+        android:paddingBottom="24dp"
+        android:scrollbars="none" />
+
+    <!-- File Loading Indicator -->
+    <ProgressBar
+        android:id="@+id/reader_loading_progress"
+        android:layout_width="48dp"
+        android:layout_height="48dp"
+        android:layout_gravity="center"
+        android:indeterminateTint="@color/brand_primary"
+        android:visibility="gone" />
+
+    <!-- Scrim Backdrop for Drawer (无模糊轻量遮罩，点击即收起抽屉) -->
+    <View
+        android:id="@+id/drawer_scrim_backdrop"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:background="#2614100C"
+        android:visibility="gone"
+        android:alpha="0"
+        android:clickable="true"
+        android:focusable="true" />
+
+    <!-- Top Control Bar (Overlay) -->
+    <include layout="@layout/layout_reader_top_bar" />
+
+    <!-- Bottom Control Console & Integrated Drawer (Overlay) -->
+    <include layout="@layout/layout_reader_bottom_console" />
+
+    <!-- Kudos Floating Action Button (Overlay) -->
+    <include layout="@layout/layout_reader_kudos_button" />
+
+</FrameLayout>

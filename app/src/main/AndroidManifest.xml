@@ -1,0 +1,150 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+
+    <application
+        android:allowBackup="true"
+        android:dataExtractionRules="@xml/data_extraction_rules"
+        android:fullBackupContent="@xml/backup_rules"
+        android:icon="@mipmap/ic_launcher"
+        android:label="@string/app_name"
+        android:roundIcon="@mipmap/ic_launcher_round"
+        android:supportsRtl="true"
+        android:usesCleartextTraffic="true"
+        android:theme="@style/Theme.ZReader"
+        tools:targetApi="31">
+
+        <!-- 主入口 Activity -->
+        <activity
+            android:name="io.github.lecret4.zreader.MainActivity"
+            android:exported="true"
+            android:launchMode="singleTop"
+            android:screenOrientation="portrait"
+            android:theme="@style/Theme.ZReader">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+
+        <!-- 沉浸式核心阅读器 Activity：支持内部打开与外部文本文件关联调起 -->
+        <activity
+            android:name="io.github.lecret4.zreader.reader.ReaderActivity"
+            android:exported="true"
+            android:launchMode="singleTop"
+            android:screenOrientation="portrait"
+            android:theme="@style/Theme.ZReader.Reader"
+            android:windowSoftInputMode="adjustPan">
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:scheme="content" />
+                <data android:mimeType="text/plain" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:scheme="content" />
+                <data android:mimeType="text/markdown" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:scheme="content" />
+                <data android:mimeType="text/html" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:scheme="content" />
+                <data android:mimeType="text/*" />
+            </intent-filter>
+        </activity>
+
+        <!-- 全屏详细设置中心 Activity -->
+        <activity
+            android:name="io.github.lecret4.zreader.settings.SettingsActivity"
+            android:exported="true"
+            android:screenOrientation="portrait"
+            android:theme="@style/Theme.ZReader" />
+
+
+        <!-- 翻译提示词编辑 Activity -->
+        <activity
+            android:name="io.github.lecret4.zreader.settings.ui.TranslationPromptActivity"
+            android:exported="false"
+            android:screenOrientation="portrait"
+            android:theme="@style/Theme.ZReader"
+            android:windowSoftInputMode="adjustResize" />
+
+        <!-- AO3 系列二级详情页 Activity -->
+        <activity
+            android:name="io.github.lecret4.zreader.ao3.ui.Ao3SeriesActivity"
+            android:exported="false"
+            android:screenOrientation="portrait"
+            android:theme="@style/Theme.ZReader" />
+
+        <!-- 全部阅读足迹二级页面 Activity -->
+        <activity
+            android:name="io.github.lecret4.zreader.profile.ui.FootprintActivity"
+            android:exported="false"
+            android:screenOrientation="portrait"
+            android:theme="@style/Theme.ZReader" />
+
+        <!-- AO3 已登录账户详情与 Cookie 管理页面 Activity -->
+        <activity
+            android:name="io.github.lecret4.zreader.profile.ui.Ao3AccountActivity"
+            android:exported="false"
+            android:screenOrientation="portrait"
+            android:theme="@style/Theme.ZReader" />
+
+        <!-- AO3 官网写评论引导与声明页面 Activity -->
+        <activity
+            android:name="io.github.lecret4.zreader.reader.ao3.ui.Ao3CommentGuideActivity"
+            android:exported="false"
+            android:screenOrientation="portrait"
+            android:theme="@style/Theme.ZReader" />
+
+        <!-- AO3 官网评论区全屏 WebView 页面 Activity -->
+        <activity
+            android:name="io.github.lecret4.zreader.reader.ao3.ui.Ao3CommentWebActivity"
+            android:configChanges="keyboardHidden|orientation|screenSize"
+            android:exported="false"
+            android:screenOrientation="portrait"
+            android:theme="@style/Theme.ZReader"
+            android:windowSoftInputMode="adjustResize" />
+
+        <!-- AO3 稍后再赞管理页面 Activity -->
+        <activity
+            android:name="io.github.lecret4.zreader.profile.ui.Ao3LaterKudosActivity"
+            android:exported="false"
+            android:screenOrientation="portrait"
+            android:theme="@style/Theme.ZReader" />
+
+        <!-- 术语对照库管理页面 Activity -->
+        <activity
+            android:name="io.github.lecret4.zreader.profile.ui.GlossaryActivity"
+            android:exported="false"
+            android:screenOrientation="portrait"
+            android:theme="@style/Theme.ZReader"
+            android:windowSoftInputMode="adjustResize" />
+
+        <!-- 运行期错误日志页面 Activity（仅从“我的”页面右上角下拉菜单进入） -->
+        <activity
+            android:name="io.github.lecret4.zreader.profile.ui.ErrorLogActivity"
+            android:exported="false"
+            android:screenOrientation="portrait"
+            android:theme="@style/Theme.ZReader" />
+
+        <!-- 延迟 ML Kit 组件发现与初始化到首次使用端侧翻译/模型管理时再执行，避免冷启动 ContentProvider 耗时 -->
+        <provider
+            android:name="com.google.mlkit.common.internal.MlKitInitProvider"
+            android:authorities="${applicationId}.mlkitinitprovider"
+            tools:node="remove" />
+
+    </application>
+
+</manifest>

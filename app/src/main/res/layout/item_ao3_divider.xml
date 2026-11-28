@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/layout_ao3_divider_root"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:gravity="center"
+    android:orientation="horizontal"
+    android:paddingTop="22dp"
+    android:paddingBottom="22dp">
+
+    <View
+        android:id="@+id/divider_line_left"
+        android:layout_width="44dp"
+        android:layout_height="1dp" />
+
+    <TextView
+        android:id="@+id/tv_divider_ornament"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:paddingStart="14dp"
+        android:paddingEnd="14dp"
+        android:text="✦"
+        android:textSize="12sp" />
+
+    <View
+        android:id="@+id/divider_line_right"
+        android:layout_width="44dp"
+        android:layout_height="1dp" />
+
+</LinearLayout>

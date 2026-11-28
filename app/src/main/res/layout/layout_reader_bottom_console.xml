@@ -1,0 +1,1022 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/bottom_console_dock"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_gravity="bottom"
+    android:orientation="vertical"
+    android:background="@drawable/bg_bottom_console_dock"
+    android:clickable="true"
+    android:focusable="true"
+    android:elevation="12dp">
+
+    <!-- ① 阅读进度条区 (包含上一章、下一章；展开抽屉时平滑向上顶出折叠) -->
+    <LinearLayout
+        android:id="@+id/reader_progress_section"
+        android:layout_width="match_parent"
+        android:layout_height="44dp"
+        android:orientation="horizontal"
+        android:gravity="center_vertical"
+        android:paddingStart="14dp"
+        android:paddingEnd="14dp">
+
+        <LinearLayout
+            android:id="@+id/btn_step_prev_chapter"
+            android:layout_width="wrap_content"
+            android:layout_height="32dp"
+            android:orientation="horizontal"
+            android:gravity="center_vertical"
+            android:paddingStart="6dp"
+            android:paddingEnd="8dp"
+            android:clickable="true"
+            android:focusable="true"
+            android:background="?attr/selectableItemBackgroundBorderless">
+
+            <ImageView
+                android:id="@+id/iv_prev_ch"
+                android:layout_width="14dp"
+                android:layout_height="14dp"
+                android:src="@drawable/ic_chevron_left"
+                app:tint="#7A7266" />
+
+            <TextView
+                android:id="@+id/tv_prev_ch"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="2dp"
+                android:text="@string/reader_prev_chapter"
+                android:textSize="11.5sp"
+                android:textStyle="bold"
+                android:textColor="#7A7266" />
+        </LinearLayout>
+
+        <!-- Progress track / SeekBar -->
+        <SeekBar
+            android:id="@+id/reader_progress_bar"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:layout_marginStart="4dp"
+            android:layout_marginEnd="8dp"
+            android:max="100"
+            android:progress="0"
+            android:maxHeight="4dp"
+            android:minHeight="4dp"
+            android:clickable="true"
+            android:progressTint="#3E5F75"
+            android:thumbTint="#3E5F75" />
+
+        <TextView
+            android:id="@+id/tv_bottom_progress_val"
+            android:layout_width="34dp"
+            android:layout_height="wrap_content"
+            android:text="0%"
+            android:gravity="end"
+            android:textSize="11.5sp"
+            android:textStyle="bold"
+            android:textColor="#26221D" />
+
+        <LinearLayout
+            android:id="@+id/btn_step_next_chapter"
+            android:layout_width="wrap_content"
+            android:layout_height="32dp"
+            android:orientation="horizontal"
+            android:gravity="center_vertical"
+            android:paddingStart="8dp"
+            android:paddingEnd="6dp"
+            android:clickable="true"
+            android:focusable="true"
+            android:background="?attr/selectableItemBackgroundBorderless">
+
+            <TextView
+                android:id="@+id/tv_next_ch"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/reader_next_chapter"
+                android:textSize="11.5sp"
+                android:textStyle="bold"
+                android:textColor="#7A7266" />
+
+            <ImageView
+                android:id="@+id/iv_next_ch"
+                android:layout_width="14dp"
+                android:layout_height="14dp"
+                android:layout_marginStart="2dp"
+                android:src="@drawable/ic_chevron_right"
+                app:tint="#7A7266" />
+        </LinearLayout>
+    </LinearLayout>
+
+    <View
+        android:id="@+id/progress_section_divider"
+        android:layout_width="match_parent"
+        android:layout_height="1dp"
+        android:background="#14463C30" />
+
+    <!-- ② 核心抽屉视口 (高度由内容精准驱动，初始高度0dp) -->
+    <FrameLayout
+        android:id="@+id/drawer_viewport"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:clickable="true"
+        android:focusable="true">
+
+        <!-- [ 面板 1 ] 目录抽屉 (sheetCatalog) -->
+        <LinearLayout
+            android:id="@+id/sheet_catalog"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:orientation="vertical"
+            android:clickable="true"
+            android:focusable="false"
+            android:focusableInTouchMode="false"
+            android:descendantFocusability="afterDescendants"
+            android:clipChildren="false"
+            android:clipToPadding="false"
+            android:visibility="gone">
+
+            <!-- 目录顶部栏 -->
+            <RelativeLayout
+                android:id="@+id/catalog_header_bar"
+                android:layout_width="match_parent"
+                android:layout_height="40dp"
+                android:clipChildren="false"
+                android:clipToPadding="false"
+                android:paddingStart="16dp"
+                android:paddingEnd="16dp">
+
+                <LinearLayout
+                    android:layout_width="wrap_content"
+                    android:layout_height="match_parent"
+                    android:orientation="horizontal"
+                    android:gravity="center_vertical"
+                    android:layout_alignParentStart="true">
+
+                    <TextView
+                        android:id="@+id/tv_catalog_main_title"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="@string/reader_catalog_title"
+                        android:textSize="13.5sp"
+                        android:textStyle="bold"
+                        android:textColor="#26221D" />
+
+                    <TextView
+                        android:id="@+id/tv_catalog_count_subtitle"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="6dp"
+                        android:text="@string/reader_catalog_count_initial"
+                        android:textSize="11sp"
+                        android:textColor="#7A7266" />
+                </LinearLayout>
+
+                <LinearLayout
+                    android:layout_width="wrap_content"
+                    android:layout_height="match_parent"
+                    android:clipChildren="false"
+                    android:clipToPadding="false"
+                    android:orientation="horizontal"
+                    android:gravity="center_vertical"
+                    android:layout_alignParentEnd="true">
+
+                    <!-- 重新解析 -->
+                    <LinearLayout
+                        android:id="@+id/btn_drawer_reparse"
+                        android:layout_width="wrap_content"
+                        android:layout_height="26dp"
+                        android:orientation="horizontal"
+                        android:gravity="center_vertical"
+                        android:paddingStart="8dp"
+                        android:paddingEnd="8dp"
+                        android:background="@drawable/bg_carved_button"
+                        android:clickable="true"
+                        android:focusable="true">
+
+                        <ImageView
+                            android:id="@+id/iv_drawer_reparse"
+                            android:layout_width="12dp"
+                            android:layout_height="12dp"
+                            android:src="@drawable/ic_refresh"
+                            app:tint="#7A7266" />
+
+                        <TextView
+                            android:id="@+id/tv_drawer_reparse"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="4dp"
+                            android:text="@string/reader_catalog_reparse"
+                            android:textSize="11sp"
+                            android:textStyle="bold"
+                            android:textColor="#7A7266" />
+                    </LinearLayout>
+
+                    <!-- 更改规则 -->
+                    <LinearLayout
+                        android:id="@+id/btn_drawer_change_rules"
+                        android:layout_width="wrap_content"
+                        android:layout_height="26dp"
+                        android:layout_marginStart="6dp"
+                        android:orientation="horizontal"
+                        android:gravity="center_vertical"
+                        android:paddingStart="8dp"
+                        android:paddingEnd="8dp"
+                        android:background="@drawable/bg_carved_button"
+                        android:clickable="true"
+                        android:focusable="true">
+
+                        <ImageView
+                            android:id="@+id/iv_drawer_rules"
+                            android:layout_width="12dp"
+                            android:layout_height="12dp"
+                            android:src="@drawable/ic_tune"
+                            app:tint="#7A7266" />
+
+                        <TextView
+                            android:id="@+id/tv_drawer_rules"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="4dp"
+                            android:text="@string/reader_catalog_change_rules"
+                            android:textSize="11sp"
+                            android:textStyle="bold"
+                            android:textColor="#7A7266" />
+                    </LinearLayout>
+                </LinearLayout>
+            </RelativeLayout>
+
+            <View
+                android:id="@+id/catalog_divider"
+                android:layout_width="match_parent"
+                android:layout_height="1dp"
+                android:background="#12463C30" />
+
+            <!-- 章节列表与更改规则双视图容器 -->
+            <FrameLayout
+                android:layout_width="match_parent"
+                android:layout_height="0dp"
+                android:layout_weight="1"
+                android:clipChildren="false"
+                android:clipToPadding="false">
+
+                <!-- 视图 1：章节列表与微型指示轨 -->
+                <FrameLayout
+                    android:id="@+id/layout_catalog_list"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent">
+
+                    <androidx.recyclerview.widget.RecyclerView
+                        android:id="@+id/rv_drawer_chapters"
+                        android:layout_width="match_parent"
+                        android:layout_height="match_parent"
+                        android:paddingStart="14dp"
+                        android:paddingEnd="14dp"
+                        android:paddingTop="4dp"
+                        android:paddingBottom="10dp"
+                        android:clipToPadding="false"
+                        android:scrollbars="none" />
+
+                    <!-- 微型竖直滑动指示条 (纯信息指示，非触件) -->
+                    <FrameLayout
+                        android:id="@+id/catalog_scrollbar_track"
+                        android:layout_width="2.5dp"
+                        android:layout_height="match_parent"
+                        android:layout_gravity="end"
+                        android:layout_marginTop="6dp"
+                        android:layout_marginBottom="10dp"
+                        android:layout_marginEnd="5dp"
+                        android:clickable="false"
+                        android:focusable="false"
+                        android:visibility="gone">
+
+                        <View
+                            android:id="@+id/catalog_scrollbar_thumb"
+                            android:layout_width="match_parent"
+                            android:layout_height="24dp"
+                            android:clickable="false"
+                            android:focusable="false" />
+                    </FrameLayout>
+                </FrameLayout>
+
+                <!-- 视图 2：更改章节规则快捷配置视图 -->
+                <LinearLayout
+                    android:id="@+id/layout_change_rules"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:orientation="vertical"
+                    android:paddingStart="16dp"
+                    android:paddingEnd="16dp"
+                    android:paddingTop="12dp"
+                    android:paddingBottom="10dp"
+                    android:clipChildren="false"
+                    android:clipToPadding="false"
+                    android:visibility="gone">
+
+                    <!-- 上栏：左上作用域简洁三选一按键，右上恢复默认 -->
+                    <RelativeLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:clipChildren="false"
+                        android:clipToPadding="false">
+
+                        <!-- 全局 / 书架 / 单本 三选一简洁按键 -->
+                        <LinearLayout
+                            android:id="@+id/capsule_group_rule_scope"
+                            android:layout_width="wrap_content"
+                            android:layout_height="26dp"
+                            android:layout_alignParentStart="true"
+                            android:layout_centerVertical="true"
+                            android:background="@drawable/bg_capsule_container"
+                            android:orientation="horizontal"
+                            android:padding="2dp">
+
+                            <TextView
+                                android:id="@+id/opt_scope_global"
+                                android:layout_width="wrap_content"
+                                android:layout_height="match_parent"
+                                android:background="@android:color/transparent"
+                                android:gravity="center"
+                                android:paddingStart="10dp"
+                                android:paddingEnd="10dp"
+                                android:text="@string/reader_scope_global"
+                                android:textColor="#7A7266"
+                                android:textSize="11sp"
+                                android:clickable="true"
+                                android:focusable="true" />
+
+                            <TextView
+                                android:id="@+id/opt_scope_shelf"
+                                android:layout_width="wrap_content"
+                                android:layout_height="match_parent"
+                                android:background="@android:color/transparent"
+                                android:gravity="center"
+                                android:paddingStart="10dp"
+                                android:paddingEnd="10dp"
+                                android:text="@string/reader_scope_shelf"
+                                android:textColor="#7A7266"
+                                android:textSize="11sp"
+                                android:clickable="true"
+                                android:focusable="true" />
+
+                            <TextView
+                                android:id="@+id/opt_scope_single"
+                                android:layout_width="wrap_content"
+                                android:layout_height="match_parent"
+                                android:background="@drawable/bg_capsule_item_selected"
+                                android:gravity="center"
+                                android:paddingStart="10dp"
+                                android:paddingEnd="10dp"
+                                android:text="@string/reader_scope_book"
+                                android:textColor="#594326"
+                                android:textSize="11sp"
+                                android:textStyle="bold"
+                                android:clickable="true"
+                                android:focusable="true" />
+                        </LinearLayout>
+
+                        <!-- 右上：恢复默认按键 -->
+                        <TextView
+                            android:id="@+id/btn_rule_reset_default"
+                            android:layout_width="wrap_content"
+                            android:layout_height="26dp"
+                            android:layout_alignParentEnd="true"
+                            android:layout_centerVertical="true"
+                            android:background="@drawable/bg_carved_button"
+                            android:gravity="center"
+                            android:paddingStart="8dp"
+                            android:paddingEnd="8dp"
+                            android:text="@string/common_restore_default"
+                            android:textColor="#7A7266"
+                            android:textSize="11sp"
+                            android:clickable="true"
+                            android:focusable="true" />
+                    </RelativeLayout>
+
+                    <!-- 中央：章名匹配规则文本输入框 -->
+                    <EditText
+                        android:id="@+id/et_chapter_rule_regex"
+                        android:layout_width="match_parent"
+                        android:layout_height="64dp"
+                        android:layout_marginTop="8dp"
+                        android:layout_marginBottom="6dp"
+                        android:gravity="top|start"
+                        android:padding="8dp"
+                        android:textSize="12sp"
+                        android:fontFamily="monospace"
+                        android:hint="@string/reader_regex_hint"
+                        android:textColorHint="#997A7266"
+                        android:textColor="#26221D"
+                        android:inputType="textMultiLine"
+                        android:scrollbars="vertical"
+                        android:maxLines="3"
+                        android:background="@drawable/bg_carved_button" />
+
+                    <!-- 底栏：说明提示与即时保存按键 -->
+                    <RelativeLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="2dp"
+                        android:clipChildren="false"
+                        android:clipToPadding="false">
+
+                        <TextView
+                            android:id="@+id/tv_rule_status_hint"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_alignParentStart="true"
+                            android:layout_centerVertical="true"
+                            android:text="@string/reader_regex_default_notice"
+                            android:textSize="10.5sp"
+                            android:textColor="#7A7266" />
+
+                        <TextView
+                            android:id="@+id/btn_rule_save"
+                            android:layout_width="wrap_content"
+                            android:layout_height="26dp"
+                            android:layout_alignParentEnd="true"
+                            android:layout_centerVertical="true"
+                            android:background="@drawable/bg_carved_button"
+                            android:gravity="center"
+                            android:paddingStart="12dp"
+                            android:paddingEnd="12dp"
+                            android:text="@string/reader_regex_save"
+                            android:textColor="#7A7266"
+                            android:textSize="11sp"
+                            android:textStyle="bold"
+                            android:clickable="true"
+                            android:focusable="true" />
+                    </RelativeLayout>
+                </LinearLayout>
+            </FrameLayout>
+        </LinearLayout>
+
+        <!-- [ 面板 2 ] 显示抽屉 (sheetDisplay) - 目标高度 172dp -->
+        <LinearLayout
+            android:id="@+id/sheet_display"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:orientation="vertical"
+            android:paddingStart="18dp"
+            android:paddingEnd="18dp"
+            android:paddingTop="16dp"
+            android:paddingBottom="18dp"
+            android:clickable="true"
+            android:focusable="false"
+            android:focusableInTouchMode="false"
+            android:descendantFocusability="blocksDescendants"
+            android:clipChildren="false"
+            android:clipToPadding="false"
+            android:visibility="gone">
+
+            <!-- 行 1: 字号调节 -->
+            <LinearLayout
+                android:id="@+id/row_font_size"
+                android:layout_width="match_parent"
+                android:layout_height="32dp"
+                android:clipChildren="false"
+                android:clipToPadding="false"
+                android:orientation="horizontal"
+                android:gravity="center_vertical"
+                android:clickable="true"
+                android:focusable="false"
+                android:focusableInTouchMode="false">
+
+                <TextView
+                    android:id="@+id/tv_label_font_size"
+                    android:layout_width="32dp"
+                    android:layout_height="wrap_content"
+                    android:text="@string/reader_console_font_size"
+                    android:textSize="11.5sp"
+                    android:textStyle="bold"
+                    android:textColor="#7A7266"
+                    android:clickable="true"
+                    android:focusable="false"
+                    android:focusableInTouchMode="false" />
+
+                <!-- A- -->
+                <TextView
+                    android:id="@+id/btn_stepper_font_minus"
+                    android:layout_width="30dp"
+                    android:layout_height="28dp"
+                    android:background="@drawable/bg_stepper_btn"
+                    android:text="A-"
+                    android:textSize="11.5sp"
+                    android:textStyle="bold"
+                    android:textColor="#26221D"
+                    android:gravity="center"
+                    android:clickable="true"
+                    android:focusable="true" />
+
+                <SeekBar
+                    android:id="@+id/slider_drawer_font_size"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:layout_marginStart="6dp"
+                    android:layout_marginEnd="6dp"
+                    android:max="16"
+                    android:progress="5"
+                    android:maxHeight="3.5dp"
+                    android:minHeight="3.5dp"
+                    android:clickable="true"
+                    android:progressTint="#3E5F75"
+                    android:thumbTint="#3E5F75"
+                    android:focusable="false"
+                    android:focusableInTouchMode="false" />
+
+                <!-- A+ -->
+                <TextView
+                    android:id="@+id/btn_stepper_font_plus"
+                    android:layout_width="30dp"
+                    android:layout_height="28dp"
+                    android:background="@drawable/bg_stepper_btn"
+                    android:text="A+"
+                    android:textSize="11.5sp"
+                    android:textStyle="bold"
+                    android:textColor="#26221D"
+                    android:gravity="center"
+                    android:clickable="true"
+                    android:focusable="true" />
+
+                <TextView
+                    android:id="@+id/tv_drawer_font_size_val"
+                    android:layout_width="34dp"
+                    android:layout_height="wrap_content"
+                    android:text="17sp"
+                    android:gravity="end"
+                    android:textSize="11.5sp"
+                    android:textStyle="bold"
+                    android:textColor="#3E5F75"
+                    android:clickable="true"
+                    android:focusable="false"
+                    android:focusableInTouchMode="false" />
+            </LinearLayout>
+
+            <!-- 行 2: 行距与段距 (胶囊群) -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="32dp"
+                android:layout_marginTop="14dp"
+                android:orientation="horizontal"
+                android:gravity="center_vertical">
+
+                <TextView
+                    android:id="@+id/tv_label_line_height"
+                    android:layout_width="32dp"
+                    android:layout_height="wrap_content"
+                    android:text="@string/reader_console_line_spacing"
+                    android:textSize="11.5sp"
+                    android:textStyle="bold"
+                    android:textColor="#7A7266" />
+
+                <!-- 行距胶囊群 -->
+                <LinearLayout
+                    android:id="@+id/capsule_group_line_height"
+                    android:layout_width="0dp"
+                    android:layout_height="28dp"
+                    android:layout_weight="1"
+                    android:background="@drawable/bg_capsule_container"
+                    android:orientation="horizontal"
+                    android:padding="2dp">
+
+                    <TextView
+                        android:id="@+id/opt_line_compact"
+                        android:layout_width="0dp"
+                        android:layout_height="match_parent"
+                        android:layout_weight="1"
+                        android:gravity="center"
+                        android:text="@string/reader_console_spacing_compact"
+                        android:textSize="11sp"
+                        android:textStyle="bold"
+                        android:textColor="#7A7266"
+                        android:clickable="true"
+                        android:focusable="true" />
+
+                    <TextView
+                        android:id="@+id/opt_line_comfortable"
+                        android:layout_width="0dp"
+                        android:layout_height="match_parent"
+                        android:layout_weight="1"
+                        android:gravity="center"
+                        android:text="@string/reader_console_spacing_comfort"
+                        android:textSize="11sp"
+                        android:textStyle="bold"
+                        android:textColor="#3E5F75"
+                        android:background="@drawable/bg_capsule_item_selected"
+                        android:clickable="true"
+                        android:focusable="true" />
+
+                    <TextView
+                        android:id="@+id/opt_line_loose"
+                        android:layout_width="0dp"
+                        android:layout_height="match_parent"
+                        android:layout_weight="1"
+                        android:gravity="center"
+                        android:text="@string/reader_console_spacing_loose"
+                        android:textSize="11sp"
+                        android:textStyle="bold"
+                        android:textColor="#7A7266"
+                        android:clickable="true"
+                        android:focusable="true" />
+                </LinearLayout>
+
+                <TextView
+                    android:id="@+id/tv_label_para_spacing"
+                    android:layout_width="32dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="8dp"
+                    android:text="@string/reader_console_para_spacing"
+                    android:gravity="center"
+                    android:textSize="11.5sp"
+                    android:textStyle="bold"
+                    android:textColor="#7A7266" />
+
+                <!-- 段距胶囊群 -->
+                <LinearLayout
+                    android:id="@+id/capsule_group_para_spacing"
+                    android:layout_width="0dp"
+                    android:layout_height="28dp"
+                    android:layout_weight="1"
+                    android:background="@drawable/bg_capsule_container"
+                    android:orientation="horizontal"
+                    android:padding="2dp">
+
+                    <TextView
+                        android:id="@+id/opt_para_8dp"
+                        android:layout_width="0dp"
+                        android:layout_height="match_parent"
+                        android:layout_weight="1"
+                        android:gravity="center"
+                        android:text="8dp"
+                        android:textSize="11sp"
+                        android:textStyle="bold"
+                        android:textColor="#7A7266"
+                        android:clickable="true"
+                        android:focusable="true" />
+
+                    <TextView
+                        android:id="@+id/opt_para_16dp"
+                        android:layout_width="0dp"
+                        android:layout_height="match_parent"
+                        android:layout_weight="1"
+                        android:gravity="center"
+                        android:text="16dp"
+                        android:textSize="11sp"
+                        android:textStyle="bold"
+                        android:textColor="#3E5F75"
+                        android:background="@drawable/bg_capsule_item_selected"
+                        android:clickable="true"
+                        android:focusable="true" />
+
+                    <TextView
+                        android:id="@+id/opt_para_24dp"
+                        android:layout_width="0dp"
+                        android:layout_height="match_parent"
+                        android:layout_weight="1"
+                        android:gravity="center"
+                        android:text="24dp"
+                        android:textSize="11sp"
+                        android:textStyle="bold"
+                        android:textColor="#7A7266"
+                        android:clickable="true"
+                        android:focusable="true" />
+                </LinearLayout>
+            </LinearLayout>
+
+            <!-- 行 3: 5 主题药丸 + 更多设置按钮 -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="34dp"
+                android:layout_marginTop="16dp"
+                android:orientation="horizontal"
+                android:gravity="center_vertical">
+
+                <!-- 羊皮纸 -->
+                <TextView
+                    android:id="@+id/pill_theme_parchment"
+                    android:layout_width="0dp"
+                    android:layout_height="match_parent"
+                    android:layout_weight="1"
+                    android:gravity="center"
+                    android:text="@string/theme_parchment"
+                    android:textSize="11sp"
+                    android:textStyle="bold"
+                    android:textColor="#26221D"
+                    android:clickable="true"
+                    android:focusable="true" />
+
+                <!-- 纯白 -->
+                <TextView
+                    android:id="@+id/pill_theme_white"
+                    android:layout_width="0dp"
+                    android:layout_height="match_parent"
+                    android:layout_weight="1"
+                    android:layout_marginStart="6dp"
+                    android:gravity="center"
+                    android:text="@string/theme_white"
+                    android:textSize="11sp"
+                    android:textStyle="bold"
+                    android:textColor="#14171A"
+                    android:clickable="true"
+                    android:focusable="true" />
+
+                <!-- 暗夜 -->
+                <TextView
+                    android:id="@+id/pill_theme_night"
+                    android:layout_width="0dp"
+                    android:layout_height="match_parent"
+                    android:layout_weight="1"
+                    android:layout_marginStart="6dp"
+                    android:gravity="center"
+                    android:text="@string/theme_night"
+                    android:textSize="11sp"
+                    android:textStyle="bold"
+                    android:textColor="#A0A5B1"
+                    android:clickable="true"
+                    android:focusable="true" />
+
+                <!-- 青草 -->
+                <TextView
+                    android:id="@+id/pill_theme_green"
+                    android:layout_width="0dp"
+                    android:layout_height="match_parent"
+                    android:layout_weight="1"
+                    android:layout_marginStart="6dp"
+                    android:gravity="center"
+                    android:text="@string/theme_green"
+                    android:textSize="11sp"
+                    android:textStyle="bold"
+                    android:textColor="#143527"
+                    android:clickable="true"
+                    android:focusable="true" />
+
+                <!-- 自定义 -->
+                <TextView
+                    android:id="@+id/pill_theme_custom"
+                    android:layout_width="0dp"
+                    android:layout_height="match_parent"
+                    android:layout_weight="1"
+                    android:layout_marginStart="6dp"
+                    android:gravity="center"
+                    android:text="@string/theme_custom"
+                    android:textSize="11sp"
+                    android:textStyle="bold"
+                    android:textColor="#3E5F75"
+                    android:clickable="true"
+                    android:focusable="true" />
+
+                <!-- 更多设置直通入口 -->
+                <FrameLayout
+                    android:id="@+id/btn_drawer_more_settings"
+                    android:layout_width="34dp"
+                    android:layout_height="34dp"
+                    android:layout_marginStart="6dp"
+                    android:background="@drawable/bg_stepper_btn"
+                    android:clickable="true"
+                    android:focusable="true">
+
+                    <ImageView
+                        android:id="@+id/iv_drawer_more_settings"
+                        android:layout_width="16dp"
+                        android:layout_height="16dp"
+                        android:layout_gravity="center"
+                        android:src="@drawable/ic_settings"
+                        app:tint="#7A7266" />
+                </FrameLayout>
+            </LinearLayout>
+        </LinearLayout>
+
+        <!-- [ 面板 3 ] 翻译与术语库双页抽屉 (sheetTranslate) - 目标高度 138dp -->
+        <FrameLayout
+            android:id="@+id/sheet_translate"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:clickable="true"
+            android:focusable="false"
+            android:focusableInTouchMode="false"
+            android:descendantFocusability="afterDescendants"
+            android:clipChildren="false"
+            android:clipToPadding="false"
+            android:visibility="gone">
+
+            <androidx.viewpager2.widget.ViewPager2
+                android:id="@+id/vp_translate_drawer"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent" />
+        </FrameLayout>
+
+    </FrameLayout>
+
+    <View
+        android:id="@+id/action_row_top_divider"
+        android:layout_width="match_parent"
+        android:layout_height="1dp"
+        android:background="#14463C30" />
+
+    <!-- ③ 底部 4 个主操作入口 (目录、显示、翻译、设置) -->
+    <LinearLayout
+        android:id="@+id/reader_action_row"
+        android:layout_width="match_parent"
+        android:layout_height="52dp"
+        android:orientation="horizontal"
+        android:gravity="center">
+
+        <!-- 1. 目录 -->
+        <RelativeLayout
+            android:id="@+id/tab_btn_catalog"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:clickable="true"
+            android:focusable="true"
+            android:background="?attr/selectableItemBackground">
+
+            <LinearLayout
+                android:id="@+id/tab_content_catalog"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_centerInParent="true"
+                android:gravity="center"
+                android:orientation="vertical">
+
+                <ImageView
+                    android:id="@+id/iv_action_catalog"
+                    android:layout_width="22dp"
+                    android:layout_height="22dp"
+                    android:src="@drawable/ic_toc"
+                    app:tint="#7A7266" />
+
+                <TextView
+                    android:id="@+id/tv_action_catalog"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="2dp"
+                    android:text="@string/reader_console_tab_catalog"
+                    android:textSize="10.5sp"
+                    android:textStyle="bold"
+                    android:textColor="#7A7266" />
+            </LinearLayout>
+
+            <!-- 底部 16dp x 2.5dp 黛蓝指示条 -->
+            <View
+                android:id="@+id/indicator_tab_catalog"
+                android:layout_width="16dp"
+                android:layout_height="2.5dp"
+                android:layout_alignParentBottom="true"
+                android:layout_centerHorizontal="true"
+                android:layout_marginBottom="3dp"
+                android:background="@drawable/bg_tab_indicator_pill"
+                android:visibility="gone" />
+        </RelativeLayout>
+
+        <!-- 2. 显示 -->
+        <RelativeLayout
+            android:id="@+id/tab_btn_display"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:clickable="true"
+            android:focusable="true"
+            android:background="?attr/selectableItemBackground">
+
+            <LinearLayout
+                android:id="@+id/tab_content_display"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_centerInParent="true"
+                android:gravity="center"
+                android:orientation="vertical">
+
+                <ImageView
+                    android:id="@+id/iv_action_display"
+                    android:layout_width="22dp"
+                    android:layout_height="22dp"
+                    android:src="@drawable/ic_palette"
+                    app:tint="#7A7266" />
+
+                <TextView
+                    android:id="@+id/tv_action_display"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="2dp"
+                    android:text="@string/reader_console_tab_display"
+                    android:textSize="10.5sp"
+                    android:textStyle="bold"
+                    android:textColor="#7A7266" />
+            </LinearLayout>
+
+            <View
+                android:id="@+id/indicator_tab_display"
+                android:layout_width="16dp"
+                android:layout_height="2.5dp"
+                android:layout_alignParentBottom="true"
+                android:layout_centerHorizontal="true"
+                android:layout_marginBottom="3dp"
+                android:background="@drawable/bg_tab_indicator_pill"
+                android:visibility="gone" />
+        </RelativeLayout>
+
+        <!-- 3. 翻译 -->
+        <RelativeLayout
+            android:id="@+id/tab_btn_translate"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:clickable="true"
+            android:focusable="true"
+            android:background="?attr/selectableItemBackground">
+
+            <LinearLayout
+                android:id="@+id/tab_content_translate"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_centerInParent="true"
+                android:gravity="center"
+                android:orientation="vertical">
+
+                <ImageView
+                    android:id="@+id/iv_action_translate"
+                    android:layout_width="22dp"
+                    android:layout_height="22dp"
+                    android:src="@drawable/ic_translate"
+                    app:tint="#7A7266" />
+
+                <TextView
+                    android:id="@+id/tv_action_translate"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="2dp"
+                    android:text="@string/reader_console_tab_translate"
+                    android:textSize="10.5sp"
+                    android:textStyle="bold"
+                    android:textColor="#7A7266" />
+            </LinearLayout>
+
+            <View
+                android:id="@+id/indicator_tab_translate"
+                android:layout_width="16dp"
+                android:layout_height="2.5dp"
+                android:layout_alignParentBottom="true"
+                android:layout_centerHorizontal="true"
+                android:layout_marginBottom="3dp"
+                android:background="@drawable/bg_tab_indicator_pill"
+                android:visibility="gone" />
+        </RelativeLayout>
+
+        <!-- 4. 设置 -->
+        <RelativeLayout
+            android:id="@+id/tab_btn_settings"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:clickable="true"
+            android:focusable="true"
+            android:background="?attr/selectableItemBackground">
+
+            <LinearLayout
+                android:id="@+id/tab_content_settings"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_centerInParent="true"
+                android:gravity="center"
+                android:orientation="vertical">
+
+                <ImageView
+                    android:id="@+id/iv_action_settings"
+                    android:layout_width="22dp"
+                    android:layout_height="22dp"
+                    android:src="@drawable/ic_settings"
+                    app:tint="#7A7266" />
+
+                <TextView
+                    android:id="@+id/tv_action_settings"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="2dp"
+                    android:text="@string/reader_console_tab_settings"
+                    android:textSize="10.5sp"
+                    android:textStyle="bold"
+                    android:textColor="#7A7266" />
+            </LinearLayout>
+
+            <View
+                android:id="@+id/indicator_tab_settings"
+                android:layout_width="16dp"
+                android:layout_height="2.5dp"
+                android:layout_alignParentBottom="true"
+                android:layout_centerHorizontal="true"
+                android:layout_marginBottom="3dp"
+                android:background="@drawable/bg_tab_indicator_pill"
+                android:visibility="gone" />
+        </RelativeLayout>
+    </LinearLayout>
+
+    <!-- Navigation Bar Spacer -->
+    <View
+        android:id="@+id/nav_bar_spacer"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:visibility="gone" />
+
+</LinearLayout>

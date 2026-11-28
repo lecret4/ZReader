@@ -1,0 +1,750 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:id="@+id/drawer_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical">
+
+    <!-- 顶部固定区域（手柄指示条 + 标题与重置按钮） -->
+    <LinearLayout
+        android:id="@+id/drawer_header_container"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical">
+
+        <!-- 顶部手柄指示条 -->
+        <View
+            android:id="@+id/drawer_handle_bar"
+            android:layout_width="38dp"
+            android:layout_height="4dp"
+            android:layout_gravity="center_horizontal"
+            android:layout_marginTop="10dp"
+            android:layout_marginBottom="8dp" />
+
+        <!-- 抽屉头部标题与重置按钮 -->
+        <RelativeLayout
+            android:id="@+id/drawer_header"
+            android:layout_width="match_parent"
+            android:layout_height="46dp"
+            android:paddingStart="18dp"
+            android:paddingEnd="18dp">
+
+            <TextView
+                android:id="@+id/tv_drawer_title"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_centerVertical="true"
+                android:text="@string/ao3_filter_title"
+                android:textSize="16sp"
+                android:textStyle="bold"
+                android:textColor="#2D241E" />
+
+            <TextView
+                android:id="@+id/btn_drawer_reset"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_alignParentEnd="true"
+                android:layout_centerVertical="true"
+                android:padding="6dp"
+                android:text="@string/common_reset"
+                android:textSize="13sp"
+                android:textColor="#8C5D3D"
+                android:clickable="true"
+                android:focusable="true" />
+
+        </RelativeLayout>
+    </LinearLayout>
+
+    <View
+        android:id="@+id/divider_drawer_header"
+        android:layout_width="match_parent"
+        android:layout_height="1dp" />
+
+    <!-- 可滚动主体区域 -->
+    <androidx.core.widget.NestedScrollView
+        android:id="@+id/scroll_drawer_body"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:fillViewport="true">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:paddingStart="18dp"
+            android:paddingEnd="18dp"
+            android:paddingTop="14dp"
+            android:paddingBottom="24dp">
+
+            <!-- 1. 全字段 / 关键词 (Any Field) -->
+            <TextView
+                android:id="@+id/label_any_field"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/ao3_filter_field_any"
+                android:textSize="12.5sp"
+                android:textStyle="bold"
+                android:textColor="#736152" />
+
+            <EditText
+                android:id="@+id/et_filter_keyword"
+                android:layout_width="match_parent"
+                android:layout_height="38dp"
+                android:layout_marginTop="6dp"
+                android:paddingStart="10dp"
+                android:paddingEnd="10dp"
+                android:textSize="13sp"
+                android:hint="@string/ao3_filter_hint_any"
+                android:singleLine="true" />
+
+            <!-- 2. 作品标题 (Title) -->
+            <TextView
+                android:id="@+id/label_title"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="14dp"
+                android:text="@string/ao3_filter_field_title"
+                android:textSize="12.5sp"
+                android:textStyle="bold"
+                android:textColor="#736152" />
+
+            <EditText
+                android:id="@+id/et_filter_title"
+                android:layout_width="match_parent"
+                android:layout_height="38dp"
+                android:layout_marginTop="6dp"
+                android:paddingStart="10dp"
+                android:paddingEnd="10dp"
+                android:textSize="13sp"
+                android:hint="@string/ao3_filter_hint_title"
+                android:singleLine="true" />
+
+            <!-- 3. 作者 / 创作者 (Creator) -->
+            <TextView
+                android:id="@+id/label_creator"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="14dp"
+                android:text="@string/ao3_filter_field_creator"
+                android:textSize="12.5sp"
+                android:textStyle="bold"
+                android:textColor="#736152" />
+
+            <EditText
+                android:id="@+id/et_filter_creator"
+                android:layout_width="match_parent"
+                android:layout_height="38dp"
+                android:layout_marginTop="6dp"
+                android:paddingStart="10dp"
+                android:paddingEnd="10dp"
+                android:textSize="13sp"
+                android:hint="@string/ao3_filter_hint_creator"
+                android:singleLine="true" />
+
+            <!-- 4. 发布 / 更新日期 (Date) -->
+            <TextView
+                android:id="@+id/label_date"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="14dp"
+                android:text="@string/ao3_filter_field_date"
+                android:textSize="12.5sp"
+                android:textStyle="bold"
+                android:textColor="#736152" />
+
+            <EditText
+                android:id="@+id/et_filter_date"
+                android:layout_width="match_parent"
+                android:layout_height="38dp"
+                android:layout_marginTop="6dp"
+                android:paddingStart="10dp"
+                android:paddingEnd="10dp"
+                android:textSize="13sp"
+                android:hint="@string/ao3_filter_hint_date"
+                android:singleLine="true" />
+
+            <!-- 5. 完结状态 (Completion Status: 3列网格) -->
+            <TextView
+                android:id="@+id/label_completion"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="14dp"
+                android:text="@string/ao3_filter_field_completion"
+                android:textSize="12.5sp"
+                android:textStyle="bold"
+                android:textColor="#736152" />
+
+            <LinearLayout
+                android:id="@+id/grid_completion_container"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:layout_marginTop="6dp" />
+
+            <!-- 6. 跨圈作品 (Crossovers: 3列网格) -->
+            <TextView
+                android:id="@+id/label_crossover"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="14dp"
+                android:text="@string/ao3_filter_field_crossover"
+                android:textSize="12.5sp"
+                android:textStyle="bold"
+                android:textColor="#736152" />
+
+            <LinearLayout
+                android:id="@+id/grid_crossover_container"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:layout_marginTop="6dp" />
+
+            <!-- 7. 单章作品 (Single Chapter: 2列网格) -->
+            <TextView
+                android:id="@+id/label_single_chapter"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="14dp"
+                android:text="@string/ao3_filter_field_single_chapter"
+                android:textSize="12.5sp"
+                android:textStyle="bold"
+                android:textColor="#736152" />
+
+            <LinearLayout
+                android:id="@+id/grid_single_chapter_container"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:layout_marginTop="6dp" />
+
+            <!-- 8. 字数范围 (Word Count: 6 选项 3列对称网格 + 自定义规则) -->
+            <RelativeLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="14dp">
+
+                <TextView
+                    android:id="@+id/label_words"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/ao3_filter_field_words"
+                    android:textSize="12.5sp"
+                    android:textStyle="bold"
+                    android:textColor="#736152" />
+
+                <TextView
+                    android:id="@+id/hint_words_rule"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_alignParentEnd="true"
+                    android:text="@string/ao3_filter_sub_single_or_custom_rule"
+                    android:textSize="11sp"
+                    android:textColor="#9E8B7C" />
+            </RelativeLayout>
+
+            <LinearLayout
+                android:id="@+id/grid_words_container"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:layout_marginTop="6dp" />
+
+            <!-- 自定义字数规则自填输入框 -->
+            <LinearLayout
+                android:id="@+id/layout_custom_word_box"
+                android:layout_width="match_parent"
+                android:layout_height="38dp"
+                android:layout_marginTop="6dp"
+                android:orientation="horizontal"
+                android:gravity="center_vertical"
+                android:paddingStart="10dp"
+                android:paddingEnd="10dp"
+                android:visibility="gone">
+
+                <TextView
+                    android:id="@+id/tv_custom_word_hash"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginEnd="6dp"
+                    android:text="#"
+                    android:textSize="15sp"
+                    android:textStyle="bold"
+                    android:textColor="#8C5D3D" />
+
+                <EditText
+                    android:id="@+id/et_custom_word_rule"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:background="@null"
+                    android:hint="@string/ao3_filter_hint_words_custom"
+                    android:textSize="12sp"
+                    android:singleLine="true" />
+
+            </LinearLayout>
+
+            <!-- 9. 作品语言 (Language: 4 选项 4项网格 + 自定义代码输入框) -->
+            <RelativeLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="14dp">
+
+                <TextView
+                    android:id="@+id/label_language"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/ao3_filter_field_language"
+                    android:textSize="12.5sp"
+                    android:textStyle="bold"
+                    android:textColor="#736152" />
+
+                <TextView
+                    android:id="@+id/hint_language_rule"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_alignParentEnd="true"
+                    android:text="@string/ao3_filter_sub_single_or_custom_code"
+                    android:textSize="11sp"
+                    android:textColor="#9E8B7C" />
+            </RelativeLayout>
+
+            <LinearLayout
+                android:id="@+id/grid_language_container"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:layout_marginTop="6dp" />
+
+            <!-- 自定义语言代码自填输入框 -->
+            <LinearLayout
+                android:id="@+id/layout_custom_language_box"
+                android:layout_width="match_parent"
+                android:layout_height="38dp"
+                android:layout_marginTop="6dp"
+                android:orientation="horizontal"
+                android:gravity="center_vertical"
+                android:paddingStart="10dp"
+                android:paddingEnd="10dp"
+                android:visibility="gone">
+
+                <TextView
+                    android:id="@+id/tv_custom_language_hash"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginEnd="6dp"
+                    android:text="#"
+                    android:textSize="15sp"
+                    android:textStyle="bold"
+                    android:textColor="#8C5D3D" />
+
+                <EditText
+                    android:id="@+id/et_custom_language_code"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:background="@null"
+                    android:hint="@string/ao3_filter_hint_lang_custom"
+                    android:textSize="12sp"
+                    android:singleLine="true" />
+
+            </LinearLayout>
+
+            <!-- 10. 同人原典 / 圈子 (Fandoms) -->
+            <TextView
+                android:id="@+id/label_fandom"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="14dp"
+                android:text="@string/ao3_filter_field_fandoms"
+                android:textSize="12.5sp"
+                android:textStyle="bold"
+                android:textColor="#736152" />
+
+            <io.github.lecret4.zreader.ao3.ui.TagFlowLayout
+                android:id="@+id/flow_fandom_chips"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:visibility="gone" />
+
+            <EditText
+                android:id="@+id/et_filter_fandom"
+                android:layout_width="match_parent"
+                android:layout_height="38dp"
+                android:layout_marginTop="6dp"
+                android:paddingStart="10dp"
+                android:paddingEnd="10dp"
+                android:textSize="13sp"
+                android:hint="@string/ao3_filter_hint_fandoms"
+                android:singleLine="true"
+                android:imeOptions="actionDone" />
+
+            <androidx.recyclerview.widget.RecyclerView
+                android:id="@+id/rv_fandom_suggest"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="2dp"
+                android:visibility="gone" />
+
+            <!-- 11. 分级体系 (Rating: 3列微圆角网格) -->
+            <RelativeLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="14dp">
+
+                <TextView
+                    android:id="@+id/label_rating"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/ao3_filter_field_rating"
+                    android:textSize="12.5sp"
+                    android:textStyle="bold"
+                    android:textColor="#736152" />
+
+                <TextView
+                    android:id="@+id/hint_rating_multiselect"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_alignParentEnd="true"
+                    android:text="@string/ao3_filter_sub_multi"
+                    android:textSize="11sp"
+                    android:textColor="#9E8B7C" />
+            </RelativeLayout>
+
+            <LinearLayout
+                android:id="@+id/grid_rating_container"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:layout_marginTop="6dp" />
+
+            <!-- 12. 警告体系 (Warnings: 3列微圆角网格) -->
+            <RelativeLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="14dp">
+
+                <TextView
+                    android:id="@+id/label_warnings"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/ao3_filter_field_warnings"
+                    android:textSize="12.5sp"
+                    android:textStyle="bold"
+                    android:textColor="#736152" />
+
+                <TextView
+                    android:id="@+id/hint_warnings_multiselect"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_alignParentEnd="true"
+                    android:text="@string/ao3_filter_sub_multi"
+                    android:textSize="11sp"
+                    android:textColor="#9E8B7C" />
+            </RelativeLayout>
+
+            <LinearLayout
+                android:id="@+id/grid_warnings_container"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:layout_marginTop="6dp" />
+
+            <!-- 13. 取向分类 (Categories: 3列网格) -->
+            <RelativeLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="14dp">
+
+                <TextView
+                    android:id="@+id/label_category"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/ao3_filter_field_categories"
+                    android:textSize="12.5sp"
+                    android:textStyle="bold"
+                    android:textColor="#736152" />
+
+                <TextView
+                    android:id="@+id/hint_category_multiselect"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_alignParentEnd="true"
+                    android:text="@string/ao3_filter_sub_multi"
+                    android:textSize="11sp"
+                    android:textColor="#9E8B7C" />
+            </RelativeLayout>
+
+            <LinearLayout
+                android:id="@+id/grid_category_container"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:layout_marginTop="6dp" />
+
+            <!-- 14. 出场角色 (Characters) -->
+            <TextView
+                android:id="@+id/label_character"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="14dp"
+                android:text="@string/ao3_filter_field_characters"
+                android:textSize="12.5sp"
+                android:textStyle="bold"
+                android:textColor="#736152" />
+
+            <io.github.lecret4.zreader.ao3.ui.TagFlowLayout
+                android:id="@+id/flow_character_chips"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:visibility="gone" />
+
+            <EditText
+                android:id="@+id/et_filter_character"
+                android:layout_width="match_parent"
+                android:layout_height="38dp"
+                android:layout_marginTop="6dp"
+                android:paddingStart="10dp"
+                android:paddingEnd="10dp"
+                android:textSize="13sp"
+                android:hint="@string/ao3_filter_hint_characters"
+                android:singleLine="true"
+                android:imeOptions="actionDone" />
+
+            <androidx.recyclerview.widget.RecyclerView
+                android:id="@+id/rv_char_suggest"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="2dp"
+                android:visibility="gone" />
+
+            <!-- 15. 关系配对 / CP (Relationships) -->
+            <TextView
+                android:id="@+id/label_relationship"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="14dp"
+                android:text="@string/ao3_filter_field_relationships"
+                android:textSize="12.5sp"
+                android:textStyle="bold"
+                android:textColor="#736152" />
+
+            <io.github.lecret4.zreader.ao3.ui.TagFlowLayout
+                android:id="@+id/flow_relationship_chips"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:visibility="gone" />
+
+            <EditText
+                android:id="@+id/et_filter_relationship"
+                android:layout_width="match_parent"
+                android:layout_height="38dp"
+                android:layout_marginTop="6dp"
+                android:paddingStart="10dp"
+                android:paddingEnd="10dp"
+                android:textSize="13sp"
+                android:hint="@string/ao3_filter_hint_relationships"
+                android:singleLine="true"
+                android:imeOptions="actionDone" />
+
+            <androidx.recyclerview.widget.RecyclerView
+                android:id="@+id/rv_rel_suggest"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="2dp"
+                android:visibility="gone" />
+
+            <!-- 16. 其他自由标签 (Additional Tags) -->
+            <TextView
+                android:id="@+id/label_additional_tags"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="14dp"
+                android:text="@string/ao3_filter_field_additional_tags"
+                android:textSize="12.5sp"
+                android:textStyle="bold"
+                android:textColor="#736152" />
+
+            <io.github.lecret4.zreader.ao3.ui.TagFlowLayout
+                android:id="@+id/flow_additional_tags_chips"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:visibility="gone" />
+
+            <EditText
+                android:id="@+id/et_filter_additional_tags"
+                android:layout_width="match_parent"
+                android:layout_height="38dp"
+                android:layout_marginTop="6dp"
+                android:paddingStart="10dp"
+                android:paddingEnd="10dp"
+                android:textSize="13sp"
+                android:hint="@string/ao3_filter_hint_additional_tags"
+                android:singleLine="true"
+                android:imeOptions="actionDone" />
+
+            <androidx.recyclerview.widget.RecyclerView
+                android:id="@+id/rv_additional_suggest"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="2dp"
+                android:visibility="gone" />
+
+            <!-- 17. 点击量 (Hits) -->
+            <TextView
+                android:id="@+id/label_hits"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="14dp"
+                android:text="@string/ao3_filter_field_hits"
+                android:textSize="12.5sp"
+                android:textStyle="bold"
+                android:textColor="#736152" />
+
+            <EditText
+                android:id="@+id/et_filter_hits"
+                android:layout_width="match_parent"
+                android:layout_height="38dp"
+                android:layout_marginTop="6dp"
+                android:paddingStart="10dp"
+                android:paddingEnd="10dp"
+                android:textSize="13sp"
+                android:hint="@string/ao3_filter_hint_hits"
+                android:singleLine="true" />
+
+            <!-- 18. 点赞数 (Kudos) -->
+            <TextView
+                android:id="@+id/label_kudos"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="14dp"
+                android:text="@string/ao3_filter_field_kudos"
+                android:textSize="12.5sp"
+                android:textStyle="bold"
+                android:textColor="#736152" />
+
+            <EditText
+                android:id="@+id/et_filter_kudos"
+                android:layout_width="match_parent"
+                android:layout_height="38dp"
+                android:layout_marginTop="6dp"
+                android:paddingStart="10dp"
+                android:paddingEnd="10dp"
+                android:textSize="13sp"
+                android:hint="@string/ao3_filter_hint_kudos"
+                android:singleLine="true" />
+
+            <!-- 19. 评论数 (Comments) -->
+            <TextView
+                android:id="@+id/label_comments"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="14dp"
+                android:text="@string/ao3_filter_field_comments"
+                android:textSize="12.5sp"
+                android:textStyle="bold"
+                android:textColor="#736152" />
+
+            <EditText
+                android:id="@+id/et_filter_comments"
+                android:layout_width="match_parent"
+                android:layout_height="38dp"
+                android:layout_marginTop="6dp"
+                android:paddingStart="10dp"
+                android:paddingEnd="10dp"
+                android:textSize="13sp"
+                android:hint="@string/ao3_filter_hint_comments"
+                android:singleLine="true" />
+
+            <!-- 20. 收藏数 (Bookmarks) -->
+            <TextView
+                android:id="@+id/label_bookmarks"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="14dp"
+                android:text="@string/ao3_filter_field_bookmarks"
+                android:textSize="12.5sp"
+                android:textStyle="bold"
+                android:textColor="#736152" />
+
+            <EditText
+                android:id="@+id/et_filter_bookmarks"
+                android:layout_width="match_parent"
+                android:layout_height="38dp"
+                android:layout_marginTop="6dp"
+                android:paddingStart="10dp"
+                android:paddingEnd="10dp"
+                android:textSize="13sp"
+                android:hint="@string/ao3_filter_hint_bookmarks"
+                android:singleLine="true" />
+
+            <!-- 21. 排序依据 (Sort By: 2列网格) -->
+            <TextView
+                android:id="@+id/label_sort_by"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="14dp"
+                android:text="@string/ao3_filter_field_sort_by"
+                android:textSize="12.5sp"
+                android:textStyle="bold"
+                android:textColor="#736152" />
+
+            <LinearLayout
+                android:id="@+id/grid_sort_container"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:layout_marginTop="6dp" />
+
+            <!-- 22. 排序方向 (Sort Direction: 2列网格) -->
+            <TextView
+                android:id="@+id/label_sort_direction"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="14dp"
+                android:text="@string/ao3_filter_field_sort_dir"
+                android:textSize="12.5sp"
+                android:textStyle="bold"
+                android:textColor="#736152" />
+
+            <LinearLayout
+                android:id="@+id/grid_sort_direction_container"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:layout_marginTop="6dp" />
+
+        </LinearLayout>
+
+    </androidx.core.widget.NestedScrollView>
+
+    <!-- 底部常驻应用筛选操作栏 -->
+    <LinearLayout
+        android:id="@+id/drawer_footer"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:paddingStart="18dp"
+        android:paddingEnd="18dp"
+        android:paddingTop="8dp"
+        android:paddingBottom="14dp">
+
+        <TextView
+            android:id="@+id/btn_apply_filter"
+            android:layout_width="match_parent"
+            android:layout_height="44dp"
+            android:gravity="center"
+            android:text="@string/ao3_filter_btn_apply"
+            android:textSize="14.5sp"
+            android:textStyle="bold"
+            android:textColor="#FFFFFF"
+            android:clickable="true"
+            android:focusable="true" />
+
+    </LinearLayout>
+
+</LinearLayout>
