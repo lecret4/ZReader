@@ -45,7 +45,7 @@
                             app:tint="#736152"
                             android:contentDescription="@null" />
 
-                        <io.github.lecret4.zreader.ao3.ui.Ao3SearchEditText
+                        <androidx.appcompat.widget.AppCompatEditText
                             android:id="@+id/et_ao3_search"
                             android:layout_width="0dp"
                             android:layout_height="match_parent"
@@ -115,69 +115,97 @@
 
             </LinearLayout>
 
-            <!-- 2. 搜索结果元数据条 -->
-            <RelativeLayout
-                android:id="@+id/layout_search_meta_bar"
+            <!-- 2 & 3. 当前已生效筛选区 (左侧: 标题 + 胶囊流；右侧: 竖分割线 + 历史按键) -->
+            <LinearLayout
+                android:id="@+id/layout_active_filters_container"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:paddingStart="16dp"
-                android:paddingEnd="16dp"
-                android:paddingTop="6dp"
-                android:paddingBottom="6dp">
+                android:orientation="horizontal"
+                android:gravity="center_vertical"
+                android:paddingEnd="4dp">
 
-                <TextView
-                    android:id="@+id/tv_meta_page_summary"
-                    android:layout_width="wrap_content"
+                <LinearLayout
+                    android:id="@+id/layout_active_filters_left"
+                    android:layout_width="0dp"
                     android:layout_height="wrap_content"
-                    android:layout_centerVertical="true"
-                    android:textSize="12sp"
-                    android:textColor="#736152"
-                    android:text="@string/ao3_active_filters_label" />
+                    android:layout_weight="1"
+                    android:orientation="vertical">
 
-                <TextView
-                    android:id="@+id/tv_meta_total_count"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_alignParentEnd="true"
-                    android:layout_centerVertical="true"
-                    android:textSize="12sp"
-                    android:textStyle="bold"
-                    android:textColor="#8C5D3D"
-                    android:visibility="gone"
-                    tools:text="共匹配 1,428 篇作品" />
+                    <!-- 2. 搜索结果元数据条 -->
+                    <RelativeLayout
+                        android:id="@+id/layout_search_meta_bar"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:paddingStart="16dp"
+                        android:paddingEnd="6dp"
+                        android:paddingTop="6dp"
+                        android:paddingBottom="6dp">
 
-            </RelativeLayout>
+                        <TextView
+                            android:id="@+id/tv_meta_page_summary"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_centerVertical="true"
+                            android:textSize="12sp"
+                            android:textColor="#736152"
+                            android:text="@string/ao3_active_filters_label" />
 
-            <!-- 3. 当前生效条件胶囊流 -->
-            <io.github.lecret4.zreader.ao3.ui.TagFlowLayout
-                android:id="@+id/flow_active_pills"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="14dp"
-                android:layout_marginEnd="14dp"
-                android:layout_marginTop="2dp"
-                android:layout_marginBottom="6dp" />
+                        <TextView
+                            android:id="@+id/tv_meta_total_count"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_alignParentEnd="true"
+                            android:layout_centerVertical="true"
+                            android:textSize="12sp"
+                            android:textStyle="bold"
+                            android:textColor="#8C5D3D"
+                            android:visibility="gone"
+                            tools:text="1,428 matching works" />
 
-            <!-- 3.1 应用新的筛选按钮 (当修改当前筛选且未重新请求时可见) -->
-            <TextView
-                android:id="@+id/btn_ao3_apply_new_filter"
-                android:layout_width="wrap_content"
-                android:layout_height="36dp"
-                android:layout_gravity="center_horizontal"
-                android:layout_marginTop="4dp"
-                android:layout_marginBottom="8dp"
-                android:paddingStart="22dp"
-                android:paddingEnd="22dp"
-                android:gravity="center"
-                android:text="@string/ao3_apply_new_filters"
-                android:textSize="13sp"
-                android:textStyle="bold"
-                android:textColor="#FFFFFF"
-                android:clickable="true"
-                android:focusable="true"
-                android:visibility="gone" />
+                    </RelativeLayout>
 
-            <!-- 3.2 筛选显示与顶部分页按键组之间的分割线与间距 -->
+                    <!-- 3. 当前生效条件胶囊流 -->
+                    <io.github.lecret4.zreader.ao3.ui.TagFlowLayout
+                        android:id="@+id/flow_active_pills"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="14dp"
+                        android:layout_marginEnd="4dp"
+                        android:layout_marginTop="2dp"
+                        android:layout_marginBottom="6dp" />
+
+                </LinearLayout>
+
+                <!-- 竖向分割线：与下方横向分割线同风格，固定高度并垂直居中，右侧紧贴历史按键触摸范围 -->
+                <View
+                    android:id="@+id/divider_active_filters_vertical"
+                    android:layout_width="0.8dp"
+                    android:layout_height="48dp"
+                    android:layout_gravity="center_vertical" />
+
+                <!-- 历史按键 (52dp 方形无边框轻量触摸区域，内部图标 44dp 占约 85% 并居中，底部视图为横分割线) -->
+                <FrameLayout
+                    android:id="@+id/btn_ao3_history"
+                    android:layout_width="52dp"
+                    android:layout_height="52dp"
+                    android:layout_gravity="center_vertical"
+                    android:clickable="true"
+                    android:focusable="true">
+
+                    <ImageView
+                        android:id="@+id/iv_ao3_history_icon"
+                        android:layout_width="44dp"
+                        android:layout_height="44dp"
+                        android:layout_gravity="center"
+                        android:src="@drawable/ic_ao3_history"
+                        app:tint="#736152"
+                        android:contentDescription="@string/ao3_history_cd" />
+
+                </FrameLayout>
+
+            </LinearLayout>
+
+            <!-- 3.1 筛选显示与下方内容之间的横向分割线与间距 (始终显示) -->
             <View
                 android:id="@+id/divider_active_filters"
                 android:layout_width="match_parent"
@@ -185,8 +213,54 @@
                 android:layout_marginStart="16dp"
                 android:layout_marginEnd="16dp"
                 android:layout_marginTop="4dp"
+                android:layout_marginBottom="8dp" />
+
+            <!-- 3.2 应用新的筛选与重置按钮行 (位于横分割线下方；修改当前筛选且未重新请求时可见) -->
+            <FrameLayout
+                android:id="@+id/layout_ao3_apply_bar"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
                 android:layout_marginBottom="8dp"
-                android:visibility="gone" />
+                android:paddingEnd="4dp"
+                android:visibility="gone">
+
+                <TextView
+                    android:id="@+id/btn_ao3_apply_new_filter"
+                    android:layout_width="wrap_content"
+                    android:layout_height="36dp"
+                    android:layout_gravity="center"
+                    android:paddingStart="22dp"
+                    android:paddingEnd="22dp"
+                    android:gravity="center"
+                    android:text="@string/ao3_apply_new_filters"
+                    android:textSize="13sp"
+                    android:textStyle="bold"
+                    android:textColor="#FFFFFF"
+                    android:clickable="true"
+                    android:focusable="true" />
+
+                <FrameLayout
+                    android:id="@+id/btn_ao3_reset_filter"
+                    android:layout_width="36dp"
+                    android:layout_height="36dp"
+                    android:layout_gravity="end|center_vertical"
+                    android:layout_marginEnd="8dp"
+                    android:clickable="true"
+                    android:focusable="true">
+
+                    <ImageView
+                        android:id="@+id/iv_ao3_reset_filter_icon"
+                        android:layout_width="22dp"
+                        android:layout_height="22dp"
+                        android:layout_gravity="center"
+                        android:src="@drawable/ic_ao3_reset"
+                        app:tint="#736152"
+                        android:contentDescription="@string/ao3_reset_filters_cd" />
+
+                </FrameLayout>
+
+            </FrameLayout>
 
             <!-- 3.3 顶部作品匹配数居中强调标题 (例如：共找到 514 篇作品) -->
             <TextView
@@ -199,7 +273,7 @@
                 android:textSize="13.5sp"
                 android:textStyle="bold"
                 android:visibility="gone"
-                tools:text="共找到 514 篇作品"
+                tools:text="514 works found"
                 tools:visibility="visible" />
 
             <!-- 3.5 顶部分页系统 (与底部分页样式一致，位于搜索与筛选内容下方) -->
@@ -217,46 +291,65 @@
                 tools:visibility="visible">
 
                 <!-- 翻页按钮组 (‹ 上页、1、2、3...、下页 ›) -->
-                <LinearLayout
-                    android:id="@+id/layout_top_page_buttons"
+                <HorizontalScrollView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:orientation="horizontal"
-                    android:gravity="center">
-
-                    <TextView
-                        android:id="@+id/btn_top_page_prev"
-                        android:layout_width="wrap_content"
-                        android:layout_height="32dp"
-                        android:gravity="center"
-                        android:paddingStart="10dp"
-                        android:paddingEnd="10dp"
-                        android:text="@string/ao3_page_prev"
-                        android:textSize="12sp"
-                        android:clickable="true"
-                        android:focusable="true" />
+                    android:layout_gravity="center_horizontal"
+                    android:clipChildren="false"
+                    android:clipToPadding="false"
+                    android:overScrollMode="never"
+                    android:scrollbars="none">
 
                     <LinearLayout
-                        android:id="@+id/layout_top_page_numbers"
+                        android:id="@+id/layout_top_page_buttons"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
+                        android:baselineAligned="false"
                         android:orientation="horizontal"
-                        android:layout_marginStart="4dp"
-                        android:layout_marginEnd="4dp" />
+                        android:gravity="center_vertical">
 
-                    <TextView
-                        android:id="@+id/btn_top_page_next"
-                        android:layout_width="wrap_content"
-                        android:layout_height="32dp"
-                        android:gravity="center"
-                        android:paddingStart="10dp"
-                        android:paddingEnd="10dp"
-                        android:text="@string/ao3_page_next"
-                        android:textSize="12sp"
-                        android:clickable="true"
-                        android:focusable="true" />
+                        <TextView
+                            android:id="@+id/btn_top_page_prev"
+                            android:layout_width="wrap_content"
+                            android:layout_height="32dp"
+                            android:gravity="center"
+                            android:includeFontPadding="false"
+                            android:maxLines="1"
+                            android:singleLine="true"
+                            android:paddingStart="10dp"
+                            android:paddingEnd="10dp"
+                            android:text="@string/ao3_page_prev"
+                            android:textSize="12sp"
+                            android:clickable="true"
+                            android:focusable="true" />
 
-                </LinearLayout>
+                        <LinearLayout
+                            android:id="@+id/layout_top_page_numbers"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:baselineAligned="false"
+                            android:gravity="center_vertical"
+                            android:orientation="horizontal"
+                            android:layout_marginStart="4dp"
+                            android:layout_marginEnd="4dp" />
+
+                        <TextView
+                            android:id="@+id/btn_top_page_next"
+                            android:layout_width="wrap_content"
+                            android:layout_height="32dp"
+                            android:gravity="center"
+                            android:includeFontPadding="false"
+                            android:maxLines="1"
+                            android:singleLine="true"
+                            android:paddingStart="10dp"
+                            android:paddingEnd="10dp"
+                            android:text="@string/ao3_page_next"
+                            android:textSize="12sp"
+                            android:clickable="true"
+                            android:focusable="true" />
+
+                    </LinearLayout>
+                </HorizontalScrollView>
 
                 <!-- 跳转至指定页输入与确认 -->
                 <LinearLayout

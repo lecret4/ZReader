@@ -1,276 +1,293 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- 应用全局：应用名称（品牌标识，不参与翻译） -->
+    <!-- App global: application name (brand identifier, non-translatable) -->
     <string name="app_name" translatable="false">ZReader</string>
 
-    <!-- 主界面底部导航栏：书架 Tab 标题 -->
-    <string name="v3_nav_shelf">书架</string>
+    <!-- Main bottom navigation bar: Shelf tab title -->
+    <string name="v3_nav_shelf">Shelf</string>
 
-    <!-- 主界面底部导航栏：AO3 浏览 Tab 标题 -->
-    <string name="v3_nav_ao3">浏览</string>
+    <!-- Main bottom navigation bar: AO3 browse tab title -->
+    <string name="v3_nav_ao3">Browse</string>
 
-    <!-- 主界面底部导航栏：设置 Tab 标题 -->
-    <string name="v3_nav_settings">设置</string>
+    <!-- Main bottom navigation bar: Settings tab title -->
+    <string name="v3_nav_settings">Settings</string>
 
-    <!-- 主界面底部导航栏：我的（个人中心）Tab 标题 -->
-    <string name="v3_nav_profile">我的</string>
+    <!-- Main bottom navigation bar: Profile tab title -->
+    <string name="v3_nav_profile">Profile</string>
 
-    <!-- 主界面返回键拦截：首次点击返回键时的退出提示 Toast -->
-    <string name="exit_press_again_toast">再按一次返回键退出应用</string>
+    <!-- Main back-press confirmation toast -->
+    <string name="exit_press_again_toast">Press back again to exit</string>
 
-    <!-- 通用操作：取消任务按钮文案 -->
-    <string name="btn_cancel_task">取消任务</string>
+    <!-- Common action: cancel task -->
+    <string name="btn_cancel_task">Cancel Task</string>
 
-    <!-- 通用操作：确定按钮文案 -->
-    <string name="common_ok">确定</string>
+    <!-- Common action: OK -->
+    <string name="common_ok">OK</string>
 
-    <!-- 通用操作：取消按钮文案 -->
-    <string name="common_cancel">取消</string>
+    <!-- Common action: Cancel -->
+    <string name="common_cancel">Cancel</string>
 
-    <!-- 通用操作：确认按钮文案 -->
-    <string name="common_confirm">确认</string>
+    <!-- Common action: Confirm -->
+    <string name="common_confirm">Confirm</string>
 
-    <!-- 通用操作：删除按钮文案 -->
-    <string name="common_delete">删除</string>
+    <!-- Common action: Delete -->
+    <string name="common_delete">Delete</string>
 
-    <!-- 通用操作：重置按钮文案 -->
-    <string name="common_reset">重置</string>
+    <!-- Common action: Reset -->
+    <string name="common_reset">Reset</string>
 
-    <!-- 通用操作：恢复默认按钮文案 -->
-    <string name="common_restore_default">恢复默认</string>
+    <!-- Common action: Restore Default -->
+    <string name="common_restore_default">Restore Default</string>
 
-    <!-- 通用操作：清空按钮文案 -->
-    <string name="common_clear">清空</string>
+    <!-- Common action: Clear -->
+    <string name="common_clear">Clear</string>
 
-    <!-- 通用状态：全部选项名称 -->
-    <string name="common_all">全部</string>
+    <!-- Common status: None -->
+    <string name="common_none">None</string>
 
-    <!-- 通用状态：表示当前正在使用默认规则 -->
-    <string name="common_default_rule">默认规则</string>
+    <!-- Common toast: at least one option required in multi-select -->
+    <string name="common_select_at_least_one">Please select at least one option</string>
 
-    <!-- 通用状态：未知文档默认回退标题 -->
-    <!-- 全局通用按钮：确认（无特定前缀时） -->
-    <string name="common_unknown_document">未知文档</string>
+    <!-- Common status: All -->
+    <string name="common_all">All</string>
 
-    <!-- 全局通用动作按钮：保存（如术语抽屉、弹窗保存按钮） -->
-    <string name="common_save">保存</string>
+    <!-- Common status: Default Rule -->
+    <string name="common_default_rule">Default Rule</string>
 
-    <!-- 全局通用动作按钮：修改（如术语抽屉） -->
-    <string name="common_modify">修改</string>
+    <!-- Common fallback title: Unknown Document -->
+    <string name="common_unknown_document">Unknown Document</string>
 
-    <!-- 全局通用动作按钮：启用（如术语抽屉） -->
-    <string name="common_enable">启用</string>
+    <!-- Common action: Save -->
+    <string name="common_save">Save</string>
 
-    <!-- 全局通用完成状态文本（如任务结束摘要） -->
-    <string name="common_done">完成</string>
+    <!-- Common action: Modify -->
+    <string name="common_modify">Edit</string>
 
-    <!-- 全局通用待确认状态文本 -->
-    <string name="common_pending_confirm">待确认</string>
+    <!-- Common action: Enable -->
+    <string name="common_enable">Enable</string>
 
-    <!-- 全局通用未知占位文本（如缺失字数、日期等） -->
-    <string name="common_unknown">未知</string>
+    <!-- Common status: Done -->
+    <string name="common_done">Done</string>
 
-    <!-- 全局通用网络异常提示：请稍后重试 -->
-    <string name="common_network_error_retry">网络异常，请稍后重试</string>
+    <!-- Common status: Pending Confirmation -->
+    <string name="common_pending_confirm">Pending</string>
 
-    <!-- 全局通用网络请求失败描述 -->
-    <string name="common_network_request_failed">网络请求失败</string>
+    <!-- Common fallback: Unknown -->
+    <string name="common_unknown">Unknown</string>
 
-    <!-- 卡片进度视图：任务运行中默认占位标题 -->
-    <string name="progress_default_running">处理中</string>
+    <!-- Common network error message -->
+    <string name="common_network_error_retry">Network error. Please try again later.</string>
 
-    <!-- 卡片进度视图：任务失败默认标题 -->
-    <string name="progress_default_error_title">任务失败</string>
+    <!-- Common network request failure description -->
+    <string name="common_network_request_failed">Network request failed</string>
 
-    <!-- 卡片/翻译进度视图：默认失败原因提示 -->
-    <string name="progress_default_error_reason">网络或服务异常，请稍后重试</string>
+    <!-- Card progress view: default running title -->
+    <string name="progress_default_running">Processing</string>
 
-    <!-- 全局浮窗进度视图：展开态运行状态标签 -->
-    <string name="progress_status_running">进行中...</string>
+    <!-- Card progress view: default failure title -->
+    <string name="progress_default_error_title">Task Failed</string>
 
-    <!-- 全局浮窗进度视图：展开态完成状态标签 -->
-    <string name="progress_status_completed">已完成</string>
+    <!-- Card/translation progress view: default failure reason -->
+    <string name="progress_default_error_reason">Network or service error. Please try again later.</string>
 
-    <!-- 进度任务重试步骤文案 -->
-    <string name="progress_retrying_request">正在重新发起请求...</string>
+    <!-- Global floating progress view: running status label -->
+    <string name="progress_status_running">In progress...</string>
 
-    <!-- 进度任务被用户或队列取消时的结束标题 -->
-    <string name="progress_cancelled">已取消</string>
+    <!-- Global floating progress view: completed status label -->
+    <string name="progress_status_completed">Completed</string>
 
-    <!-- 顶部栏通用返回按钮的无障碍描述 -->
-    <string name="cd_back">返回</string>
+    <!-- Progress task retry step message -->
+    <string name="progress_retrying_request">Retrying request...</string>
 
-    <!-- 弹窗或面板右上角关闭按钮的无障碍描述 -->
-    <string name="cd_close">关闭</string>
+    <!-- Progress task cancelled title -->
+    <string name="progress_cancelled">Cancelled</string>
 
-    <!-- 搜索框/输入框右侧清空按钮的无障碍描述 -->
-    <string name="cd_clear">清空</string>
+    <!-- Accessibility: Back button -->
+    <string name="cd_back">Back</string>
 
-    <!-- AO3 顶部搜索框输入清空按钮的无障碍描述 -->
-    <string name="cd_clear_input">清空输入</string>
+    <!-- Accessibility: Close button -->
+    <string name="cd_close">Close</string>
 
-    <!-- 顶部栏搜索入口按钮的无障碍描述 -->
-    <string name="cd_search">搜索</string>
+    <!-- Accessibility: Clear button -->
+    <string name="cd_clear">Clear</string>
 
-    <!-- 顶部栏更多操作按钮的无障碍描述 -->
-    <string name="cd_more">更多</string>
+    <!-- Accessibility: Clear search input -->
+    <string name="cd_clear_input">Clear input</string>
 
-    <!-- 个人中心页顶部更多选项按钮的无障碍描述 -->
-    <string name="cd_more_options">更多选项</string>
+    <!-- Accessibility: Search button -->
+    <string name="cd_search">Search</string>
 
-    <!-- 搜索栏收起关闭按钮的无障碍描述 -->
-    <string name="cd_close_search">关闭搜索</string>
+    <!-- Accessibility: More button -->
+    <string name="cd_more">More</string>
 
-    <!-- 页面右下角悬浮回到顶部按钮的无障碍描述 -->
-    <string name="cd_scroll_top">回到顶部</string>
+    <!-- Accessibility: More options button -->
+    <string name="cd_more_options">More options</string>
 
-    <!-- 划词翻译报错图标的无障碍描述 -->
-    <string name="cd_error_icon">错误图标</string>
+    <!-- Accessibility: Close search button -->
+    <string name="cd_close_search">Close search</string>
 
-    <!-- 划词翻译标题图标的无障碍描述 -->
-    <string name="cd_translation_icon">翻译图标</string>
+    <!-- Accessibility: Scroll to top button -->
+    <string name="cd_scroll_top">Scroll to top</string>
 
-    <!-- 通用复制按钮文案 -->
-    <string name="common_copy">复制</string>
+    <!-- Accessibility: Error icon -->
+    <string name="cd_error_icon">Error icon</string>
 
-    <!-- 通用重试按钮文案 -->
-    <string name="common_retry">重试</string>
+    <!-- Accessibility: Translation icon -->
+    <string name="cd_translation_icon">Translation icon</string>
 
-    <!-- 通用重新加载按钮文案 -->
-    <string name="common_reload">重新加载</string>
+    <!-- Common action: Copy -->
+    <string name="common_copy">Copy</string>
 
-    <!-- 通用未选择状态占位标签 -->
-    <string name="common_unselected">未选择</string>
+    <!-- Common action: Retry -->
+    <string name="common_retry">Retry</string>
 
-    <!-- 通用新增按钮文案 -->
-    <string name="common_add_new">新增</string>
+    <!-- Common action: Reload -->
+    <string name="common_reload">Reload</string>
 
-    <!-- 尚未开发完成的占位磁贴状态提示 -->
-    <string name="common_wip_short">功能待实现中...</string>
+    <!-- Common status: Unselected -->
+    <string name="common_unselected">Not selected</string>
 
-    <!-- 预留扩展磁贴状态提示 -->
-    <string name="common_more_wip_short">更多功能待实现中...</string>
+    <!-- Common action: Add -->
+    <string name="common_add_new">Add</string>
 
-    <!-- 个人中心底部早期开发版本提示标题 -->
-    <string name="common_early_dev_title">App目前仍为早期开发版本</string>
+    <!-- Placeholder tile status -->
+    <string name="common_wip_short">Coming soon...</string>
 
-    <!-- 个人中心底部早期开发版本提示副标题 -->
-    <string name="common_early_dev_subtitle">所以无法保证所有功能都能如预期工作，请多见谅 :(</string>
+    <!-- Reserved extension tile status -->
+    <string name="common_more_wip_short">More features coming soon...</string>
 
-    <!-- 全局进度浮窗：展开进度详情按钮的无障碍描述 -->
-    <string name="progress_expand_detail_cd">展开进度详情</string>
+    <!-- Profile bottom early development notice title -->
+    <string name="common_early_dev_title">Early Development Build</string>
 
-    <!-- 全局进度浮窗：收起进度详情按钮的无障碍描述 -->
-    <string name="progress_collapse_detail_cd">收起详情</string>
+    <!-- Profile bottom early development notice subtitle -->
+    <string name="common_early_dev_subtitle">Some features may not work as expected yet. Thanks for your understanding :(</string>
 
-    <!-- 卡片进度视图：失败态重试图文按钮文案 -->
-    <string name="progress_retry_action">⟳ 重试</string>
+    <!-- Global progress overlay: expand detail -->
+    <string name="progress_expand_detail_cd">Expand progress details</string>
 
-    <!-- 作品卡片/书籍操作/阅读器菜单：加入书架按钮文案 -->
-    <string name="action_add_to_shelf">加入书架</string>
+    <!-- Global progress overlay: collapse detail -->
+    <string name="progress_collapse_detail_cd">Collapse details</string>
 
-    <!-- AO3 作品卡片：立即阅读按钮文案 -->
-    <string name="action_read_now">立即阅读</string>
+    <!-- Card progress view: retry action -->
+    <string name="progress_retry_action">⟳ Retry</string>
 
-    <!-- 书籍操作弹窗/阅读器文末：检查作品更新按钮文案 -->
-    <string name="action_check_update">检查更新</string>
+    <!-- Work card / book actions / reader menu: Add to Shelf -->
+    <string name="action_add_to_shelf">Add to Shelf</string>
 
-    <!-- 书籍操作弹窗：重命名作品按钮标题 -->
-    <string name="action_rename_book">重命名作品</string>
+    <!-- AO3 work card: Read Now -->
+    <string name="action_read_now">Read Now</string>
 
-    <!-- 书籍操作弹窗/足迹弹窗：移动到其它书架按钮标题 -->
-    <string name="action_move_to_other_shelf">移动到其它书架</string>
+    <!-- Book actions / reader afterword: Check for Updates -->
+    <string name="action_check_update">Check Update</string>
 
-    <!-- 书籍操作弹窗：从当前书架移除按钮标题 -->
-    <string name="action_remove_from_shelf">从该书架移除</string>
+    <!-- Book actions: Rename Work -->
+    <string name="action_rename_book">Rename Work</string>
 
-    <!-- 主页导入文件：无法唤起系统文件选择器提示 -->
-    <string name="main_file_picker_failed">无法唤起系统文件选择器: %s</string>
+    <!-- Book actions / footprint dialog: Move to Another Shelf -->
+    <string name="action_move_to_other_shelf">Move to Another Shelf</string>
 
-    <!-- 通用弹窗确认按钮：知道了 -->
-    <string name="common_got_it">知道了</string>
+    <!-- Book actions: Remove from Shelf -->
+    <string name="action_remove_from_shelf">Remove from Shelf</string>
 
-    <!-- 通用回退文案：未知书籍名称 -->
-    <string name="common_unknown_book">未知作品</string>
+    <!-- Home file import: failed to open system file picker -->
+    <string name="main_file_picker_failed">Unable to open file picker: %s</string>
 
-    <!-- 通用回退文案：当前书籍 -->
-    <string name="common_current_book">当前作品</string>
+    <!-- Common dialog confirmation button: Got it -->
+    <string name="common_got_it">Got It</string>
 
-    <!-- 通用回退文案：默认作品称呼 -->
-    <string name="common_work_fallback">作品</string>
+    <!-- Common fallback: Unknown Work -->
+    <string name="common_unknown_book">Unknown Work</string>
 
-    <!-- 通用回退文案：未知路径 -->
-    <string name="common_unknown_path">未知路径</string>
+    <!-- Common fallback: Current Work -->
+    <string name="common_current_book">Current Work</string>
 
-    <!-- 通用简短网络异常提示 -->
-    <string name="common_network_error">网络异常</string>
+    <!-- Common fallback: Work -->
+    <string name="common_work_fallback">Work</string>
 
-    <!-- 全局单任务互斥提示：已有任务运行中 -->
-    <string name="common_busy_task_toast">当前已有任务正在执行，请稍候...</string>
+    <!-- Common fallback: Unknown Path -->
+    <string name="common_unknown_path">Unknown Path</string>
 
-    <!-- 相对时间：未读状态 -->
-    <string name="time_unread">未读</string>
+    <!-- Common short network error -->
+    <string name="common_network_error">Network error</string>
 
-    <!-- 相对时间：一分钟内 -->
-    <string name="time_just_now">刚刚</string>
+    <!-- Single-task exclusion toast -->
+    <string name="common_busy_task_toast">Another task is currently running. Please wait...</string>
 
-    <!-- 相对时间：分钟前 -->
-    <string name="time_minutes_ago">%d分钟前</string>
+    <!-- Relative time: Unread -->
+    <string name="time_unread">Unread</string>
 
-    <!-- 相对时间：小时前 -->
-    <string name="time_hours_ago">%d小时前</string>
+    <!-- Relative time: Just now -->
+    <string name="time_just_now">Just now</string>
 
-    <!-- 相对时间：昨天 -->
-    <string name="time_yesterday">昨天</string>
+    <!-- Relative time: Minutes ago -->
+    <plurals name="time_minutes_ago">
+        <item quantity="one">%d min ago</item>
+        <item quantity="other">%d mins ago</item>
+    </plurals>
 
-    <!-- 相对时间：天前 -->
-    <string name="time_days_ago">%d天前</string>
+    <!-- Relative time: Hours ago -->
+    <plurals name="time_hours_ago">
+        <item quantity="one">%d hr ago</item>
+        <item quantity="other">%d hrs ago</item>
+    </plurals>
 
-    <!-- 相对时间：周前 -->
-    <string name="time_weeks_ago">%d周前</string>
+    <!-- Relative time: Yesterday -->
+    <string name="time_yesterday">Yesterday</string>
 
-    <!-- 错误日志来源标签：存储管理 -->
-    <string name="error_src_storage_manager">存储管理</string>
+    <!-- Relative time: Days ago -->
+    <plurals name="time_days_ago">
+        <item quantity="one">%d day ago</item>
+        <item quantity="other">%d days ago</item>
+    </plurals>
 
-    <!-- 错误日志来源标签：JSON 存储读取 -->
-    <string name="error_src_json_read">JSON 存储读取</string>
+    <!-- Relative time: Weeks ago -->
+    <plurals name="time_weeks_ago">
+        <item quantity="one">%d wk ago</item>
+        <item quantity="other">%d wks ago</item>
+    </plurals>
 
-    <!-- 错误日志来源标签：JSON 存储写入 -->
-    <string name="error_src_json_write">JSON 存储写入</string>
+    <!-- Error log source: Storage Manager -->
+    <string name="error_src_storage_manager">Storage Manager</string>
 
-    <!-- 错误日志来源标签：JSON 文件复制 -->
-    <string name="error_src_json_copy">JSON 文件复制</string>
+    <!-- Error log source: JSON Storage Read -->
+    <string name="error_src_json_read">JSON Read</string>
 
-    <!-- 错误日志来源标签：WebKit 存储 -->
-    <string name="error_src_webkit_storage">WebKit 存储</string>
+    <!-- Error log source: JSON Storage Write -->
+    <string name="error_src_json_write">JSON Write</string>
 
-    <!-- 错误日志来源标签：作品文件存储 -->
-    <string name="error_src_works_store">作品文件存储</string>
+    <!-- Error log source: JSON File Copy -->
+    <string name="error_src_json_copy">JSON Copy</string>
 
-    <!-- 错误日志原因：读取 JSON 文件失败 -->
-    <string name="error_msg_json_read_failed">读取文件失败: %s</string>
+    <!-- Error log source: WebKit Storage -->
+    <string name="error_src_webkit_storage">WebKit Storage</string>
 
-    <!-- 错误日志原因：创建目录失败 -->
-    <string name="error_msg_json_mkdir_failed">创建目录失败: %s</string>
+    <!-- Error log source: Works File Store -->
+    <string name="error_src_works_store">Works Store</string>
 
-    <!-- 错误日志原因：写入临时文件失败 -->
-    <string name="error_msg_json_write_tmp_failed">写入临时文件失败: %s</string>
+    <!-- Error log reason: JSON read failed -->
+    <string name="error_msg_json_read_failed">Failed to read file: %s</string>
 
-    <!-- 错误日志原因：写入目标文件失败 -->
-    <string name="error_msg_json_write_target_failed">写入目标文件失败: %s</string>
+    <!-- Error log reason: mkdir failed -->
+    <string name="error_msg_json_mkdir_failed">Failed to create directory: %s</string>
 
-    <!-- 错误日志原因：复制文件失败 -->
-    <string name="error_msg_json_copy_failed">复制文件失败: %s</string>
+    <!-- Error log reason: temp write failed -->
+    <string name="error_msg_json_write_tmp_failed">Failed to write temp file: %s</string>
 
-    <!-- 文本划词操作菜单：翻译按钮 -->
-    <string name="common_menu_translate">翻译</string>
+    <!-- Error log reason: target write failed -->
+    <string name="error_msg_json_write_target_failed">Failed to write target file: %s</string>
 
-    <!-- 相对时间：昨天带具体时分 -->
-    <string name="time_yesterday_hm">昨天 %s</string>
+    <!-- Error log reason: file copy failed -->
+    <string name="error_msg_json_copy_failed">Failed to copy file: %s</string>
 
-    <!-- 通用肯定值文案：是 -->
-    <string name="common_yes">是</string>
+    <!-- Text selection action menu: Translate -->
+    <string name="common_menu_translate">Translate</string>
 
-    <!-- 通用否定值文案：否 -->
-    <string name="common_no">否</string>
+    <!-- Relative time: Yesterday with time -->
+    <string name="time_yesterday_hm">Yesterday %s</string>
+
+    <!-- Common affirmative: Yes -->
+    <string name="common_yes">Yes</string>
+
+    <!-- Common negative: No -->
+    <string name="common_no">No</string>
 </resources>

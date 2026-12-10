@@ -16,7 +16,7 @@ public enum ThemeType {
     WHITE("white", R.string.theme_white, 0xFFF8FAFC, 0xFF0F172A, 0xFFFFFFFF),
     NIGHT("night", R.string.theme_night, 0xFF0F1115, 0xFFE6EDF3, 0xFF14171C),
     GREEN("green", R.string.theme_green, 0xFFEBF3EB, 0xFF1A3D2B, 0xFFDCEADC),
-    CUSTOM("custom", R.string.theme_custom, 0xFFF8FAFC, 0xFF0F172A, 0xFFFFFFFF);
+    CUSTOM("custom", R.string.theme_custom, 0xFFD1C09E, 0xFF342503, 0xFFCBB991);
 
     private final String key;
     @StringRes

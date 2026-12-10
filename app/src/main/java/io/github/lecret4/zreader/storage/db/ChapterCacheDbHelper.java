@@ -271,15 +271,10 @@ public class ChapterCacheDbHelper extends BaseDbHelper {
         }
     }
 
+    public static final int DEFAULT_MAX_CACHE_MB = 20;
+
     public int resolveMaxCacheMb() {
-        try {
-            SettingManager sm = AppServices.getSettingManager();
-            if (sm != null) {
-                return sm.get(SettingKey.CHAPTER_CACHE_SIZE_MB, Integer.class, 20);
-            }
-        } catch (Exception ignored) {
-        }
-        return 20;
+        return DEFAULT_MAX_CACHE_MB;
     }
 
     public void checkAndTrimCache(int maxCacheSizeMb) {
@@ -382,7 +377,7 @@ public class ChapterCacheDbHelper extends BaseDbHelper {
             for (int i = 0; i < arr.length(); i++) {
                 JSONObject obj = arr.getJSONObject(i);
                 int index = obj.optInt("index", i);
-                Context appCtx = AppServices.getAppContext();
+                Context appCtx = AppServices.getLocalizedAppContext();
                 String fallbackTitle = (appCtx != null)
                         ? appCtx.getString(io.github.lecret4.zreader.R.string.reader_chapter_index_format, i + 1)
                         : ("Chapter " + (i + 1));

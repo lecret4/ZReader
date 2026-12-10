@@ -17,7 +17,9 @@ import androidx.annotation.NonNull;
 import androidx.recyclerview.widget.RecyclerView;
 
 import io.github.lecret4.zreader.R;
-import io.github.lecret4.zreader.ao3.model.Ao3Suggestion;
+import io.github.lecret4.zreader.ao3.data.Ao3AutocompleteEngine;
+import io.github.lecret4.zreader.ao3.model.Ao3FilterCondition;
+import io.github.lecret4.zreader.common.text.UiText;
 import io.github.lecret4.zreader.theme.ThemePalette;
 
 import java.util.ArrayList;
@@ -31,11 +33,11 @@ import java.util.regex.Pattern;
 public class Ao3AutocompleteAdapter extends RecyclerView.Adapter<Ao3AutocompleteAdapter.SuggestionViewHolder> {
 
     public interface OnSuggestionClickListener {
-        void onSuggestionClick(Ao3Suggestion suggestion);
+        void onSuggestionClick(@NonNull Ao3AutocompleteEngine.SuggestionItem item);
     }
 
     private final Context context;
-    private final List<Ao3Suggestion> suggestions = new ArrayList<>();
+    private final List<Ao3AutocompleteEngine.SuggestionItem> items = new ArrayList<>();
     private String currentQuery = "";
     private ThemePalette currentPalette;
     private OnSuggestionClickListener clickListener;
@@ -48,10 +50,10 @@ public class Ao3AutocompleteAdapter extends RecyclerView.Adapter<Ao3Autocomplete
         this.clickListener = clickListener;
     }
 
-    public void setSuggestions(List<Ao3Suggestion> list, String query) {
-        this.suggestions.clear();
+    public void setSuggestions(List<Ao3AutocompleteEngine.SuggestionItem> list, String query) {
+        this.items.clear();
         if (list != null) {
-            this.suggestions.addAll(list);
+            this.items.addAll(list);
         }
         this.currentQuery = query != null ? query.trim() : "";
         notifyDataSetChanged();
@@ -71,28 +73,57 @@ public class Ao3AutocompleteAdapter extends RecyclerView.Adapter<Ao3Autocomplete
 
     @Override
     public void onBindViewHolder(@NonNull SuggestionViewHolder holder, int position) {
-        Ao3Suggestion item = suggestions.get(position);
+        Ao3AutocompleteEngine.SuggestionItem item = items.get(position);
+        Ao3FilterCondition condition = item.getCondition();
         ThemePalette palette = currentPalette != null ? currentPalette : ThemePalette.getDefault();
         float density = context.getResources().getDisplayMetrics().density;
 
-        // 1. 类型徽章 (统一从主题调色盘取色，消除硬编码刺眼杂色)
-        holder.tvType.setText(item.getLabel().resolve(context));
+        // 1. 类型徽章（包含态与排除态仅通过颜色/描边区分，文案统一展示纯类型名）
+        holder.tvType.setText(condition.getTypeLabel().resolve(context));
         GradientDrawable typeBg = new GradientDrawable();
         typeBg.setCornerRadius(4 * density);
         typeBg.setColor(palette.surfaceBg);
-        typeBg.setStroke((int) (1 * density), palette.divider);
-        holder.tvType.setTextColor("relationship".equalsIgnoreCase(item.getType()) ? palette.primaryText : palette.textSecondary);
+        boolean isExcluded = condition.isExcluded();
+        int strokeWidth = Math.max(1, Math.round((isExcluded ? 1.2f : 1.0f) * density));
+        typeBg.setStroke(strokeWidth, isExcluded ? palette.errorInfo : palette.divider);
+        int badgeTextColor;
+        if (isExcluded) {
+            badgeTextColor = palette.errorInfo;
+        } else if (condition.getType() == Ao3FilterCondition.Type.RELATIONSHIP) {
+            badgeTextColor = palette.primaryText;
+        } else {
+            badgeTextColor = palette.textSecondary;
+        }
+        holder.tvType.setTextColor(badgeTextColor);
         holder.tvType.setBackground(typeBg);
 
-        // 2. 补全文本 (高亮匹配前缀)
-        holder.tvText.setText(highlightMatch(item.getText(), currentQuery, palette.accent));
+        // 2. 补全文本（高亮匹配输入词）
+        String valueText = condition.getValueDisplayText().resolve(context);
+        holder.tvText.setText(highlightMatch(valueText, currentQuery, palette.accent));
         holder.tvText.setTextColor(palette.primaryText);
 
-        // 3. 作品基数
-        holder.tvCount.setText(item.getCountText());
-        holder.tvCount.setTextColor(palette.textMuted);
+        // 3. 右侧来源/冲突替换标识
+        UiText sourceHint = item.buildSourceHint();
+        String hintStr = sourceHint.resolveOrNullContext(context);
+        if (!hintStr.isEmpty() && item.isConflictsWithActive() && (item.isFromFavorite() || item.isFromHistory())) {
+            hintStr = hintStr + " · " + context.getString(R.string.ao3_suggest_replace_hint);
+        }
+        if (hintStr.isEmpty()) {
+            holder.tvCount.setVisibility(View.GONE);
+            holder.tvCount.setText("");
+        } else {
+            holder.tvCount.setVisibility(View.VISIBLE);
+            holder.tvCount.setText(hintStr);
+        }
+        if (item.isFromFavorite()) {
+            holder.tvCount.setTextColor(palette.accent);
+        } else if (item.isConflictsWithActive()) {
+            holder.tvCount.setTextColor(palette.textSecondary);
+        } else {
+            holder.tvCount.setTextColor(palette.textMuted);
+        }
 
-        // 4. 点击
+        // 4. 点击应用条件
         holder.itemView.setOnClickListener(v -> {
             if (clickListener != null) {
                 clickListener.onSuggestionClick(item);
@@ -104,28 +135,45 @@ public class Ao3AutocompleteAdapter extends RecyclerView.Adapter<Ao3Autocomplete
         if (query == null || query.trim().isEmpty()) {
             return fullText;
         }
-        SpannableString spannable = new SpannableString(fullText);
+        String targetQuery = query.trim();
+        CharSequence direct = applyHighlight(fullText, targetQuery, accentColor);
+        if (direct != null) {
+            return direct;
+        }
+        String stripped = Ao3AutocompleteEngine.stripExcludePrefix(targetQuery);
+        if (!stripped.isEmpty() && !stripped.equalsIgnoreCase(targetQuery)) {
+            CharSequence strippedMatch = applyHighlight(fullText, stripped, accentColor);
+            if (strippedMatch != null) {
+                return strippedMatch;
+            }
+        }
+        return fullText;
+    }
+
+    private CharSequence applyHighlight(String fullText, String term, int accentColor) {
         try {
-            Pattern pattern = Pattern.compile(Pattern.quote(query.trim()), Pattern.CASE_INSENSITIVE);
+            Pattern pattern = Pattern.compile(Pattern.quote(term), Pattern.CASE_INSENSITIVE);
             Matcher matcher = pattern.matcher(fullText);
-            boolean matched = false;
-            while (matcher.find()) {
-                matched = true;
+            if (!matcher.find()) {
+                return null;
+            }
+            SpannableString spannable = new SpannableString(fullText);
+            do {
                 int start = matcher.start();
                 int end = matcher.end();
                 spannable.setSpan(new ForegroundColorSpan(accentColor), start, end, Spannable.SPAN_EXCLUSIVE_EXCLUSIVE);
                 spannable.setSpan(new StyleSpan(Typeface.BOLD), start, end, Spannable.SPAN_EXCLUSIVE_EXCLUSIVE);
                 spannable.setSpan(new UnderlineSpan(), start, end, Spannable.SPAN_EXCLUSIVE_EXCLUSIVE);
-            }
-            return matched ? spannable : fullText;
+            } while (matcher.find());
+            return spannable;
         } catch (Exception e) {
-            return fullText;
+            return null;
         }
     }
 
     @Override
     public int getItemCount() {
-        return suggestions.size();
+        return items.size();
     }
 
     public static class SuggestionViewHolder extends RecyclerView.ViewHolder {

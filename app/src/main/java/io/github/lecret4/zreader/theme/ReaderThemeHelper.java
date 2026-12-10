@@ -7,11 +7,10 @@ import android.os.Build;
 import android.view.View;
 import android.view.Window;
 import android.view.WindowManager;
-import android.widget.TextView;
 
+import androidx.annotation.Nullable;
 import androidx.core.view.WindowInsetsCompat;
 import androidx.core.view.WindowInsetsControllerCompat;
-import androidx.recyclerview.widget.RecyclerView;
 
 import io.github.lecret4.zreader.settings.SettingManager;
 
@@ -67,7 +66,9 @@ public final class ReaderThemeHelper {
     public static void applyThemeStyling(Activity activity,
                                          SettingManager settings,
                                          View rootLayout,
-                                         ReaderThemePalette palette) {
+                                         ReaderThemePalette palette,
+                                         boolean transparentStatusBar,
+                                         @Nullable Boolean lightStatusBarOverride) {
         if (activity == null || settings == null || palette == null) return;
         Window window = activity.getWindow();
         if (window == null) return;
@@ -91,13 +92,16 @@ public final class ReaderThemeHelper {
             rootLayout.setBackgroundColor(palette.paperBase);
         }
 
-        applySystemBarColors(activity, palette);
+        applySystemBarColors(activity, palette, transparentStatusBar, lightStatusBarOverride);
     }
 
     /**
      * 强制应用阅读器系统状态栏与底部导航栏配色（防止呼出控制栏/抽屉/弹窗后导航栏恢复系统默认色）
      */
-    public static void applySystemBarColors(Activity activity, ReaderThemePalette palette) {
+    public static void applySystemBarColors(Activity activity,
+                                            ReaderThemePalette palette,
+                                            boolean transparentStatusBar,
+                                            @Nullable Boolean lightStatusBarOverride) {
         if (activity == null || palette == null) return;
         Window window = activity.getWindow();
         if (window == null) return;
@@ -108,31 +112,17 @@ public final class ReaderThemeHelper {
             window.setNavigationBarContrastEnforced(false);
         }
 
-        // 状态栏设为透明让正文/背景 paperBase 自然透出，底部导航栏设置为阅读主题配色的“底栏/控制栏底色”
-        window.setStatusBarColor(Color.TRANSPARENT);
+        window.setStatusBarColor(transparentStatusBar ? Color.TRANSPARENT : palette.barBg);
         window.setNavigationBarColor(palette.dockBg);
 
         View decorView = window.getDecorView();
         if (decorView != null) {
             WindowInsetsControllerCompat controller = new WindowInsetsControllerCompat(window, decorView);
-            controller.setAppearanceLightStatusBars(!palette.isDark);
+            boolean lightStatusBars = transparentStatusBar
+                    ? ((lightStatusBarOverride != null) ? lightStatusBarOverride : !palette.isDark)
+                    : !ThemePalette.calculateIsDark(palette.barBg);
+            controller.setAppearanceLightStatusBars(lightStatusBars);
             controller.setAppearanceLightNavigationBars(!ThemePalette.calculateIsDark(palette.dockBg));
         }
-    }
-
-    /**
-     * 兼容重载
-     */
-    public static void applyThemeStyling(Activity activity,
-                                         SettingManager settings,
-                                         View rootLayout,
-                                         RecyclerView recyclerView,
-                                         View topBar,
-                                         TextView tvTopTitle,
-                                         View bottomBar,
-                                         TextView tvBottomProgressVal) {
-        if (activity == null || settings == null) return;
-        ReaderThemePalette palette = ReaderThemePalette.get(settings);
-        applyThemeStyling(activity, settings, rootLayout, palette);
     }
 }

@@ -59,21 +59,9 @@ public class OpenAITranslationService implements ITranslationService {
         String profileId = (cfg != null) ? cfg.getProfileId() : "";
         Context appCtx = AppServices.getAppContext();
         if (appCtx != null) {
-            AIProfile profile = AIProfileManager.getInstance(appCtx).getProfile(profileId);
-            if (profile != null) {
-                return new AiConfig(profile.getId(), profile.getEndpoint(), profile.getApiKey(), profile.getModel());
-            }
+            return AIProfileManager.getInstance(appCtx).resolveAiConfig(profileId);
         }
         return cfg != null ? cfg : new AiConfig();
-    }
-
-    private static String getModelName(@Nullable SettingContext settingCtx) {
-        AiConfig cfg = resolveAiConfig(settingCtx);
-        return cfg.getModel() != null ? cfg.getModel().trim() : "";
-    }
-
-    private static boolean hasModelName(@Nullable SettingContext settingCtx) {
-        return !getModelName(settingCtx).isEmpty();
     }
 
     private static volatile OpenAITranslationService instance;
@@ -112,7 +100,7 @@ public class OpenAITranslationService implements ITranslationService {
         if (err == null) {
             return null;
         }
-        String resolved = err.resolveOrNullContext(AppServices.getAppContext());
+        String resolved = err.resolveOrNullContext(AppServices.getLocalizedAppContext());
         return !resolved.isEmpty() ? resolved : ("res:" + err.getResId());
     }
 
@@ -253,13 +241,15 @@ public class OpenAITranslationService implements ITranslationService {
             return;
         }
 
-        String errorMsg = validateBasicPrerequisites(resolveAiConfig(settingCtx));
+        final AiConfig aiConfig = resolveAiConfig(settingCtx);
+        String errorMsg = validateBasicPrerequisites(aiConfig);
         if (errorMsg != null) {
             postError(callback, errorMsg, null);
             return;
         }
 
-        if (!hasModelName(settingCtx)) {
+        final String modelName = (aiConfig != null && aiConfig.getModel() != null) ? aiConfig.getModel().trim() : "";
+        if (modelName.isEmpty()) {
             postError(callback, resolveStr(io.github.lecret4.zreader.R.string.ai_err_missing_model), null);
             return;
         }
@@ -267,13 +257,13 @@ public class OpenAITranslationService implements ITranslationService {
         executorService.execute(() -> {
             try {
                 SettingManager settings = AppServices.getSettingManager();
-                OpenAIClient client = getOrCreateClient(resolveAiConfig(settingCtx), Duration.ofSeconds(60));
+                OpenAIClient client = getOrCreateClient(aiConfig, Duration.ofSeconds(60));
                 String[] messages = buildRequestMessages(settings, settingCtx, targetLang, sourceText, contextText, systemPrompt);
                 String finalSystemPrompt = messages[0];
                 String userContent = messages[1];
 
                 ChatCompletionCreateParams.Builder builder = ChatCompletionCreateParams.builder()
-                        .model(getModelName(settingCtx));
+                        .model(modelName);
 
                 if (!finalSystemPrompt.isEmpty()) {
                     builder.addSystemMessage(finalSystemPrompt);
@@ -393,7 +383,7 @@ public class OpenAITranslationService implements ITranslationService {
     }
 
     private static String resolveStr(@androidx.annotation.StringRes int resId, Object... args) {
-        String s = io.github.lecret4.zreader.common.text.UiText.res(resId, args).resolveOrNullContext(AppServices.getAppContext());
+        String s = io.github.lecret4.zreader.common.text.UiText.res(resId, args).resolveOrNullContext(AppServices.getLocalizedAppContext());
         return !s.isEmpty() ? s : ("res:" + resId);
     }
 
@@ -420,9 +410,9 @@ public class OpenAITranslationService implements ITranslationService {
                     ? settings.get(SettingKey.TRANS_PARA_QUALITY_TIER, Integer.class, settingCtx, TranslationConstants.QUALITY_MEDIUM)
                     : TranslationConstants.QUALITY_MEDIUM;
             String trimmedCtx = contextText.trim();
-            String preHeader = resolvePromptHeader(io.github.lecret4.zreader.R.string.prompt_context_pre_header, "[前文]:");
-            String postHeader = resolvePromptHeader(io.github.lecret4.zreader.R.string.prompt_context_post_header, "[后文]:");
-            String mergedHeader = resolvePromptHeader(io.github.lecret4.zreader.R.string.prompt_context_merged_header, "[上下文]:");
+            String preHeader = resolvePromptHeader(io.github.lecret4.zreader.R.string.prompt_context_pre_header, "[Previous Context]:");
+            String postHeader = resolvePromptHeader(io.github.lecret4.zreader.R.string.prompt_context_post_header, "[Following Context]:");
+            String mergedHeader = resolvePromptHeader(io.github.lecret4.zreader.R.string.prompt_context_merged_header, "[Context]:");
             String fallbackCtxHeader = resolvePromptHeader(io.github.lecret4.zreader.R.string.prompt_context_reference_header, "[Context Reference]");
             String targetHeader = resolvePromptHeader(io.github.lecret4.zreader.R.string.prompt_target_text_header, "[Target Text to Translate]:");
 
@@ -444,7 +434,7 @@ public class OpenAITranslationService implements ITranslationService {
     }
 
     private static String resolvePromptHeader(@androidx.annotation.StringRes int resId, String fallback) {
-        android.content.Context ctx = AppServices.getAppContext();
+        android.content.Context ctx = AppServices.getLocalizedAppContext();
         if (ctx != null) {
             try {
                 String value = ctx.getString(resId);

@@ -23,24 +23,31 @@ import io.github.lecret4.zreader.theme.ThemePalette;
 
 /**
  * 开关模板 (对应 ViewType.SWITCH)
- * 包含：标题、一句话副标题/说明，右侧 MaterialSwitch 开关与底部分割线
+ * 包含：标题、一句话副标题/说明，右侧 MaterialSwitch 开关与可选位置的分割线
  */
 public class SwitchViewTemplate extends ViewTemplate {
+
+    public enum DividerPosition {
+        NONE,
+        TOP,
+        BOTTOM,
+        BOTH
+    }
 
     @StringRes
     private final int titleRes;
     @StringRes
     private final int subtitleRes;
-    private final boolean showUnderline;
+    private final DividerPosition dividerPosition;
 
-    public SwitchViewTemplate(@StringRes int titleRes, @StringRes int subtitleRes, boolean showUnderline) {
+    public SwitchViewTemplate(@StringRes int titleRes, @StringRes int subtitleRes, DividerPosition dividerPosition) {
         this.titleRes = titleRes;
         this.subtitleRes = subtitleRes;
-        this.showUnderline = showUnderline;
+        this.dividerPosition = dividerPosition != null ? dividerPosition : DividerPosition.NONE;
     }
 
     public SwitchViewTemplate(@StringRes int titleRes, @StringRes int subtitleRes) {
-        this(titleRes, subtitleRes, true);
+        this(titleRes, subtitleRes, DividerPosition.BOTTOM);
     }
 
     @Override
@@ -70,8 +77,21 @@ public class SwitchViewTemplate extends ViewTemplate {
         return subtitleRes != 0;
     }
 
-    public boolean isShowUnderline() {
-        return showUnderline;
+    public DividerPosition getDividerPosition() {
+        return dividerPosition;
+    }
+
+    private View createDividerView(Context context, float density, boolean hasSubtitle, String tag) {
+        View divider = new View(context);
+        int divMargin = hasSubtitle ? (int) (4 * density) : (int) (2 * density);
+        LinearLayout.LayoutParams divParams = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, Math.max(1, (int) (1 * density)));
+        divParams.topMargin = divMargin;
+        divParams.bottomMargin = divMargin;
+        divider.setLayoutParams(divParams);
+        divider.setBackgroundColor(Color.parseColor("#F1F5F9"));
+        divider.setTag(tag);
+        return divider;
     }
 
     @Override
@@ -164,20 +184,14 @@ public class SwitchViewTemplate extends ViewTemplate {
         row.setBackgroundResource(outValue.resourceId);
 
         row.setTag("row");
+        if (dividerPosition == DividerPosition.TOP || dividerPosition == DividerPosition.BOTH) {
+            root.addView(createDividerView(context, density, hasSubtitle, "divider_top"));
+        }
         root.addView(row);
         root.setHapticFeedbackEnabled(false);
 
-        if (showUnderline) {
-            View divider = new View(context);
-            int divMargin = hasSubtitle ? (int) (4 * density) : (int) (2 * density);
-            LinearLayout.LayoutParams divParams = new LinearLayout.LayoutParams(
-                    LinearLayout.LayoutParams.MATCH_PARENT, (int) (1 * density));
-            divParams.topMargin = divMargin;
-            divParams.bottomMargin = divMargin;
-            divider.setLayoutParams(divParams);
-            divider.setBackgroundColor(Color.parseColor("#F1F5F9"));
-            divider.setTag("divider");
-            root.addView(divider);
+        if (dividerPosition == DividerPosition.BOTTOM || dividerPosition == DividerPosition.BOTH) {
+            root.addView(createDividerView(context, density, hasSubtitle, "divider_bottom"));
         }
 
         ThemePalette palette = io.github.lecret4.zreader.theme.ThemeManager.getInstance(context).resolveAppPalette();
@@ -236,9 +250,14 @@ public class SwitchViewTemplate extends ViewTemplate {
             tvSub.setTextColor(palette.textSecondary);
         }
 
-        View divider = view.findViewWithTag("divider");
-        if (divider != null) {
-            divider.setBackgroundColor(palette.divider);
+        View topDivider = view.findViewWithTag("divider_top");
+        if (topDivider != null) {
+            topDivider.setBackgroundColor(palette.divider);
+        }
+
+        View bottomDivider = view.findViewWithTag("divider_bottom");
+        if (bottomDivider != null) {
+            bottomDivider.setBackgroundColor(palette.divider);
         }
 
         ImageView btnReset = view.findViewWithTag("reset");

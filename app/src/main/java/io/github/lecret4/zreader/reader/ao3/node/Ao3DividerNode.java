@@ -50,15 +50,13 @@ public class Ao3DividerNode extends Ao3Node {
     }
 
     @Override
-    public void onBindViewHolder(Ao3ViewHolder rawHolder, SettingManager settings,
-                                 @Nullable SettingContext settingCtx,
-                                 PlainTextRenderEngine.OnChapterActionListener listener,
+    public void onBindViewHolder(Ao3ViewHolder rawHolder,
+                                 @NonNull Ao3TypographyStyler styler,
+                                 @Nullable PlainTextRenderEngine.OnChapterActionListener listener,
                                  boolean hasNextBodyNode,
                                  boolean isTranslationActive) {
         if (!(rawHolder instanceof Ao3DividerViewHolder)) return;
         Ao3DividerViewHolder holder = (Ao3DividerViewHolder) rawHolder;
-
-        Ao3TypographyStyler styler = Ao3TypographyStyler.from(holder.itemView, settings, settingCtx);
 
         if (holder.dividerLineLeft != null) {
             holder.dividerLineLeft.setBackgroundColor(styler.palette.carveDivider);

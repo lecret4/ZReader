@@ -48,6 +48,14 @@ public abstract class ViewTemplate {
     }
 
     /**
+     * 将当前模板生成的视图调整为适合半屏/紧凑容器的紧凑样式。
+     * 返回 true 表示该模板已自行完成完整的紧凑化适配，调用方无需再对其子节点执行通用缩放。
+     */
+    public boolean applyCompactStyle(@NonNull View view) {
+        return false;
+    }
+
+    /**
      * 根据当前模板定义构建可直接展示在页面中的 View 视图
      *
      * @param context Android 上下文环境

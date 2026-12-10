@@ -20,16 +20,20 @@ import android.text.TextWatcher;
 import android.text.style.ForegroundColorSpan;
 import android.text.style.RelativeSizeSpan;
 import android.text.style.StyleSpan;
+import android.util.AttributeSet;
 import android.util.Log;
 import android.util.TypedValue;
 import android.view.KeyEvent;
 import android.view.LayoutInflater;
+import android.view.MotionEvent;
 import android.view.View;
+import android.view.ViewGroup;
 import android.view.animation.AccelerateInterpolator;
 import android.view.animation.DecelerateInterpolator;
 import android.view.inputmethod.EditorInfo;
 import android.view.inputmethod.InputMethodManager;
 import android.widget.EditText;
+import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
@@ -37,6 +41,7 @@ import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.core.graphics.ColorUtils;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
@@ -47,16 +52,23 @@ import io.github.lecret4.zreader.ao3.adapter.Ao3AutocompleteAdapter;
 import io.github.lecret4.zreader.ao3.adapter.Ao3WorkAdapter;
 import io.github.lecret4.zreader.ao3.adapter.Ao3WorkUpdatePayload;
 import io.github.lecret4.zreader.ao3.network.Ao3ApiService;
+import io.github.lecret4.zreader.ao3.data.Ao3AutocompleteEngine;
 import io.github.lecret4.zreader.ao3.data.Ao3DataManager;
+import io.github.lecret4.zreader.ao3.data.Ao3FilterFavoriteStore;
+import io.github.lecret4.zreader.ao3.data.Ao3FilterHistoryQueue;
+import io.github.lecret4.zreader.ao3.data.Ao3FilterLayoutStore;
+import io.github.lecret4.zreader.ao3.model.Ao3FilterCondition;
+import io.github.lecret4.zreader.ao3.model.Ao3FilterConditionGroup;
 import io.github.lecret4.zreader.ao3.model.Ao3FilterParams;
 import io.github.lecret4.zreader.ao3.model.Ao3FilterPillState;
 import io.github.lecret4.zreader.ao3.model.Ao3SearchResult;
-import io.github.lecret4.zreader.ao3.model.Ao3Suggestion;
 import io.github.lecret4.zreader.ao3.model.Ao3Tag;
 import io.github.lecret4.zreader.ao3.data.Ao3WorkItem;
 import io.github.lecret4.zreader.common.progress.ProgressVisualManager;
 import io.github.lecret4.zreader.common.progress.ProgressVisualMission;
 import io.github.lecret4.zreader.settings.SettingManager;
+import io.github.lecret4.zreader.settings.background.ReaderBackgroundManager;
+import io.github.lecret4.zreader.settings.definition.SettingDefinitions;
 import io.github.lecret4.zreader.settings.definition.SettingKey;
 import io.github.lecret4.zreader.settings.model.SettingContext;
 import io.github.lecret4.zreader.shelf.ShelfActionHelper;
@@ -77,8 +89,10 @@ import io.github.lecret4.zreader.theme.ThemePalette;
 import io.github.lecret4.zreader.theme.ThemeScope;
 
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.Collections;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -96,11 +110,24 @@ import io.github.lecret4.zreader.common.text.UiText;
  */
 public class Ao3PageController implements Themable, Ao3WorkAdapter.OnWorkItemActionListener {
 
+    public interface FullscreenHost {
+        void onAo3FullscreenStateChanged(boolean fullscreen,
+                                         boolean hideStatusBar,
+                                         boolean transparentStatusBar,
+                                         boolean hideNavBar,
+                                         boolean animate);
+
+        default void onAo3StickyFilterBarVisibilityChanged(boolean visible) {}
+    }
+
     private static final String TAG = "Ao3PageController";
 
     private final Context context;
     private final View rootView;
     private final Ao3DataManager dataManager;
+    private final Ao3FilterHistoryQueue filterHistoryQueue;
+    private final Ao3FilterFavoriteStore filterFavoriteStore;
+    private final Ao3FilterLayoutStore filterLayoutStore;
     private final Ao3FilterParams filterParams = new Ao3FilterParams();
     private final Ao3FilterParams appliedFilterParams = new Ao3FilterParams();
     private final Ao3FilterPillState pillState = new Ao3FilterPillState();
@@ -120,15 +147,15 @@ public class Ao3PageController implements Themable, Ao3WorkAdapter.OnWorkItemAct
     private boolean isTranslationEnabled = false; // AO3 全局翻译总开关
     private final SettingManager settingManager;
     private String lastWorkInfoTransFingerprint = "";
+    private long lastWorkInfoTransRevision = -1L;
     private final SettingManager.OnSettingsChangeListener settingsChangeListener;
     private ThemePalette currentPalette;
 
-    // 联想控制：点击选择后不再显示，直到用户在键盘上真正新增或删除字符
-    private String lastAppliedSuggestionText = "";
-    // 搜索联想输入防抖控制 (350ms，避免高频打字触发 Cloudflare 防刷机制)
-    private final Handler searchDebounceHandler = new Handler(Looper.getMainLooper());
-    private Runnable searchDebounceRunnable;
+    // 联想控制：统一委托 Ao3AutocompleteEngine.Session 处理防抖与缓存
     private static final long SEARCH_DEBOUNCE_MS = 350L;
+    private final Handler mainHandler = new Handler(Looper.getMainLooper());
+    private Ao3AutocompleteEngine.Session autocompleteSession;
+    private boolean suppressNextEmptyAutocomplete = false;
 
     // UI 组件
     private View headerView;
@@ -136,7 +163,7 @@ public class Ao3PageController implements Themable, Ao3WorkAdapter.OnWorkItemAct
     private View topSearchArea;
     private LinearLayout searchCapsuleBox;
     private ImageView ivSearchIcon;
-    private Ao3SearchEditText etSearch;
+    private EditText etSearch;
     private ImageView ivSearchClear;
     private View btnFilter;
     private ImageView ivFilterIcon;
@@ -146,8 +173,33 @@ public class Ao3PageController implements Themable, Ao3WorkAdapter.OnWorkItemAct
     private TextView tvMetaPageSummary;
     private TextView tvMetaTotalCount;
     private TagFlowLayout flowActivePills;
+    private View dividerActiveFiltersVertical;
+    private View btnHistory;
+    private ImageView ivHistoryIcon;
+    private View layoutApplyBar;
+    private boolean isApplyBarVisible = false;
     private TextView btnApplyNewFilter;
+    private View btnResetFilter;
+    private ImageView ivResetFilterIcon;
     private View dividerActiveFilters;
+
+    // 顶部固定悬浮待应用筛选条
+    private View layoutStickyFilterBar;
+    private TwoRowTagScrollView hsvStickyPills;
+    private TwoRowHorizontalTagLayout flowStickyPills;
+    private View dividerStickyFiltersVertical;
+    private View btnStickyOpenFilter;
+    private ImageView ivStickyOpenFilterIcon;
+    private View dividerStickyFilters;
+    private View dividerStickyBottomEdge;
+    private TextView btnStickyApplyNewFilter;
+    private View btnStickyResetFilter;
+    private ImageView ivStickyResetFilterIcon;
+    private boolean isStickyFilterBarVisible = false;
+    @Nullable
+    private Ao3FilterParams suppressedStickyFilterSnapshot = null;
+    private boolean suppressStickyForNextSearch = false;
+    private long activeSearchRequestToken = 0L;
 
     // 顶部分页组件与顶部总数标题
     private TextView tvTopWorksCountTitle;
@@ -161,6 +213,7 @@ public class Ao3PageController implements Themable, Ao3WorkAdapter.OnWorkItemAct
     private TextView tvTopJumpSuffix;
 
     private RecyclerView rvWorks;
+    private ImageView ivBgImage;
     private Ao3WorkAdapter workAdapter;
     private Ao3WorkTranslationController translationController;
     private long lastScrollPosUpdateUptime = 0L;
@@ -191,6 +244,7 @@ public class Ao3PageController implements Themable, Ao3WorkAdapter.OnWorkItemAct
 
     // 筛选器弹窗与搜索栏双向绑定
     private Ao3FilterBottomSheetDialog activeFilterDialog;
+    private Ao3FilterHistoryDialog activeHistoryDialog;
     private boolean isSyncingKeyword = false;
 
     // 标记当前是否正在从缓存恢复数据中，避免恢复过程触发的初始布局或 scrollTo 覆盖缓存的滚动位置
@@ -198,6 +252,29 @@ public class Ao3PageController implements Themable, Ao3WorkAdapter.OnWorkItemAct
     private Ao3ScrollPosition pendingRestorePosition = null;
     private final GlossaryManager.OnGlossaryChangeListener glossaryChangeListener;
     private final ShelfManager.OnShelfChangeListener shelfChangeListener;
+    private final Ao3FilterLayoutStore.OnLayoutChangeListener filterLayoutChangeListener;
+
+    // 沉浸式全屏状态与手势配置
+    @Nullable
+    private FullscreenHost fullscreenHost;
+    private boolean isFullscreen = false;
+    private int statusBarInsetPx = 0;
+    private int topSearchBasePaddingTop = 0;
+    private boolean enterSwipeDown = false;
+    private boolean enterReclickTab = true;
+    private boolean enterPinchOut = false;
+    private boolean exitSwipeUp = false;
+    private boolean exitBackKey = true;
+    private boolean exitPinchIn = false;
+    private boolean fullscreenHideStatusBar = true;
+    private boolean fullscreenTransparentStatusBar = true;
+    private boolean fullscreenHideNavBar = true;
+    private boolean keepBgScaled = false;
+    private int fullViewportHeightPx = 0;
+    private boolean userScrollInitiated = false;
+    private float downScrollAccumPx = 0f;
+    private float upScrollAccumPx = 0f;
+    private float swipeFullscreenThresholdPx = 0f;
 
     public Ao3PageController(@NonNull Context context, @NonNull View rootView) {
         this.context = context;
@@ -216,27 +293,59 @@ public class Ao3PageController implements Themable, Ao3WorkAdapter.OnWorkItemAct
         };
         Ao3CloudflareSolver.setActivity(Ao3CloudflareSolver.findActivity(context));
         this.dataManager = Ao3DataManager.getInstance(context);
+        this.filterHistoryQueue = Ao3FilterHistoryQueue.getInstance(context);
+        this.filterFavoriteStore = Ao3FilterFavoriteStore.getInstance(context);
+        this.filterLayoutStore = Ao3FilterLayoutStore.getInstance(context);
+        this.filterLayoutChangeListener = newConfig -> {
+            Runnable applyOrderUpdate = this::updateMetaAndActivePills;
+            if (this.rootView != null) {
+                this.rootView.post(applyOrderUpdate);
+            } else {
+                applyOrderUpdate.run();
+            }
+        };
+        this.filterLayoutStore.addListener(filterLayoutChangeListener);
         AppServices.init(context);
         this.storageService = io.github.lecret4.zreader.storage.StorageManager.getInstance(context);
         this.settingManager = SettingManager.getInstance(context);
         this.isTranslationEnabled = Boolean.TRUE.equals(settingManager.get(SettingKey.AO3_TRANSLATION_ENABLED));
         this.lastWorkInfoTransFingerprint = TranslationUtils.buildWorkInfoTranslationFingerprint(settingManager);
-        this.settingsChangeListener = changedCtx -> {
+        this.lastWorkInfoTransRevision = settingManager.getRevision(SettingContext.workInfo());
+        this.settingsChangeListener = (changedCtx, changedKeys) -> {
             if (this.settingManager == null || (!changedCtx.isGlobal() && !changedCtx.isWorkInfo())) return;
+            boolean fullscreenConfigChanged = hasFullscreenSettingChange(changedKeys);
+            boolean checkTransConfig = io.github.lecret4.zreader.ao3.data.Ao3CardRenderConfig.hasTranslationSwitchOrWorkInfoConfigChange(changedKeys);
+            boolean checkCardDisplay = io.github.lecret4.zreader.ao3.data.Ao3CardRenderConfig.hasCardDisplayChange(changedKeys);
+            if (!fullscreenConfigChanged && !checkTransConfig && !checkCardDisplay) return;
             boolean enabled = Boolean.TRUE.equals(this.settingManager.get(SettingKey.AO3_TRANSLATION_ENABLED));
-            String newFingerprint = TranslationUtils.buildWorkInfoTranslationFingerprint(this.settingManager);
-            boolean configChanged = !newFingerprint.equals(this.lastWorkInfoTransFingerprint);
-            if (configChanged) {
-                this.lastWorkInfoTransFingerprint = newFingerprint;
-                TranslationCoordinator.getInstance().stopScopeTasks(SettingContext.workInfo());
+            boolean configChanged = false;
+            if (checkTransConfig) {
+                this.lastWorkInfoTransRevision = this.settingManager.getRevision(SettingContext.workInfo());
+                String newFingerprint = TranslationUtils.buildWorkInfoTranslationFingerprint(this.settingManager);
+                configChanged = !newFingerprint.equals(this.lastWorkInfoTransFingerprint);
+                if (configChanged) {
+                    this.lastWorkInfoTransFingerprint = newFingerprint;
+                    TranslationCoordinator.getInstance().stopScopeTasks(SettingContext.workInfo());
+                }
             }
+            final boolean finalConfigChanged = configChanged;
+            final boolean bgChanged = changedKeys != null && changedKeys.contains(SettingKey.AO3_CARD_BG_IMAGE);
             Runnable applyUiUpdate = () -> {
+                if (fullscreenConfigChanged) {
+                    reloadFullscreenConfig();
+                }
+                if (!checkTransConfig && !checkCardDisplay) {
+                    return;
+                }
+                if (bgChanged) {
+                    applyBackgroundImage(currentPalette);
+                }
                 if (this.isTranslationEnabled != enabled) {
-                    if (configChanged && translationController != null) {
+                    if (finalConfigChanged && translationController != null) {
                         translationController.resetLoadedWorkTranslations(false);
                     }
                     applyTranslationEnabledState(enabled);
-                } else if (configChanged && translationController != null) {
+                } else if (finalConfigChanged && translationController != null) {
                     boolean canEnqueue = rootView != null && rootView.getVisibility() == View.VISIBLE;
                     translationController.resetLoadedWorkTranslations(canEnqueue);
                 } else if (workAdapter != null) {
@@ -255,9 +364,9 @@ public class Ao3PageController implements Themable, Ao3WorkAdapter.OnWorkItemAct
 
         // 初始不设置预填关键词，纯净进入
         filterParams.setKeyword("");
-        lastAppliedSuggestionText = "";
 
         initViews();
+        reloadFullscreenConfig();
         setupSearchInput();
         setupWorksRecycler();
         setupPaginationActions();
@@ -271,12 +380,16 @@ public class Ao3PageController implements Themable, Ao3WorkAdapter.OnWorkItemAct
     }
 
     private void initViews() {
+        ivBgImage = rootView.findViewById(R.id.iv_ao3_bg_image);
         rvWorks = rootView.findViewById(R.id.rv_ao3_works);
         rvWorks.setLayoutManager(new LinearLayoutManager(context));
         headerView = LayoutInflater.from(context).inflate(R.layout.layout_ao3_header, rvWorks, false);
         footerView = LayoutInflater.from(context).inflate(R.layout.layout_ao3_footer, rvWorks, false);
 
         topSearchArea = headerView.findViewById(R.id.top_scroll_header_area);
+        if (topSearchArea != null) {
+            topSearchBasePaddingTop = topSearchArea.getPaddingTop();
+        }
         searchCapsuleBox = headerView.findViewById(R.id.search_capsule_box);
         ivSearchIcon = headerView.findViewById(R.id.iv_search_icon);
         etSearch = headerView.findViewById(R.id.et_ao3_search);
@@ -289,35 +402,53 @@ public class Ao3PageController implements Themable, Ao3WorkAdapter.OnWorkItemAct
         tvMetaPageSummary = headerView.findViewById(R.id.tv_meta_page_summary);
         tvMetaTotalCount = headerView.findViewById(R.id.tv_meta_total_count);
         flowActivePills = headerView.findViewById(R.id.flow_active_pills);
+        dividerActiveFiltersVertical = headerView.findViewById(R.id.divider_active_filters_vertical);
+        btnHistory = headerView.findViewById(R.id.btn_ao3_history);
+        ivHistoryIcon = headerView.findViewById(R.id.iv_ao3_history_icon);
+        if (btnHistory != null) {
+            attachBorderlessIconTouchEffect(btnHistory, ivHistoryIcon, v -> showFilterHistoryDialog());
+        }
+        layoutApplyBar = headerView.findViewById(R.id.layout_ao3_apply_bar);
         btnApplyNewFilter = headerView.findViewById(R.id.btn_ao3_apply_new_filter);
         if (btnApplyNewFilter != null) {
-            TouchEffectHelper.attach(btnApplyNewFilter, TouchEffectHelper.SCALE_TILE, 1.0f,
-                    (v, isPressed) -> {
-                        ThemePalette p = currentPalette != null ? currentPalette : ThemePalette.getDefault();
-                        float density = v.getResources().getDisplayMetrics().density;
-                        GradientDrawable bg = new GradientDrawable();
-                        bg.setColor(p.accent);
-                        bg.setCornerRadius(8 * density);
-                        if (isPressed) {
-                            bg.setStroke((int) (2.0f * density), p.surfaceBg);
-                        } else {
-                            bg.setStroke(0, Color.TRANSPARENT);
-                        }
-                        v.setBackground(bg);
-                    },
-                    v -> {
-                        hideKeyboard();
-                        hideAutocomplete();
-                        String input = etSearch != null && etSearch.getText() != null ? etSearch.getText().toString().trim() : "";
-                        if (!input.isEmpty()) {
-                            filterParams.setKeyword(input);
-                            etSearch.setText("");
-                            updateMetaAndActivePills();
-                        }
-                        performNewSearch(1, UiText.res(R.string.ao3_progress_applying_filters));
-                    });
+            attachApplyFilterButtonEffect(btnApplyNewFilter);
+        }
+        btnResetFilter = headerView.findViewById(R.id.btn_ao3_reset_filter);
+        ivResetFilterIcon = headerView.findViewById(R.id.iv_ao3_reset_filter_icon);
+        if (btnResetFilter != null) {
+            attachResetIconTouchEffect(btnResetFilter, ivResetFilterIcon, v -> {
+                v.performHapticFeedback(android.view.HapticFeedbackConstants.KEYBOARD_TAP);
+                resetPendingFilters(ivResetFilterIcon);
+            });
         }
         dividerActiveFilters = headerView.findViewById(R.id.divider_active_filters);
+        headerView.addOnLayoutChangeListener((v, left, top, right, bottom, oldLeft, oldTop, oldRight, oldBottom) ->
+                updateStickyFilterBarVisibility());
+
+        // 顶部固定悬浮待应用筛选条
+        layoutStickyFilterBar = rootView.findViewById(R.id.layout_ao3_sticky_filter_bar);
+        hsvStickyPills = rootView.findViewById(R.id.hsv_sticky_pills);
+        flowStickyPills = rootView.findViewById(R.id.flow_sticky_pills);
+        dividerStickyFiltersVertical = rootView.findViewById(R.id.divider_sticky_filters_vertical);
+        btnStickyOpenFilter = rootView.findViewById(R.id.btn_sticky_open_filter);
+        ivStickyOpenFilterIcon = rootView.findViewById(R.id.iv_sticky_open_filter_icon);
+        dividerStickyFilters = rootView.findViewById(R.id.divider_sticky_filters);
+        dividerStickyBottomEdge = rootView.findViewById(R.id.divider_sticky_bottom_edge);
+        btnStickyApplyNewFilter = rootView.findViewById(R.id.btn_sticky_apply_new_filter);
+        btnStickyResetFilter = rootView.findViewById(R.id.btn_sticky_reset_filter);
+        ivStickyResetFilterIcon = rootView.findViewById(R.id.iv_sticky_reset_filter_icon);
+        if (btnStickyOpenFilter != null) {
+            attachBorderlessIconTouchEffect(btnStickyOpenFilter, ivStickyOpenFilterIcon, v -> openFilterDrawer());
+        }
+        if (btnStickyApplyNewFilter != null) {
+            attachApplyFilterButtonEffect(btnStickyApplyNewFilter);
+        }
+        if (btnStickyResetFilter != null) {
+            attachResetIconTouchEffect(btnStickyResetFilter, ivStickyResetFilterIcon, v -> {
+                v.performHapticFeedback(android.view.HapticFeedbackConstants.KEYBOARD_TAP);
+                resetPendingFilters(ivStickyResetFilterIcon);
+            });
+        }
 
         tvTopWorksCountTitle = headerView.findViewById(R.id.tv_top_works_count_title);
         layoutTopPagination = headerView.findViewById(R.id.layout_top_pagination_container);
@@ -365,6 +496,9 @@ public class Ao3PageController implements Themable, Ao3WorkAdapter.OnWorkItemAct
         btnBackToTop = rootView.findViewById(R.id.btn_ao3_back_to_top);
         ivBackToTop = rootView.findViewById(R.id.iv_ao3_back_to_top);
         setupBackToTopButton();
+        setupFullscreenGestures();
+        applyStatusBarInsets();
+        applyBackgroundScaleMode();
 
         rootView.addOnLayoutChangeListener((v, left, top, right, bottom, oldLeft, oldTop, oldRight, oldBottom) -> {
             if (v.getVisibility() == View.VISIBLE && pendingRestorePosition != null && right > left && bottom > top) {
@@ -384,46 +518,76 @@ public class Ao3PageController implements Themable, Ao3WorkAdapter.OnWorkItemAct
         }
     }
 
+    private void clearSearchInputSilently() {
+        if (etSearch == null) return;
+        if (etSearch.getText() != null && etSearch.getText().length() > 0) {
+            suppressNextEmptyAutocomplete = true;
+            etSearch.setText("");
+        }
+    }
+
+    private void clearSearchFocus() {
+        if (rootView != null) {
+            rootView.requestFocus();
+        }
+        if (etSearch != null) {
+            etSearch.clearFocus();
+        }
+    }
+
     private void setupSearchInput() {
+        autocompleteSession = dataManager.getAutocompleteEngine().createSession(SEARCH_DEBOUNCE_MS);
         Ao3RealApiService.setOnClearanceRefreshedListener(() -> {
-            searchDebounceHandler.post(() -> {
-                String term = etSearch != null ? etSearch.getText().toString().trim() : "";
-                if (term.length() >= 2) {
-                    triggerAutocomplete(term);
+            mainHandler.post(() -> {
+                if (etSearch != null && etSearch.hasFocus()) {
+                    String term = etSearch.getText() != null ? etSearch.getText().toString().trim() : "";
+                    if (!term.isEmpty()) {
+                        triggerAutocomplete(term);
+                    }
                 }
             });
         });
-        if (etSearch != null) {
-            etSearch.setText("");
-        }
+        clearSearchInputSilently();
         ivSearchClear.setVisibility((etSearch != null && etSearch.getText().length() > 0) ? View.VISIBLE : View.GONE);
+
+        etSearch.setOnFocusChangeListener((v, hasFocus) -> {
+            if (hasFocus) {
+                suppressNextEmptyAutocomplete = false;
+                String term = etSearch.getText() != null ? etSearch.getText().toString().trim() : "";
+                triggerAutocomplete(term);
+            } else {
+                hideAutocomplete();
+            }
+        });
+
+        etSearch.setOnClickListener(v -> {
+            if (etSearch.hasFocus() && cardAutocomplete.getVisibility() != View.VISIBLE) {
+                suppressNextEmptyAutocomplete = false;
+                String term = etSearch.getText() != null ? etSearch.getText().toString().trim() : "";
+                triggerAutocomplete(term);
+            }
+        });
 
         etSearch.addTextChangedListener(new TextWatcher() {
             @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
             @Override public void onTextChanged(CharSequence s, int start, int before, int count) {
                 ivSearchClear.setVisibility(s.length() == 0 ? View.GONE : View.VISIBLE);
 
-                if (searchDebounceRunnable != null) {
-                    searchDebounceHandler.removeCallbacks(searchDebounceRunnable);
-                }
-
                 String term = s.toString().trim();
-                if (term.length() >= 2 && !term.equals(lastAppliedSuggestionText)) {
-                    searchDebounceRunnable = () -> triggerAutocomplete(term);
-                    searchDebounceHandler.postDelayed(searchDebounceRunnable, SEARCH_DEBOUNCE_MS);
-                } else {
-                    hideAutocomplete();
+                if (term.isEmpty() && suppressNextEmptyAutocomplete) {
+                    suppressNextEmptyAutocomplete = false;
+                    return;
+                }
+                suppressNextEmptyAutocomplete = false;
+                if (etSearch.hasFocus()) {
+                    triggerAutocomplete(term);
                 }
             }
             @Override public void afterTextChanged(Editable s) {}
         });
 
         ivSearchClear.setOnClickListener(v -> {
-            if (searchDebounceRunnable != null) {
-                searchDebounceHandler.removeCallbacks(searchDebounceRunnable);
-            }
-            lastAppliedSuggestionText = "";
-            etSearch.setText("");
+            clearSearchInputSilently();
             hideAutocomplete();
         });
 
@@ -441,7 +605,8 @@ public class Ao3PageController implements Themable, Ao3WorkAdapter.OnWorkItemAct
                         activeFilterDialog.setKeyword(input);
                     }
                 }
-                etSearch.setText("");
+                clearSearchInputSilently();
+                clearSearchFocus();
                 updateMetaAndActivePills();
                 performNewSearch(1, UiText.res(R.string.ao3_progress_loading_page, 1));
                 return true;
@@ -449,39 +614,35 @@ public class Ao3PageController implements Themable, Ao3WorkAdapter.OnWorkItemAct
             return false;
         });
 
-        // 联想浮层配置：点击联想直接置入“当前已生效筛选: ”中，删除搜索栏内部整体效果并清空搜索栏
+        // 联想浮层配置：统一使用 Ao3FilterCondition 直接应用至当前生效筛选（支持包含、排除及单值替换）
         autocompleteAdapter = new Ao3AutocompleteAdapter(context);
         rvAutocompleteList.setLayoutManager(new LinearLayoutManager(context));
         rvAutocompleteList.setAdapter(autocompleteAdapter);
-        autocompleteAdapter.setClickListener(suggestion -> {
-            lastAppliedSuggestionText = "";
-            String type = suggestion.getType();
-            String text = suggestion.getText();
-            if ("relationship".equalsIgnoreCase(type)) {
-                filterParams.addRelationship(text);
-                if (activeFilterDialog != null && activeFilterDialog.isShowing()) {
-                    activeFilterDialog.setRelationship(text);
-                }
-            } else if ("fandom".equalsIgnoreCase(type)) {
-                filterParams.addFandom(text);
-            } else if ("freeform".equalsIgnoreCase(type)) {
-                filterParams.addAdditionalTag(text);
-            } else {
-                // 角色或默认类别
-                filterParams.addCharacter(text);
-                if (activeFilterDialog != null && activeFilterDialog.isShowing()) {
-                    activeFilterDialog.setCharacter(text);
+        autocompleteAdapter.setClickListener(item -> {
+            Ao3FilterCondition condition = item.getCondition();
+            filterParams.applyCondition(condition);
+            if (activeFilterDialog != null && activeFilterDialog.isShowing() && condition.getTextValue() != null) {
+                if (condition.getType() == Ao3FilterCondition.Type.RELATIONSHIP && !condition.isExcluded()) {
+                    activeFilterDialog.setRelationship(condition.getTextValue());
+                } else if (condition.getType() == Ao3FilterCondition.Type.CHARACTER && !condition.isExcluded()) {
+                    activeFilterDialog.setCharacter(condition.getTextValue());
                 }
             }
 
-            etSearch.setText("");
+            clearSearchInputSilently();
+            clearSearchFocus();
             hideAutocomplete();
             hideKeyboard();
             updateMetaAndActivePills();
-            showToast(context.getString(R.string.ao3_toast_filter_added, text));
+            showToast(context.getString(R.string.ao3_toast_filter_added,
+                    condition.getValueDisplayText().resolve(context)));
         });
 
-        btnCloseAutocomplete.setOnClickListener(v -> hideAutocomplete());
+        btnCloseAutocomplete.setOnClickListener(v -> {
+            hideAutocomplete();
+            clearSearchFocus();
+            hideKeyboard();
+        });
     }
 
     private void setupWorksRecycler() {
@@ -563,7 +724,11 @@ public class Ao3PageController implements Themable, Ao3WorkAdapter.OnWorkItemAct
             public void onScrollStateChanged(@NonNull RecyclerView recyclerView, int newState) {
                 if (newState == RecyclerView.SCROLL_STATE_DRAGGING) {
                     hideAutocomplete();
+                    userScrollInitiated = true;
                 } else if (newState == RecyclerView.SCROLL_STATE_IDLE) {
+                    userScrollInitiated = false;
+                    downScrollAccumPx = 0f;
+                    upScrollAccumPx = 0f;
                     // 滑动完全停止，立即进行一次位置持久化同步
                     if (!isRestoringCache) {
                         updateScrollPosition();
@@ -578,7 +743,7 @@ public class Ao3PageController implements Themable, Ao3WorkAdapter.OnWorkItemAct
 
                 int firstPos = lm.findFirstVisibleItemPosition();
                 View firstChild = lm.findViewByPosition(firstPos);
-                int topOffset = (firstChild != null) ? firstChild.getTop() : 0;
+                int topOffset = (firstChild != null) ? (firstChild.getTop() - recyclerView.getPaddingTop()) : 0;
 
                 // 1. 若视窗在顶部余量范围内，始终隐藏按键
                 if (firstPos == 0 && topOffset >= -scrollThreshold) {
@@ -591,9 +756,35 @@ public class Ao3PageController implements Themable, Ao3WorkAdapter.OnWorkItemAct
                     showBackToTopButton();
                 }
 
+                // 2. 全屏手势触发：下滑进入全屏 / 上滑退出全屏
+                if (!isRestoringCache && userScrollInitiated) {
+                    if (dy > 0) {
+                        upScrollAccumPx = 0f;
+                        if (!isFullscreen && enterSwipeDown) {
+                            downScrollAccumPx += dy;
+                            if (downScrollAccumPx >= swipeFullscreenThresholdPx) {
+                                downScrollAccumPx = 0f;
+                                enterFullscreen(true);
+                            }
+                        }
+                    } else if (dy < 0) {
+                        downScrollAccumPx = 0f;
+                        if (isFullscreen && exitSwipeUp) {
+                            upScrollAccumPx += -dy;
+                            if (upScrollAccumPx >= swipeFullscreenThresholdPx) {
+                                upScrollAccumPx = 0f;
+                                exitFullscreen(true);
+                            }
+                        }
+                    }
+                }
+
                 long now = android.os.SystemClock.uptimeMillis();
 
-                // 2. 滑动时引入 100ms 节流更新屏幕记忆位置，消除频繁测量开销
+                // 3. 同步顶部固定悬浮待应用筛选条显隐
+                updateStickyFilterBarVisibility();
+
+                // 4. 滑动时引入 100ms 节流更新屏幕记忆位置，消除频繁测量开销
                 if (!isRestoringCache && (now - lastScrollPosUpdateUptime >= 100)) {
                     lastScrollPosUpdateUptime = now;
                     updateScrollPosition();
@@ -678,6 +869,8 @@ public class Ao3PageController implements Themable, Ao3WorkAdapter.OnWorkItemAct
     }
 
     private void performNewSearch(int page, @Nullable UiText actionTitle) {
+        hideAutocomplete();
+        clearSearchFocus();
         if (dataManager != null) {
             dataManager.resetSession();
         }
@@ -699,12 +892,20 @@ public class Ao3PageController implements Themable, Ao3WorkAdapter.OnWorkItemAct
     }
 
     private void loadWorksInternal(Ao3FilterParams queryParams, int page, @Nullable UiText actionTitle, boolean isApplyingNewFilter) {
+        final long requestToken = ++activeSearchRequestToken;
+        final boolean keepStickySuppressed = suppressStickyForNextSearch;
+        suppressStickyForNextSearch = false;
+        if (!keepStickySuppressed) {
+            suppressedStickyFilterSnapshot = null;
+        }
+
         int previousPage = this.currentPage;
         this.currentPage = page;
-        final Ao3FilterParams requestSnapshot = queryParams.clone();
+        final Ao3FilterParams requestSnapshot = queryParams.normalizedCopy();
 
         // 在没有应用任何筛选时，不再显示任何作品 (空页面)
         if (requestSnapshot.isDefault()) {
+            suppressedStickyFilterSnapshot = null;
             this.totalPages = 1;
             this.totalCount = 0;
             this.currentPage = 1;
@@ -723,7 +924,16 @@ public class Ao3PageController implements Themable, Ao3WorkAdapter.OnWorkItemAct
             if (storageService != null) {
                 storageService.clearAo3Cache();
             }
+            if (rvWorks != null) {
+                rvWorks.scrollToPosition(0);
+                rvWorks.post(this::exitFullscreenIfAtTop);
+            }
             return;
+        }
+
+        // 在向 AO3 发送筛选请求前，将该组筛选条件入队至先入先出筛选记录队列
+        if (isApplyingNewFilter && filterHistoryQueue != null) {
+            filterHistoryQueue.enqueue(requestSnapshot);
         }
 
         UiText taskTitle = (actionTitle != null && !actionTitle.isEmpty())
@@ -739,6 +949,9 @@ public class Ao3PageController implements Themable, Ao3WorkAdapter.OnWorkItemAct
         dataManager.getWorks(requestSnapshot, page, pageSize, pageMission, new Ao3ApiService.Callback<Ao3SearchResult>() {
             @Override
             public void onSuccess(Ao3SearchResult result) {
+                if (requestToken == activeSearchRequestToken) {
+                    suppressedStickyFilterSnapshot = null;
+                }
                 totalPages = result.getTotalPages();
                 totalCount = result.getTotalCount();
                 currentPage = result.getCurrentPage();
@@ -756,14 +969,15 @@ public class Ao3PageController implements Themable, Ao3WorkAdapter.OnWorkItemAct
                 updatePaginationViews();
                 updateFilterSyncStatus();
 
+                rvWorks.scrollToPosition(0);
                 rvWorks.post(() -> {
-                    rvWorks.scrollToPosition(0);
-                    if (isTranslationEnabled) {
-                        checkAndEnqueueVisibleWorks();
+                    if (isTranslationEnabled && translationController != null) {
+                        translationController.checkAndEnqueueVisibleWorks();
                     }
+                    exitFullscreenIfAtTop();
                 });
 
-                // 成功检索或翻页后，本地缓存该组筛选器与当前一页作品，初始位置置顶
+                // 成功检索或翻页后，永久化缓存该组筛选器与当前一页作品，初始位置置顶
                 saveCurrentCache(result.getWorks(), Ao3ScrollPosition.top());
 
                 pageMission.end(
@@ -774,6 +988,11 @@ public class Ao3PageController implements Themable, Ao3WorkAdapter.OnWorkItemAct
 
             @Override
             public void onError(Throwable error) {
+                isRestoringCache = false;
+                pendingRestorePosition = null;
+                if (requestToken == activeSearchRequestToken) {
+                    suppressedStickyFilterSnapshot = null;
+                }
                 if (!pageMission.isError()) {
                     pageMission.error(
                             UiText.res(R.string.ao3_progress_page_load_failed, page),
@@ -791,11 +1010,8 @@ public class Ao3PageController implements Themable, Ao3WorkAdapter.OnWorkItemAct
         pillState.syncWithParams(filterParams);
         List<Ao3FilterPillState.Entry> entries = pillState.getEntries();
         flowActivePills.removeAllViews();
-        if (entries.isEmpty()) {
-            if (layoutSearchMetaBar != null) layoutSearchMetaBar.setVisibility(View.GONE);
-            flowActivePills.setVisibility(View.GONE);
-            updateFilterSyncStatus();
-            return;
+        if (flowStickyPills != null) {
+            flowStickyPills.removeAllViews();
         }
 
         if (layoutSearchMetaBar != null) layoutSearchMetaBar.setVisibility(View.VISIBLE);
@@ -803,76 +1019,292 @@ public class Ao3PageController implements Themable, Ao3WorkAdapter.OnWorkItemAct
         if (tvMetaTotalCount != null) tvMetaTotalCount.setVisibility(View.GONE);
         flowActivePills.setVisibility(View.VISIBLE);
 
-        float density = context.getResources().getDisplayMetrics().density;
         ThemePalette palette = currentPalette != null ? currentPalette : ThemePalette.getDefault();
 
         for (Ao3FilterPillState.Entry entry : entries) {
-            flowActivePills.addView(createFilterPillView(entry, palette, density));
+            flowActivePills.addView(createFilterPillView(entry, palette, false));
+            if (flowStickyPills != null) {
+                flowStickyPills.addView(createFilterPillView(entry, palette, true));
+            }
         }
         updateFilterSyncStatus();
     }
 
     private View createFilterPillView(@NonNull Ao3FilterPillState.Entry entry,
                                       @NonNull ThemePalette palette,
-                                      float density) {
-        Ao3FilterParams.ActivePill pill = entry.getPill();
-        boolean isEnabled = entry.isEnabled();
-
-        LinearLayout pillLayout = new LinearLayout(context);
-        pillLayout.setOrientation(LinearLayout.HORIZONTAL);
-        pillLayout.setGravity(android.view.Gravity.CENTER_VERTICAL);
-        int padH = (int) (10 * density);
-        int padV = (int) (4 * density);
-        pillLayout.setPadding(padH, padV, padH, padV);
-
-        GradientDrawable bg = new GradientDrawable();
-        bg.setCornerRadius(12 * density);
-        int strokeWidth = Math.max(1, Math.round(1.0f * density));
-        if (isEnabled) {
-            bg.setColor(palette.surfaceBg);
-            bg.setStroke(strokeWidth, palette.divider);
-            pillLayout.setAlpha(1.0f);
-        } else {
-            // 与“搜索相关”隐藏部件保持一致：半透明置灰 + 虚线占位，保持点击可达性以快速恢复
-            bg.setColor(Color.TRANSPARENT);
-            bg.setStroke(strokeWidth, palette.divider, 4.0f * density, 3.0f * density);
-            pillLayout.setAlpha(0.38f);
-        }
-        pillLayout.setBackground(bg);
-
-        TextView tv = new TextView(context);
-        tv.setText(pill.getDisplayText().resolve(context));
-        tv.setTextSize(11.5f);
-        tv.setTextColor(isEnabled ? palette.primaryText : palette.textSecondary);
-        pillLayout.addView(tv);
-
-        TextView tvRemove = new TextView(context);
-        tvRemove.setText("  ×");
-        tvRemove.setTextSize(12f);
-        tvRemove.setTypeface(null, Typeface.BOLD);
-        tvRemove.setTextColor(isEnabled ? palette.textSecondary : palette.textMuted);
-        pillLayout.addView(tvRemove);
-
-        pillLayout.setOnClickListener(v -> toggleActivePill(entry));
-        return pillLayout;
+                                      boolean singleLineLabel) {
+        Ao3FilterCondition condition = entry.getCondition();
+        Ao3RemovablePillView pillView = new Ao3RemovablePillView(context);
+        pillView.setSingleLineLabel(singleLineLabel);
+        pillView.configure(
+                condition.getDisplayText().resolve(context),
+                palette,
+                entry.isEnabled(),
+                condition.isExcluded()
+        );
+        pillView.setOnClickListener(v -> toggleActivePill(entry));
+        return pillView;
     }
 
     private void updateFilterSyncStatus() {
         boolean outOfSync = !filterParams.equals(appliedFilterParams);
-        if (btnApplyNewFilter != null) {
-            btnApplyNewFilter.setVisibility(outOfSync ? View.VISIBLE : View.GONE);
+        if (outOfSync) {
+            showApplyBar();
+        } else {
+            hideApplyBarAnimated();
         }
         if (dividerActiveFilters != null) {
-            boolean hasPills = flowActivePills != null && flowActivePills.getVisibility() == View.VISIBLE && flowActivePills.getChildCount() > 0;
-            dividerActiveFilters.setVisibility((outOfSync || hasPills) ? View.VISIBLE : View.GONE);
+            dividerActiveFilters.setVisibility(View.VISIBLE);
+        }
+        updateStickyFilterBarVisibility();
+        if (outOfSync && rvWorks != null) {
+            rvWorks.post(this::updateStickyFilterBarVisibility);
         }
     }
 
-    private void toggleActivePill(@NonNull Ao3FilterPillState.Entry entry) {
-        boolean nowEnabled = pillState.toggle(entry, filterParams);
-        if (!nowEnabled && entry.getPill().getType() == Ao3FilterParams.ActivePill.Type.KEYWORD) {
-            lastAppliedSuggestionText = "";
+    private void showApplyBar() {
+        if (layoutApplyBar == null) return;
+        isApplyBarVisible = true;
+        layoutApplyBar.animate().cancel();
+        layoutApplyBar.setAlpha(1f);
+        layoutApplyBar.setVisibility(View.VISIBLE);
+        if (ivResetFilterIcon != null) {
+            ivResetFilterIcon.animate().cancel();
+            ivResetFilterIcon.setRotation(0f);
         }
+    }
+
+    private void hideApplyBarAnimated() {
+        if (layoutApplyBar == null) return;
+        if (!isApplyBarVisible) {
+            if (layoutApplyBar.getVisibility() != View.GONE) {
+                layoutApplyBar.setVisibility(View.GONE);
+                layoutApplyBar.setAlpha(1f);
+            }
+            return;
+        }
+        isApplyBarVisible = false;
+        layoutApplyBar.animate().cancel();
+        layoutApplyBar.animate()
+                .alpha(0f)
+                .setDuration(160L)
+                .setInterpolator(new AccelerateInterpolator())
+                .setListener(new AnimatorListenerAdapter() {
+                    @Override
+                    public void onAnimationEnd(Animator animation) {
+                        if (!isApplyBarVisible && layoutApplyBar != null) {
+                            layoutApplyBar.setVisibility(View.GONE);
+                            layoutApplyBar.setAlpha(1f);
+                        }
+                    }
+                })
+                .start();
+    }
+
+    private void attachBorderlessIconTouchEffect(@NonNull View container,
+                                                 @Nullable ImageView icon,
+                                                 @NonNull View.OnClickListener onClick) {
+        TouchEffectHelper.attach(container, 0.94f, 1.0f,
+                (v, isPressed) -> {
+                    ThemePalette p = currentPalette != null ? currentPalette : ThemePalette.getDefault();
+                    if (isPressed) {
+                        float density = v.getResources().getDisplayMetrics().density;
+                        GradientDrawable square = new GradientDrawable();
+                        square.setShape(GradientDrawable.RECTANGLE);
+                        square.setCornerRadius(8 * density);
+                        square.setColor(p.surfaceBg);
+                        v.setBackground(square);
+                        if (icon != null) {
+                            icon.setColorFilter(p.primaryText);
+                        }
+                    } else {
+                        v.setBackground(null);
+                        if (icon != null) {
+                            icon.setColorFilter(p.textSecondary);
+                        }
+                    }
+                },
+                onClick);
+    }
+
+    private void attachResetIconTouchEffect(@NonNull View container,
+                                            @Nullable ImageView icon,
+                                            @NonNull View.OnClickListener onClick) {
+        TouchEffectHelper.attach(container, TouchEffectHelper.SCALE_BUTTON, 1.0f,
+                (v, isPressed) -> {
+                    ThemePalette p = currentPalette != null ? currentPalette : ThemePalette.getDefault();
+                    if (isPressed) {
+                        float density = v.getResources().getDisplayMetrics().density;
+                        GradientDrawable bg = new GradientDrawable();
+                        bg.setShape(GradientDrawable.RECTANGLE);
+                        bg.setCornerRadius(10 * density);
+                        bg.setColor(ColorUtils.compositeColors(p.accentSecondary, p.surfaceBg));
+                        bg.setStroke(Math.max(1, Math.round(1.0f * density)),
+                                ColorUtils.setAlphaComponent(p.accent, 140));
+                        v.setBackground(bg);
+                        if (icon != null) {
+                            icon.setColorFilter(p.accent);
+                        }
+                    } else {
+                        v.setBackground(null);
+                        if (icon != null) {
+                            icon.setColorFilter(p.textSecondary);
+                        }
+                    }
+                },
+                onClick);
+    }
+
+    private void attachApplyFilterButtonEffect(@NonNull TextView button) {
+        TouchEffectHelper.attach(button, TouchEffectHelper.SCALE_TILE, 1.0f,
+                (v, isPressed) -> {
+                    ThemePalette p = currentPalette != null ? currentPalette : ThemePalette.getDefault();
+                    float density = v.getResources().getDisplayMetrics().density;
+                    GradientDrawable bg = new GradientDrawable();
+                    bg.setColor(p.accent);
+                    bg.setCornerRadius(8 * density);
+                    if (isPressed) {
+                        bg.setStroke((int) (2.0f * density), p.surfaceBg);
+                    } else {
+                        bg.setStroke(0, Color.TRANSPARENT);
+                    }
+                    v.setBackground(bg);
+                },
+                v -> applyPendingFiltersFromBar());
+    }
+
+    private void applyPendingFiltersFromBar() {
+        hideKeyboard();
+        hideAutocomplete();
+        String input = etSearch != null && etSearch.getText() != null ? etSearch.getText().toString().trim() : "";
+        if (!input.isEmpty()) {
+            filterParams.setKeyword(input);
+            clearSearchInputSilently();
+            updateMetaAndActivePills();
+        }
+        if (etSearch != null) etSearch.clearFocus();
+        performNewSearch(1, UiText.res(R.string.ao3_progress_applying_filters));
+    }
+
+    private void resetPendingFilters(@Nullable ImageView clickedIcon) {
+        if (clickedIcon != null) {
+            clickedIcon.animate().cancel();
+            clickedIcon.animate()
+                    .rotationBy(-180f)
+                    .setDuration(180L)
+                    .setInterpolator(TouchEffectHelper.INTERPOLATOR)
+                    .start();
+        }
+        hideKeyboard();
+        hideAutocomplete();
+        clearSearchInputSilently();
+        clearSearchFocus();
+        if (ivSearchClear != null) {
+            ivSearchClear.setVisibility(View.GONE);
+        }
+        if (activeFilterDialog != null && activeFilterDialog.isShowing()) {
+            activeFilterDialog.dismiss();
+        }
+        filterParams.copyFrom(appliedFilterParams);
+        suppressedStickyFilterSnapshot = null;
+        suppressStickyForNextSearch = false;
+        pillState.clearAllDisabled(filterParams);
+        if (hsvStickyPills != null) {
+            hsvStickyPills.scrollTo(0, 0);
+        }
+        updateMetaAndActivePills();
+    }
+
+    private void updateStickyFilterBarVisibility() {
+        if (layoutStickyFilterBar == null) return;
+        if (shouldShowStickyFilterBar()) {
+            showStickyFilterBar();
+        } else {
+            hideStickyFilterBar();
+        }
+    }
+
+    private boolean shouldShowStickyFilterBar() {
+        if (rvWorks == null || filterParams.equals(appliedFilterParams)) {
+            return false;
+        }
+        if (suppressedStickyFilterSnapshot != null
+                && suppressedStickyFilterSnapshot.equals(filterParams.normalizedCopy())) {
+            return false;
+        }
+        LinearLayoutManager lm = (LinearLayoutManager) rvWorks.getLayoutManager();
+        if (lm == null) {
+            return false;
+        }
+        int firstPos = lm.findFirstVisibleItemPosition();
+        if (firstPos == RecyclerView.NO_POSITION) {
+            return false;
+        }
+        if (firstPos > 0) {
+            return true;
+        }
+        if (headerView == null || headerView.getParent() != rvWorks) {
+            return true;
+        }
+        int visibleTop = (isFullscreen && fullscreenHideStatusBar && !isStickyFilterBarVisible)
+                ? 0
+                : statusBarInsetPx;
+        if (layoutApplyBar != null && layoutApplyBar.getVisibility() == View.VISIBLE && layoutApplyBar.getHeight() > 0) {
+            int applyBarBottomInRv = headerView.getTop() + layoutApplyBar.getBottom();
+            return applyBarBottomInRv <= visibleTop;
+        }
+        if (dividerActiveFilters != null && dividerActiveFilters.getHeight() > 0) {
+            int dividerBottomInRv = headerView.getTop() + dividerActiveFilters.getBottom();
+            return dividerBottomInRv <= visibleTop;
+        }
+        return headerView.getBottom() <= visibleTop;
+    }
+
+    private void showStickyFilterBar() {
+        if (isStickyFilterBarVisible || layoutStickyFilterBar == null) return;
+        isStickyFilterBarVisible = true;
+        if (ivStickyResetFilterIcon != null) {
+            ivStickyResetFilterIcon.animate().cancel();
+            ivStickyResetFilterIcon.setRotation(0f);
+        }
+        if (fullscreenHost != null) {
+            fullscreenHost.onAo3StickyFilterBarVisibilityChanged(true);
+        }
+        layoutStickyFilterBar.animate().cancel();
+        layoutStickyFilterBar.setVisibility(View.VISIBLE);
+        layoutStickyFilterBar.setAlpha(0f);
+        layoutStickyFilterBar.animate()
+                .alpha(1f)
+                .setDuration(160)
+                .setInterpolator(new DecelerateInterpolator())
+                .setListener(null)
+                .start();
+    }
+
+    private void hideStickyFilterBar() {
+        if (!isStickyFilterBarVisible || layoutStickyFilterBar == null) return;
+        isStickyFilterBarVisible = false;
+        layoutStickyFilterBar.animate().cancel();
+        layoutStickyFilterBar.animate()
+                .alpha(0f)
+                .setDuration(140)
+                .setInterpolator(new AccelerateInterpolator())
+                .setListener(new AnimatorListenerAdapter() {
+                    @Override
+                    public void onAnimationEnd(Animator animation) {
+                        if (!isStickyFilterBarVisible && layoutStickyFilterBar != null) {
+                            layoutStickyFilterBar.setVisibility(View.GONE);
+                            if (fullscreenHost != null) {
+                                fullscreenHost.onAo3StickyFilterBarVisibilityChanged(false);
+                            }
+                        }
+                    }
+                })
+                .start();
+    }
+
+    private void toggleActivePill(@NonNull Ao3FilterPillState.Entry entry) {
+        pillState.toggle(entry, filterParams);
         updateMetaAndActivePills();
     }
 
@@ -984,14 +1416,7 @@ public class Ao3PageController implements Themable, Ao3WorkAdapter.OnWorkItemAct
     }
 
     private TextView createPageNumberButton(int pageNum, boolean isActive, ThemePalette palette, float density) {
-        TextView btn = new TextView(context);
-        btn.setText(String.valueOf(pageNum));
-        btn.setTextSize(12f);
-        btn.setGravity(android.view.Gravity.CENTER);
-        int sizePx = (int) (32 * density);
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(sizePx, sizePx);
-        lp.setMargins((int) (2 * density), 0, (int) (2 * density), 0);
-        btn.setLayoutParams(lp);
+        TextView btn = Ao3PaginationHelper.createBasePageNumberButton(context, pageNum, density);
         stylePageButton(btn, isActive, palette, density);
 
         TouchEffectHelper.attachTile(btn, (v, isPressed) -> {
@@ -1013,12 +1438,7 @@ public class Ao3PageController implements Themable, Ao3WorkAdapter.OnWorkItemAct
     }
 
     private TextView createEllipsis(ThemePalette palette, float density) {
-        TextView ellipsis = new TextView(context);
-        ellipsis.setText("…");
-        ellipsis.setTextSize(12f);
-        ellipsis.setTextColor(palette.textMuted);
-        ellipsis.setPadding((int) (4 * density), 0, (int) (4 * density), 0);
-        return ellipsis;
+        return Ao3PaginationHelper.createBaseEllipsisView(context, palette.textMuted, density);
     }
 
     private void stylePageButton(TextView btn, boolean isActive, ThemePalette palette, float density) {
@@ -1038,53 +1458,68 @@ public class Ao3PageController implements Themable, Ao3WorkAdapter.OnWorkItemAct
         btn.setBackground(bg);
     }
 
-    private void triggerAutocomplete(String query) {
-        if (query.trim().isEmpty()) {
+    private void triggerAutocomplete(@NonNull String query) {
+        if (autocompleteSession == null) {
+            return;
+        }
+        if ((activeFilterDialog != null && activeFilterDialog.isShowing())
+                || (activeHistoryDialog != null && activeHistoryDialog.isShowing())) {
             hideAutocomplete();
             return;
         }
-        dataManager.getSuggestions(query, "all", new Ao3ApiService.Callback<List<Ao3Suggestion>>() {
-            @Override
-            public void onSuccess(List<Ao3Suggestion> result) {
-                // 校验返回时当前输入框手打词是否仍与发起时一致，防止异步乱序
-                String currentTerm = etSearch != null ? etSearch.getText().toString().trim() : "";
-                if (!query.equalsIgnoreCase(currentTerm)) {
-                    return;
-                }
-                if (result == null || result.isEmpty()) {
-                    hideAutocomplete();
-                    return;
-                }
-
-                List<Ao3Suggestion> filtered = new java.util.ArrayList<>();
-                for (Ao3Suggestion s : result) {
-                    if (s != null && s.getText() != null) {
-                        String text = s.getText().trim();
-                        if (!filterParams.getCharacters().contains(text)
-                                && !filterParams.getRelationships().contains(text)
-                                && !filterParams.getFandoms().contains(text)
-                                && !filterParams.getAdditionalTagsSet().contains(text)) {
-                            filtered.add(s);
-                        }
-                    }
-                }
-
-                if (filtered.isEmpty()) {
-                    hideAutocomplete();
-                } else {
-                    autocompleteAdapter.setSuggestions(filtered, query);
-                    cardAutocomplete.setVisibility(View.VISIBLE);
+        String trimmed = query.trim();
+        int maxResults = trimmed.isEmpty()
+                ? Ao3AutocompleteEngine.DEFAULT_QUICK_MAX_RESULTS
+                : Ao3AutocompleteEngine.DEFAULT_MAX_RESULTS;
+        Ao3AutocompleteEngine.Request request = new Ao3AutocompleteEngine.Request(
+                trimmed,
+                Ao3AutocompleteEngine.Scope.ALL,
+                null,
+                filterParams,
+                maxResults
+        );
+        autocompleteSession.submit(request, (resolvedQuery, items, isFinal) -> {
+            if (etSearch == null || !etSearch.hasFocus()
+                    || (activeFilterDialog != null && activeFilterDialog.isShowing())
+                    || (activeHistoryDialog != null && activeHistoryDialog.isShowing())) {
+                return;
+            }
+            String currentTerm = etSearch.getText() != null ? etSearch.getText().toString().trim() : "";
+            if (!resolvedQuery.equalsIgnoreCase(currentTerm)) {
+                return;
+            }
+            if (items.isEmpty()) {
+                hideAutocompleteCardOnly();
+                return;
+            }
+            if (tvAutocompleteTitle != null) {
+                tvAutocompleteTitle.setText(resolvedQuery.isEmpty()
+                        ? R.string.ao3_suggest_header_quick
+                        : R.string.ao3_suggest_header);
+            }
+            if (rvAutocompleteList != null) {
+                float density = context.getResources().getDisplayMetrics().density;
+                int maxListH = (int) (310 * density);
+                ViewGroup.LayoutParams lp = rvAutocompleteList.getLayoutParams();
+                int targetH = items.size() > 7 ? maxListH : ViewGroup.LayoutParams.WRAP_CONTENT;
+                if (lp.height != targetH) {
+                    lp.height = targetH;
+                    rvAutocompleteList.setLayoutParams(lp);
                 }
             }
-
-            @Override
-            public void onError(Throwable error) {
-                hideAutocomplete();
-            }
+            autocompleteAdapter.setSuggestions(items, resolvedQuery);
+            cardAutocomplete.setVisibility(View.VISIBLE);
         });
     }
 
     private void hideAutocomplete() {
+        if (autocompleteSession != null) {
+            autocompleteSession.cancel();
+        }
+        hideAutocompleteCardOnly();
+    }
+
+    private void hideAutocompleteCardOnly() {
         if (cardAutocomplete != null) {
             cardAutocomplete.setVisibility(View.GONE);
         }
@@ -1094,9 +1529,8 @@ public class Ao3PageController implements Themable, Ao3WorkAdapter.OnWorkItemAct
         hideAutocomplete();
         hideKeyboard();
         syncSearchTokensToFilters();
-        if (etSearch != null) {
-            etSearch.setText("");
-        }
+        clearSearchInputSilently();
+        clearSearchFocus();
 
         Ao3FilterBottomSheetDialog dialog = new Ao3FilterBottomSheetDialog(context, filterParams, currentPalette);
         this.activeFilterDialog = dialog;
@@ -1111,11 +1545,8 @@ public class Ao3PageController implements Themable, Ao3WorkAdapter.OnWorkItemAct
         dialog.setOnFilterApplyListener(new Ao3FilterBottomSheetDialog.OnFilterApplyListener() {
             @Override
             public void onApply(Ao3FilterParams newParams) {
-                filterParams.copyFrom(newParams);
-                lastAppliedSuggestionText = "";
-                if (etSearch != null) {
-                    etSearch.setText("");
-                }
+                filterParams.copyFrom(newParams.normalizedCopy());
+                clearSearchInputSilently();
                 updateMetaAndActivePills();
                 performNewSearch(1);
                 showToast(context.getString(R.string.ao3_toast_filters_applied));
@@ -1124,10 +1555,69 @@ public class Ao3PageController implements Themable, Ao3WorkAdapter.OnWorkItemAct
         dialog.show();
     }
 
+    private void showFilterHistoryDialog() {
+        hideKeyboard();
+        hideAutocomplete();
+        clearSearchFocus();
+        if (activeHistoryDialog != null && activeHistoryDialog.isShowing()) {
+            return;
+        }
+
+        ThemePalette palette = currentPalette != null ? currentPalette : ThemePalette.getDefault();
+        int initialTab = settingManager != null
+                ? settingManager.get(SettingKey.AO3_FILTER_HISTORY_ACTIVE_TAB, Integer.class, Ao3FilterHistoryDialog.TAB_HISTORY)
+                : Ao3FilterHistoryDialog.TAB_HISTORY;
+        Ao3FilterHistoryDialog dialog = new Ao3FilterHistoryDialog(
+                context,
+                filterHistoryQueue,
+                filterFavoriteStore,
+                filterParams,
+                initialTab,
+                palette
+        );
+        this.activeHistoryDialog = dialog;
+        dialog.setOnDismissListener(d -> {
+            if (activeHistoryDialog == dialog) {
+                activeHistoryDialog = null;
+            }
+        });
+        dialog.setOnTabChangeListener(tab -> {
+            if (settingManager != null) {
+                settingManager.set(SettingKey.AO3_FILTER_HISTORY_ACTIVE_TAB, tab);
+            }
+        });
+        dialog.setOnGroupSelectListener(this::applyHistoryGroup);
+        dialog.show();
+    }
+
+    private void applyHistoryGroup(@NonNull Ao3FilterConditionGroup group) {
+        hideKeyboard();
+        hideAutocomplete();
+
+        filterParams.copyFrom(group.getParamsCopy());
+        clearSearchInputSilently();
+        clearSearchFocus();
+        if (ivSearchClear != null) {
+            ivSearchClear.setVisibility(View.GONE);
+        }
+        if (activeFilterDialog != null && activeFilterDialog.isShowing()) {
+            activeFilterDialog.dismiss();
+        }
+
+        pillState.clearAllDisabled(filterParams);
+        updateMetaAndActivePills();
+
+        boolean searchImmediately = settingManager != null && Boolean.TRUE.equals(
+                settingManager.get(SettingKey.AO3_FILTER_HISTORY_SEARCH_IMMEDIATELY, Boolean.class, false));
+        if (searchImmediately) {
+            performNewSearch(1, UiText.res(R.string.ao3_progress_applying_filters));
+        }
+    }
+
     @NonNull
     @Override
     public ThemeScope getThemeScope() {
-        return ThemeScope.app();
+        return ThemeScope.ao3Browse();
     }
 
     @Override
@@ -1170,15 +1660,31 @@ public class Ao3PageController implements Themable, Ao3WorkAdapter.OnWorkItemAct
         if (dividerActiveFilters != null) {
             dividerActiveFilters.setBackgroundColor(palette.divider);
         }
+        if (dividerActiveFiltersVertical != null) {
+            dividerActiveFiltersVertical.setBackgroundColor(palette.divider);
+        }
+        styleBorderlessIcon(btnHistory, ivHistoryIcon, palette);
+        styleBorderlessIcon(btnResetFilter, ivResetFilterIcon, palette);
 
         // 5.1 应用新的筛选按钮换色
-        if (btnApplyNewFilter != null) {
-            GradientDrawable newFilterBtnBg = new GradientDrawable();
-            newFilterBtnBg.setColor(palette.accent);
-            newFilterBtnBg.setCornerRadius(8 * density);
-            btnApplyNewFilter.setBackground(newFilterBtnBg);
-            btnApplyNewFilter.setTextColor(Color.WHITE);
+        styleApplyButton(btnApplyNewFilter, palette, density);
+
+        // 5.2 顶部固定悬浮待应用筛选条换色
+        if (layoutStickyFilterBar != null) {
+            layoutStickyFilterBar.setBackgroundColor(palette.barBg);
         }
+        if (dividerStickyFiltersVertical != null) {
+            dividerStickyFiltersVertical.setBackgroundColor(palette.divider);
+        }
+        if (dividerStickyFilters != null) {
+            dividerStickyFilters.setBackgroundColor(palette.divider);
+        }
+        if (dividerStickyBottomEdge != null) {
+            dividerStickyBottomEdge.setBackgroundColor(palette.divider);
+        }
+        styleBorderlessIcon(btnStickyOpenFilter, ivStickyOpenFilterIcon, palette);
+        styleBorderlessIcon(btnStickyResetFilter, ivStickyResetFilterIcon, palette);
+        styleApplyButton(btnStickyApplyNewFilter, palette, density);
 
         // 6. 作品卡片适配器换色
         if (workAdapter != null) {
@@ -1246,9 +1752,50 @@ public class Ao3PageController implements Themable, Ao3WorkAdapter.OnWorkItemAct
             ivBackToTop.setColorFilter(palette.accent);
         }
 
-        if (etSearch != null) {
-            etSearch.applyTheme(palette);
+        // 11. 作品卡片页面自定义背景图片
+        applyBackgroundImage(palette);
+    }
+
+    private void styleBorderlessIcon(@Nullable View container,
+                                     @Nullable ImageView icon,
+                                     @NonNull ThemePalette palette) {
+        if (container != null) {
+            container.setBackground(null);
         }
+        if (icon != null) {
+            icon.setColorFilter(palette.textSecondary);
+        }
+    }
+
+    private void styleApplyButton(@Nullable TextView button,
+                                  @NonNull ThemePalette palette,
+                                  float density) {
+        if (button == null) return;
+        GradientDrawable bg = new GradientDrawable();
+        bg.setColor(palette.accent);
+        bg.setCornerRadius(8 * density);
+        button.setBackground(bg);
+        button.setTextColor(Color.WHITE);
+    }
+
+    private void applyBackgroundImage(@Nullable ThemePalette palette) {
+        applyBackgroundScaleMode();
+        ThemePalette p = palette != null ? palette : (currentPalette != null ? currentPalette : ThemePalette.getDefault());
+        String bgFile = settingManager != null
+                ? settingManager.get(SettingKey.AO3_CARD_BG_IMAGE, String.class, "")
+                : "";
+        ReaderBackgroundManager.bindPageBackgroundImageView(context, ivBgImage, bgFile, hasBg -> {
+            ThemePalette latest = currentPalette != null ? currentPalette : p;
+            if (topSearchArea != null) {
+                topSearchArea.setBackgroundColor(hasBg ? Color.TRANSPARENT : latest.barBg);
+            }
+            if (layoutPagination != null) {
+                layoutPagination.setBackgroundColor(hasBg ? Color.TRANSPARENT : latest.primaryBg);
+            }
+            if (layoutTopPagination != null) {
+                layoutTopPagination.setBackgroundColor(hasBg ? Color.TRANSPARENT : latest.primaryBg);
+            }
+        });
     }
 
     // WorkAdapter 动作回调
@@ -1276,6 +1823,74 @@ public class Ao3PageController implements Themable, Ao3WorkAdapter.OnWorkItemAct
                 null,
                 () -> workAdapter.notifyWorkChanged(work.getId())
         );
+    }
+
+    @Override
+    public void onReadAndAddShelfClick(@NonNull Ao3WorkItem work, int position) {
+        ShelfActionHelper.downloadAndAddToShelfAndOpenAo3Work(
+                context,
+                work,
+                () -> {
+                    if (workAdapter != null) {
+                        workAdapter.notifyWorkChanged(work.getId());
+                    }
+                }
+        );
+    }
+
+    @Override
+    public void onAuthorClick(@NonNull Ao3WorkItem work) {
+        if (context == null) return;
+        Ao3CardActionHelper.openAuthorWorks(context, work);
+    }
+
+    @Override
+    public void onFilterAction(@NonNull String targetType,
+                               @NonNull String targetValue,
+                               boolean isOverride,
+                               boolean searchImmediately) {
+        applyExternalFilterAction(targetType, targetValue, isOverride, searchImmediately);
+    }
+
+    public void applyExternalFilterAction(@NonNull String targetType,
+                                          @NonNull String targetValue,
+                                          boolean isOverride,
+                                          boolean searchImmediately) {
+        String cleanValue = targetValue.trim();
+        if (cleanValue.isEmpty()) return;
+
+        hideKeyboard();
+        hideAutocomplete();
+        clearSearchFocus();
+
+        if (isOverride) {
+            clearSearchInputSilently();
+            if (ivSearchClear != null) {
+                ivSearchClear.setVisibility(View.GONE);
+            }
+            if (activeFilterDialog != null && activeFilterDialog.isShowing()) {
+                activeFilterDialog.dismiss();
+            }
+            Ao3CardActionHelper.applyFilterToParams(filterParams, targetType, cleanValue, true);
+            pillState.clearAllDisabled(filterParams);
+        } else {
+            Ao3CardActionHelper.applyFilterToParams(filterParams, targetType, cleanValue, false);
+            pillState.syncWithParams(filterParams);
+        }
+
+        if (searchImmediately) {
+            suppressedStickyFilterSnapshot = filterParams.normalizedCopy();
+            suppressStickyForNextSearch = true;
+        } else {
+            suppressedStickyFilterSnapshot = null;
+            suppressStickyForNextSearch = false;
+        }
+
+        updateMetaAndActivePills();
+
+        if (searchImmediately) {
+            performNewSearch(1, UiText.res(R.string.ao3_progress_applying_filters));
+        }
     }
 
     /**
@@ -1365,13 +1980,17 @@ public class Ao3PageController implements Themable, Ao3WorkAdapter.OnWorkItemAct
     public void syncTranslationEnabled() {
         if (settingManager == null) return;
         boolean enabled = Boolean.TRUE.equals(settingManager.get(SettingKey.AO3_TRANSLATION_ENABLED));
-        String currentFp = TranslationUtils.buildWorkInfoTranslationFingerprint(settingManager);
-        if (!currentFp.equals(lastWorkInfoTransFingerprint)) {
-            lastWorkInfoTransFingerprint = currentFp;
-            TranslationCoordinator.getInstance().stopScopeTasks(SettingContext.workInfo());
-            if (translationController != null) {
-                boolean canEnqueue = enabled && rootView != null && rootView.getVisibility() == View.VISIBLE;
-                translationController.resetLoadedWorkTranslations(canEnqueue);
+        long currentWorkInfoRev = settingManager.getRevision(SettingContext.workInfo());
+        if (currentWorkInfoRev != lastWorkInfoTransRevision) {
+            lastWorkInfoTransRevision = currentWorkInfoRev;
+            String currentFp = TranslationUtils.buildWorkInfoTranslationFingerprint(settingManager);
+            if (!currentFp.equals(lastWorkInfoTransFingerprint)) {
+                lastWorkInfoTransFingerprint = currentFp;
+                TranslationCoordinator.getInstance().stopScopeTasks(SettingContext.workInfo());
+                if (translationController != null) {
+                    boolean canEnqueue = enabled && rootView != null && rootView.getVisibility() == View.VISIBLE;
+                    translationController.resetLoadedWorkTranslations(canEnqueue);
+                }
             }
         }
         if (this.isTranslationEnabled != enabled) {
@@ -1525,9 +2144,6 @@ public class Ao3PageController implements Themable, Ao3WorkAdapter.OnWorkItemAct
 
         isRestoringCache = true;
         try {
-            if (dataManager != null) {
-                dataManager.initFromColdCache(cache);
-            }
             // 1. 恢复筛选条件 (仅一组)
             if (cache.getFilterParams() != null) {
                 this.filterParams.copyFrom(cache.getFilterParams());
@@ -1547,9 +2163,9 @@ public class Ao3PageController implements Themable, Ao3WorkAdapter.OnWorkItemAct
             updateTranslateButtonAppearance();
 
             // 4. 同步搜索栏输入框与筛选胶囊组件
-            lastAppliedSuggestionText = "";
+            clearSearchInputSilently();
             if (etSearch != null) {
-                etSearch.setText("");
+                etSearch.clearFocus();
             }
             hideAutocomplete();
             if (ivSearchClear != null) {
@@ -1558,17 +2174,29 @@ public class Ao3PageController implements Themable, Ao3WorkAdapter.OnWorkItemAct
             updateMetaAndActivePills();
             updatePaginationViews();
 
-            // 5. 渲染缓存的作品列表 (严禁试图发起网络请求，但需实时对齐当前书架在架状态)
+            // 5. 首帧同步渲染本地永久快照的作品列表 (不发网络请求、不弹右上角加载提示，仅实时对齐在架状态与首屏译文缓存)
             List<Ao3WorkItem> cachedWorks = cache.getWorks();
+            Ao3ScrollPosition restorePos = cache.getScrollPosition();
+            if (isTranslationEnabled && cachedWorks != null && !cachedWorks.isEmpty()) {
+                int anchorStart = (restorePos != null && restorePos.getFirstVisibleItemPosition() >= 0)
+                        ? restorePos.getFirstVisibleItemPosition()
+                        : 0;
+                List<Ao3WorkItem> firstScreenWorks = Ao3DataManager.selectFirstScreenWorks(cachedWorks, anchorStart);
+                TranslationCoordinator.getInstance().hydrateCachedUnits(firstScreenWorks, SettingContext.workInfo());
+            }
             syncInShelfStatus(cachedWorks);
             workAdapter.setSearchKeyword(filterParams.getKeyword());
             workAdapter.setWorks(cachedWorks);
 
-            // 6. 恢复屏幕滑动位置 (预先同步注入 LayoutManager 的 mPendingScrollPosition，确保首帧直达锚点零闪烁)
-            pendingRestorePosition = cache.getScrollPosition();
+            // 6. 恢复屏幕滑动位置 (预先同步注入 LayoutManager 锚点，确保首帧直达)
+            pendingRestorePosition = restorePos;
             applyPendingScrollRestore();
-            if (isTranslationEnabled && rvWorks != null) {
-                rvWorks.post(this::checkAndEnqueueVisibleWorks);
+            if (isTranslationEnabled && rvWorks != null && translationController != null) {
+                rvWorks.post(() -> {
+                    if (translationController != null) {
+                        translationController.checkAndEnqueueVisibleWorks();
+                    }
+                });
             }
         } catch (Exception e) {
             isRestoringCache = false;
@@ -1592,7 +2220,7 @@ public class Ao3PageController implements Themable, Ao3WorkAdapter.OnWorkItemAct
             return Ao3ScrollPosition.top();
         }
         View child = lm.findViewByPosition(firstPos);
-        int childTop = (child != null) ? child.getTop() : 0;
+        int childTop = (child != null) ? (child.getTop() - rvWorks.getPaddingTop()) : 0;
         int topOffset = Math.max(0, -childTop);
 
         int headerOffset = (workAdapter != null && workAdapter.getHeaderView() != null) ? 1 : 0;
@@ -1607,25 +2235,439 @@ public class Ao3PageController implements Themable, Ao3WorkAdapter.OnWorkItemAct
         return new Ao3ScrollPosition(topOffset, workIndex, topOffset);
     }
 
+    public void setFullscreenHost(@Nullable FullscreenHost host) {
+        this.fullscreenHost = host;
+    }
+
+    public void setStatusBarInset(int insetPx) {
+        int clamped = Math.max(0, insetPx);
+        if (this.statusBarInsetPx == clamped) {
+            return;
+        }
+        this.statusBarInsetPx = clamped;
+        applyStatusBarInsets();
+    }
+
+    public void setFullViewportHeight(int heightPx) {
+        int clamped = Math.max(0, heightPx);
+        if (this.fullViewportHeightPx == clamped) {
+            return;
+        }
+        this.fullViewportHeightPx = clamped;
+        applyBackgroundScaleMode();
+    }
+
+    /**
+     * 同步“返回顶部”按钮的垂直偏移，使其在进入/退出全屏过渡期间与底栏动画保持一致。
+     */
+    public void setBackToTopTranslationY(float translationY) {
+        if (btnBackToTop != null && Float.compare(btnBackToTop.getTranslationY(), translationY) != 0) {
+            btnBackToTop.setTranslationY(translationY);
+        }
+    }
+
+    private void applyBackgroundScaleMode() {
+        if (ivBgImage == null) {
+            return;
+        }
+        ViewGroup.LayoutParams lp = ivBgImage.getLayoutParams();
+        if (lp == null) {
+            return;
+        }
+        int targetHeight = (keepBgScaled && fullViewportHeightPx > 0)
+                ? fullViewportHeightPx
+                : ViewGroup.LayoutParams.MATCH_PARENT;
+        if (lp.height != targetHeight) {
+            lp.height = targetHeight;
+            ivBgImage.setLayoutParams(lp);
+        }
+    }
+
+    private void applyStatusBarInsets() {
+        if (rvWorks != null && rvWorks.getPaddingTop() != 0) {
+            rvWorks.setPadding(
+                    rvWorks.getPaddingLeft(),
+                    0,
+                    rvWorks.getPaddingRight(),
+                    rvWorks.getPaddingBottom()
+            );
+        }
+        if (topSearchArea != null) {
+            int targetTopPadding = topSearchBasePaddingTop + statusBarInsetPx;
+            if (topSearchArea.getPaddingTop() != targetTopPadding) {
+                topSearchArea.setPadding(
+                        topSearchArea.getPaddingLeft(),
+                        targetTopPadding,
+                        topSearchArea.getPaddingRight(),
+                        topSearchArea.getPaddingBottom()
+                );
+            }
+        }
+        if (layoutStickyFilterBar != null && layoutStickyFilterBar.getPaddingTop() != statusBarInsetPx) {
+            layoutStickyFilterBar.setPadding(
+                    layoutStickyFilterBar.getPaddingLeft(),
+                    statusBarInsetPx,
+                    layoutStickyFilterBar.getPaddingRight(),
+                    layoutStickyFilterBar.getPaddingBottom()
+            );
+            updateStickyFilterBarVisibility();
+        }
+        if (cardAutocomplete != null && cardAutocomplete.getLayoutParams() instanceof ViewGroup.MarginLayoutParams) {
+            float density = context.getResources().getDisplayMetrics().density;
+            ViewGroup.MarginLayoutParams lp = (ViewGroup.MarginLayoutParams) cardAutocomplete.getLayoutParams();
+            int targetTop = Math.round(54f * density) + statusBarInsetPx;
+            if (lp.topMargin != targetTop) {
+                lp.topMargin = targetTop;
+                cardAutocomplete.setLayoutParams(lp);
+            }
+        }
+    }
+
+    private boolean isWorksListAtTop() {
+        if (rvWorks == null) {
+            return false;
+        }
+        if (!rvWorks.canScrollVertically(-1)) {
+            return true;
+        }
+        LinearLayoutManager lm = (LinearLayoutManager) rvWorks.getLayoutManager();
+        if (lm == null) {
+            return false;
+        }
+        int firstPos = lm.findFirstVisibleItemPosition();
+        if (firstPos != 0) {
+            return false;
+        }
+        View firstChild = lm.findViewByPosition(0);
+        return firstChild != null && firstChild.getTop() >= rvWorks.getPaddingTop();
+    }
+
+    private void exitFullscreenIfAtTop() {
+        if (isFullscreen && isWorksListAtTop()) {
+            exitFullscreen(true);
+        }
+    }
+
+    public void onBrowseTabReclicked() {
+        if (!isFullscreen && enterReclickTab) {
+            enterFullscreen(true);
+        }
+    }
+
+    public boolean handleBackPressed() {
+        if (isFullscreen && exitBackKey) {
+            exitFullscreen(true);
+            return true;
+        }
+        return false;
+    }
+
+    public void exitFullscreen(boolean animate) {
+        if (!isFullscreen) {
+            return;
+        }
+        isFullscreen = false;
+        downScrollAccumPx = 0f;
+        upScrollAccumPx = 0f;
+        if (fullscreenHost != null) {
+            fullscreenHost.onAo3FullscreenStateChanged(
+                    false, fullscreenHideStatusBar, fullscreenTransparentStatusBar, fullscreenHideNavBar, animate);
+        }
+    }
+
+    private void enterFullscreen(boolean animate) {
+        if (isFullscreen || (!enterSwipeDown && !enterReclickTab && !enterPinchOut)) {
+            return;
+        }
+        isFullscreen = true;
+        downScrollAccumPx = 0f;
+        upScrollAccumPx = 0f;
+        hideAutocomplete();
+        hideKeyboard();
+        clearSearchFocus();
+        if (fullscreenHost != null) {
+            fullscreenHost.onAo3FullscreenStateChanged(
+                    true, fullscreenHideStatusBar, fullscreenTransparentStatusBar, fullscreenHideNavBar, animate);
+        }
+    }
+
+    private static boolean hasFullscreenSettingChange(@Nullable Set<SettingKey> changedKeys) {
+        if (changedKeys == null || changedKeys.isEmpty()) {
+            return false;
+        }
+        return changedKeys.contains(SettingKey.AO3_BROWSE_FULLSCREEN_ENTER_MODES)
+                || changedKeys.contains(SettingKey.AO3_BROWSE_FULLSCREEN_EXIT_MODES)
+                || changedKeys.contains(SettingKey.AO3_BROWSE_FULLSCREEN_HIDE_STATUS_BAR)
+                || changedKeys.contains(SettingKey.AO3_BROWSE_FULLSCREEN_TRANSPARENT_STATUS_BAR)
+                || changedKeys.contains(SettingKey.AO3_BROWSE_FULLSCREEN_HIDE_NAV_BAR)
+                || changedKeys.contains(SettingKey.AO3_BROWSE_FULLSCREEN_KEEP_BG_SCALED);
+    }
+
+    private void reloadFullscreenConfig() {
+        if (settingManager == null) {
+            return;
+        }
+        Object rawEnter = settingManager.get(SettingKey.AO3_BROWSE_FULLSCREEN_ENTER_MODES);
+        Object rawExit = settingManager.get(SettingKey.AO3_BROWSE_FULLSCREEN_EXIT_MODES);
+        Set<String> enterSet = extractStringSet(rawEnter);
+        Set<String> exitSet = extractStringSet(rawExit);
+        if (exitSet.isEmpty()) {
+            exitSet.add(SettingDefinitions.AO3_FULLSCREEN_EXIT_SWIPE_UP);
+            exitSet.add(SettingDefinitions.AO3_FULLSCREEN_EXIT_BACK_KEY);
+            exitSet.add(SettingDefinitions.AO3_FULLSCREEN_EXIT_PINCH_IN);
+        }
+
+        enterSwipeDown = enterSet.contains(SettingDefinitions.AO3_FULLSCREEN_ENTER_SWIPE_DOWN);
+        enterReclickTab = enterSet.contains(SettingDefinitions.AO3_FULLSCREEN_ENTER_RECLICK_TAB);
+        enterPinchOut = enterSet.contains(SettingDefinitions.AO3_FULLSCREEN_ENTER_PINCH_OUT);
+
+        exitSwipeUp = exitSet.contains(SettingDefinitions.AO3_FULLSCREEN_EXIT_SWIPE_UP);
+        exitBackKey = exitSet.contains(SettingDefinitions.AO3_FULLSCREEN_EXIT_BACK_KEY);
+        exitPinchIn = exitSet.contains(SettingDefinitions.AO3_FULLSCREEN_EXIT_PINCH_IN);
+
+        Boolean hideSb = settingManager.get(SettingKey.AO3_BROWSE_FULLSCREEN_HIDE_STATUS_BAR, Boolean.class, true);
+        Boolean transSb = settingManager.get(SettingKey.AO3_BROWSE_FULLSCREEN_TRANSPARENT_STATUS_BAR, Boolean.class, true);
+        Boolean hideNb = settingManager.get(SettingKey.AO3_BROWSE_FULLSCREEN_HIDE_NAV_BAR, Boolean.class, true);
+        fullscreenHideStatusBar = !Boolean.FALSE.equals(hideSb);
+        fullscreenTransparentStatusBar = !Boolean.FALSE.equals(transSb);
+        fullscreenHideNavBar = !Boolean.FALSE.equals(hideNb);
+
+        boolean hasEnterMode = enterSwipeDown || enterReclickTab || enterPinchOut;
+        Boolean keepBg = settingManager.get(SettingKey.AO3_BROWSE_FULLSCREEN_KEEP_BG_SCALED, Boolean.class, true);
+        keepBgScaled = hasEnterMode && !Boolean.FALSE.equals(keepBg);
+        applyBackgroundScaleMode();
+
+        if (isFullscreen) {
+            if (!hasEnterMode) {
+                exitFullscreen(false);
+            } else if (fullscreenHost != null) {
+                fullscreenHost.onAo3FullscreenStateChanged(
+                        true, fullscreenHideStatusBar, fullscreenTransparentStatusBar, fullscreenHideNavBar, false);
+            }
+        }
+    }
+
+    @NonNull
+    private static Set<String> extractStringSet(@Nullable Object raw) {
+        Set<String> result = new HashSet<>();
+        if (raw instanceof Collection<?>) {
+            for (Object item : (Collection<?>) raw) {
+                if (item != null) {
+                    result.add(String.valueOf(item));
+                }
+            }
+        } else if (raw instanceof String && !((String) raw).trim().isEmpty()) {
+            for (String part : ((String) raw).split(",")) {
+                if (!part.trim().isEmpty()) {
+                    result.add(part.trim());
+                }
+            }
+        }
+        return result;
+    }
+
+    private void setupFullscreenGestures() {
+        float density = context.getResources().getDisplayMetrics().density;
+        swipeFullscreenThresholdPx = Math.round(20f * density);
+
+        if (!(rootView instanceof BrowseRootLayout)) {
+            return;
+        }
+        final float pinchMinDeltaPx = Math.round(42f * density);
+        ((BrowseRootLayout) rootView).setGestureDelegate(new BrowseRootLayout.GestureDelegate() {
+            private boolean pinchActive = false;
+            private boolean pinchTriggered = false;
+            private float pinchStartSpan = 0f;
+
+            private float downX = 0f;
+            private float downY = 0f;
+            private float lastY = 0f;
+            private float topPullAccumPx = 0f;
+
+            @Override
+            public boolean onInterceptTouch(@NonNull MotionEvent ev) {
+                int action = ev.getActionMasked();
+                switch (action) {
+                    case MotionEvent.ACTION_DOWN:
+                        pinchActive = false;
+                        pinchTriggered = false;
+                        downX = ev.getX();
+                        downY = ev.getY();
+                        lastY = downY;
+                        topPullAccumPx = 0f;
+                        break;
+
+                    case MotionEvent.ACTION_POINTER_DOWN:
+                        if (ev.getPointerCount() >= 2 && isPinchEnabledForCurrentState()) {
+                            pinchActive = true;
+                            pinchTriggered = false;
+                            pinchStartSpan = computeTwoFingerSpan(ev);
+                            topPullAccumPx = 0f;
+                            return true;
+                        }
+                        break;
+
+                    case MotionEvent.ACTION_MOVE:
+                        if (pinchActive && ev.getPointerCount() >= 2) {
+                            return true;
+                        }
+                        if (ev.getPointerCount() == 1 && isFullscreen && exitSwipeUp
+                                && rvWorks != null && !rvWorks.canScrollVertically(-1)) {
+                            float dyFinger = ev.getY() - lastY;
+                            float totalDy = ev.getY() - downY;
+                            float totalDx = ev.getX() - downX;
+                            lastY = ev.getY();
+                            if (dyFinger > 0f && Math.abs(totalDy) > Math.abs(totalDx)) {
+                                topPullAccumPx += dyFinger;
+                                if (topPullAccumPx >= swipeFullscreenThresholdPx) {
+                                    topPullAccumPx = 0f;
+                                    exitFullscreen(true);
+                                }
+                            } else if (dyFinger < -4f) {
+                                topPullAccumPx = 0f;
+                            }
+                        } else {
+                            lastY = ev.getY();
+                        }
+                        break;
+
+                    case MotionEvent.ACTION_POINTER_UP:
+                    case MotionEvent.ACTION_UP:
+                    case MotionEvent.ACTION_CANCEL:
+                        if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL || ev.getPointerCount() <= 2) {
+                            pinchActive = false;
+                            pinchTriggered = false;
+                            topPullAccumPx = 0f;
+                        }
+                        break;
+                }
+                return false;
+            }
+
+            @Override
+            public boolean onTouch(@NonNull MotionEvent ev) {
+                int action = ev.getActionMasked();
+                if (!pinchActive) {
+                    return false;
+                }
+                switch (action) {
+                    case MotionEvent.ACTION_MOVE:
+                        if (ev.getPointerCount() >= 2 && !pinchTriggered) {
+                            float currentSpan = computeTwoFingerSpan(ev);
+                            if (!isFullscreen && enterPinchOut
+                                    && (currentSpan - pinchStartSpan) >= pinchMinDeltaPx
+                                    && (currentSpan / Math.max(1f, pinchStartSpan)) >= 1.18f) {
+                                pinchTriggered = true;
+                                enterFullscreen(true);
+                            } else if (isFullscreen && exitPinchIn
+                                    && (pinchStartSpan - currentSpan) >= pinchMinDeltaPx
+                                    && (currentSpan / Math.max(1f, pinchStartSpan)) <= 0.85f) {
+                                pinchTriggered = true;
+                                exitFullscreen(true);
+                            }
+                        }
+                        return true;
+
+                    case MotionEvent.ACTION_POINTER_UP:
+                    case MotionEvent.ACTION_UP:
+                    case MotionEvent.ACTION_CANCEL:
+                        if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL || ev.getPointerCount() <= 2) {
+                            pinchActive = false;
+                            pinchTriggered = false;
+                        }
+                        return true;
+
+                    default:
+                        return true;
+                }
+            }
+
+            private boolean isPinchEnabledForCurrentState() {
+                return (!isFullscreen && enterPinchOut) || (isFullscreen && exitPinchIn);
+            }
+
+            private float computeTwoFingerSpan(@NonNull MotionEvent ev) {
+                float dx = ev.getX(0) - ev.getX(1);
+                float dy = ev.getY(0) - ev.getY(1);
+                return (float) Math.hypot(dx, dy);
+            }
+        });
+    }
+
+    public static class BrowseRootLayout extends FrameLayout {
+
+        interface GestureDelegate {
+            boolean onInterceptTouch(@NonNull MotionEvent ev);
+
+            boolean onTouch(@NonNull MotionEvent ev);
+        }
+
+        @Nullable
+        private GestureDelegate gestureDelegate;
+
+        public BrowseRootLayout(@NonNull Context context) {
+            super(context);
+        }
+
+        public BrowseRootLayout(@NonNull Context context, @Nullable AttributeSet attrs) {
+            super(context, attrs);
+        }
+
+        public BrowseRootLayout(@NonNull Context context, @Nullable AttributeSet attrs, int defStyleAttr) {
+            super(context, attrs, defStyleAttr);
+        }
+
+        void setGestureDelegate(@Nullable GestureDelegate delegate) {
+            this.gestureDelegate = delegate;
+        }
+
+        @Override
+        public boolean onInterceptTouchEvent(MotionEvent ev) {
+            if (gestureDelegate != null && gestureDelegate.onInterceptTouch(ev)) {
+                return true;
+            }
+            return super.onInterceptTouchEvent(ev);
+        }
+
+        @Override
+        public boolean onTouchEvent(MotionEvent event) {
+            if (gestureDelegate != null && gestureDelegate.onTouch(event)) {
+                return true;
+            }
+            return super.onTouchEvent(event);
+        }
+    }
+
     public void onTabSelected() {
         if (pendingRestorePosition != null) {
             applyPendingScrollRestore();
         }
-        syncInShelfStatusInternal(false);
-        if (workAdapter != null) {
-            workAdapter.notifyDataSetChanged();
-        }
+        syncInShelfStatusInternal(true);
         triggerVisibleTranslationCheck();
     }
 
     public void onTabUnselected() {
-        if (pendingRestorePosition == null && !filterParams.isDefault() && workAdapter != null && workAdapter.getItemCount() > 0) {
-            Ao3ScrollPosition pos = captureCurrentScrollPosition();
-            if (storageService != null) {
-                storageService.updateAo3ScrollPosition(pos);
-                storageService.flushAo3Cache();
-            }
+        flushBrowseCacheState();
+    }
+
+    public void onPause() {
+        flushBrowseCacheState();
+    }
+
+    private void flushBrowseCacheState() {
+        if (storageService == null) {
+            return;
         }
+        if (pendingRestorePosition == null
+                && rootView != null
+                && rootView.getVisibility() == View.VISIBLE
+                && !filterParams.isDefault()
+                && workAdapter != null
+                && workAdapter.getWorksCount() > 0) {
+            Ao3ScrollPosition pos = captureCurrentScrollPosition();
+            storageService.updateAo3ScrollPosition(pos);
+        }
+        storageService.flushAo3Cache();
     }
 
     private void applyPendingScrollRestore() {
@@ -1645,11 +2687,13 @@ public class Ao3PageController implements Themable, Ao3WorkAdapter.OnWorkItemAct
             lm.scrollToPositionWithOffset(targetAdapterPos, -anchorOffset);
         }
 
-        // 首帧排版完成后解除恢复期防抖保护
-        rvWorks.post(() -> {
-            pendingRestorePosition = null;
-            isRestoringCache = false;
-        });
+        // 仅在视图已完成实际布局排版后解除恢复期防抖保护，避免首帧尚未 layout 就提前清空锚点
+        if (rvWorks.isLaidOut() && rvWorks.getWidth() > 0 && rvWorks.getHeight() > 0) {
+            rvWorks.post(() -> {
+                pendingRestorePosition = null;
+                isRestoringCache = false;
+            });
+        }
     }
 
     /**
@@ -1698,7 +2742,7 @@ public class Ao3PageController implements Themable, Ao3WorkAdapter.OnWorkItemAct
         if (rootView == null || rootView.getVisibility() != View.VISIBLE) {
             return;
         }
-        if (workAdapter == null || workAdapter.getItemCount() == 0 || filterParams.isDefault()) {
+        if (workAdapter == null || workAdapter.getWorksCount() == 0 || filterParams.isDefault()) {
             return;
         }
         Ao3ScrollPosition position = captureCurrentScrollPosition();
@@ -1741,23 +2785,25 @@ public class Ao3PageController implements Themable, Ao3WorkAdapter.OnWorkItemAct
         if (settingManager != null && settingsChangeListener != null) {
             settingManager.unregisterListener(settingsChangeListener);
         }
+        if (filterLayoutStore != null && filterLayoutChangeListener != null) {
+            filterLayoutStore.removeListener(filterLayoutChangeListener);
+        }
         if (translationController != null) {
             translationController.detach();
         }
-        if (pendingRestorePosition != null) {
-            return;
+        if (activeHistoryDialog != null && activeHistoryDialog.isShowing()) {
+            activeHistoryDialog.dismiss();
         }
-        if (rootView != null && rootView.getVisibility() == View.VISIBLE) {
-            if (!filterParams.isDefault() && workAdapter != null && workAdapter.getItemCount() > 0) {
-                Ao3ScrollPosition pos = captureCurrentScrollPosition();
-                if (storageService != null) {
-                    storageService.updateAo3ScrollPosition(pos);
-                    if (storageService instanceof io.github.lecret4.zreader.storage.StorageManager) {
-                        ((io.github.lecret4.zreader.storage.StorageManager) storageService).flushAo3Cache();
-                    }
-                }
-            }
+        if (activeFilterDialog != null && activeFilterDialog.isShowing()) {
+            activeFilterDialog.dismiss();
         }
+        if (filterHistoryQueue != null) {
+            filterHistoryQueue.flushSaveToDisk();
+        }
+        if (filterFavoriteStore != null) {
+            filterFavoriteStore.flushSaveToDisk();
+        }
+        flushBrowseCacheState();
     }
 
     private void hideKeyboard() {

@@ -231,7 +231,7 @@ public class GoogleGtxTranslationService implements ITranslationService {
     }
 
     private static String resolveStr(@StringRes int resId, Object... args) {
-        return UiText.res(resId, args).resolveOrNullContext(AppServices.getAppContext());
+        return UiText.res(resId, args).resolveOrNullContext(AppServices.getLocalizedAppContext());
     }
 
     private <T> void postSuccess(TranslationCallback<T> callback, T result) {

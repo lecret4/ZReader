@@ -33,6 +33,7 @@ public final class ThemeManager {
 
     private final List<WeakReference<Themable>> registeredThemables = new ArrayList<>();
     private volatile ThemePalette cachedAppPalette;
+    private volatile ThemePalette cachedAo3BrowsePalette;
     private volatile ThemePalette cachedReaderGlobalPalette;
 
     private ThemeManager(@NonNull Context context) {
@@ -40,20 +41,34 @@ public final class ThemeManager {
         this.settingsManager = SettingManager.getInstance(appContext);
 
         // 监听设置底层变更
-        this.settingsManager.registerListener(settingCtx -> {
+        this.settingsManager.registerListener((settingCtx, changedKeys) -> {
+            boolean appChanged = changedKeys.contains(SettingKey.APP_THEME);
+            boolean browseChanged = changedKeys.contains(SettingKey.AO3_CARD_FOLLOW_APP_THEME)
+                    || changedKeys.contains(SettingKey.AO3_BROWSE_THEME);
+            boolean readerChanged = changedKeys.contains(SettingKey.READER_THEME);
+            if (!appChanged && !browseChanged && !readerChanged) {
+                return;
+            }
             invalidatePaletteCache();
-            notifyThemeChanged(ThemeScope.app());
-            notifyThemeChanged(ThemeScope.readerGlobal());
-            if (settingCtx.isSingleBook() && settingCtx.getBookUri() != null) {
-                notifyThemeChanged(ThemeScope.readerBook(settingCtx.getBookUri(), settingCtx.getShelfId()));
-            } else if (settingCtx.isShelf() && settingCtx.getShelfId() != null) {
-                notifyThemeChanged(ThemeScope.readerShelf(settingCtx.getShelfId()));
+            if (appChanged) {
+                notifyThemeChanged(ThemeScope.app());
+            } else if (browseChanged) {
+                notifyThemeChanged(ThemeScope.ao3Browse());
+            }
+            if (readerChanged) {
+                notifyThemeChanged(ThemeScope.readerGlobal());
+                if (settingCtx.isSingleBook() && settingCtx.getBookUri() != null) {
+                    notifyThemeChanged(ThemeScope.readerBook(settingCtx.getBookUri(), settingCtx.getShelfId()));
+                } else if (settingCtx.isShelf() && settingCtx.getShelfId() != null) {
+                    notifyThemeChanged(ThemeScope.readerShelf(settingCtx.getShelfId()));
+                }
             }
         });
     }
 
     private void invalidatePaletteCache() {
         cachedAppPalette = null;
+        cachedAo3BrowsePalette = null;
         cachedReaderGlobalPalette = null;
     }
 
@@ -106,6 +121,9 @@ public final class ThemeManager {
     public synchronized void notifyThemeChanged(@NonNull ThemeScope changedScope) {
         if (changedScope.getType() == ThemeScope.Type.APP) {
             cachedAppPalette = null;
+            cachedAo3BrowsePalette = null;
+        } else if (changedScope.getType() == ThemeScope.Type.AO3_BROWSE) {
+            cachedAo3BrowsePalette = null;
         } else if (changedScope.getType() == ThemeScope.Type.READER_GLOBAL) {
             cachedReaderGlobalPalette = null;
         }
@@ -131,6 +149,9 @@ public final class ThemeManager {
     public ThemePalette resolvePalette(@Nullable ThemeScope scope) {
         if (scope == null || scope.getType() == ThemeScope.Type.APP) {
             return resolveAppPalette();
+        }
+        if (scope.getType() == ThemeScope.Type.AO3_BROWSE) {
+            return resolveAo3BrowsePalette();
         }
 
         boolean isReaderGlobal = (scope.getType() == ThemeScope.Type.READER_GLOBAL);
@@ -174,6 +195,29 @@ public final class ThemeManager {
     }
 
     // ==================== 智能选择器方法 (极简接入) ====================
+
+    /**
+     * 解析 AO3 浏览页面与作品卡片生效的配色方案（跟随 App 主题或使用独立浏览主题）
+     */
+    @NonNull
+    public ThemePalette resolveAo3BrowsePalette() {
+        ThemePalette cached = cachedAo3BrowsePalette;
+        if (cached != null) {
+            return cached;
+        }
+        boolean followApp = settingsManager == null
+                || Boolean.TRUE.equals(settingsManager.get(SettingKey.AO3_CARD_FOLLOW_APP_THEME, Boolean.class, true));
+        ThemePalette resolved;
+        if (followApp) {
+            resolved = resolveAppPalette();
+        } else {
+            io.github.lecret4.zreader.settings.model.ThemeSetting browseTheme =
+                    settingsManager.get(SettingKey.AO3_BROWSE_THEME, io.github.lecret4.zreader.settings.model.ThemeSetting.class);
+            resolved = browseTheme != null ? browseTheme.toThemePalette() : resolveAppPalette();
+        }
+        cachedAo3BrowsePalette = resolved;
+        return resolved;
+    }
 
     /**
      * 获取当前 App 主题调色盘

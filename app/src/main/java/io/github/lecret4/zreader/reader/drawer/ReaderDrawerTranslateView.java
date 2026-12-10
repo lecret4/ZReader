@@ -21,6 +21,7 @@ import io.github.lecret4.zreader.settings.definition.SettingKey;
 import io.github.lecret4.zreader.settings.definition.template.DialogSelectViewTemplate;
 import io.github.lecret4.zreader.settings.SettingManager;
 import io.github.lecret4.zreader.settings.model.SettingContext;
+import io.github.lecret4.zreader.translation.model.AIProfileManager;
 import io.github.lecret4.zreader.util.AppServices;
 import io.github.lecret4.zreader.util.TranslationUtils;
 import io.github.lecret4.zreader.translation.model.Language;
@@ -150,9 +151,7 @@ public class ReaderDrawerTranslateView {
 
     private void showTargetLanguageDialog() {
         SettingManager sm = settingsManager != null ? settingsManager : AppServices.getSettingManager();
-        String currentVal = (sm != null)
-                ? sm.get(SettingKey.TRANS_TARGET_LANG, String.class, settingCtx, "zh-CN")
-                : "zh-CN";
+        String currentVal = TranslationUtils.resolveEffectiveTargetLanguageCode(sm, settingCtx, context);
         DialogSelectViewTemplate template = SettingDefinitions.TRANS_TARGET_LANG.getViewTemplate(DialogSelectViewTemplate.class);
         template.showSelectionDialog(context, currentVal, newValue -> {
             if (listener != null && newValue != null) {
@@ -192,6 +191,7 @@ public class ReaderDrawerTranslateView {
     private SettingManager settingsManager;
     @NonNull
     private SettingContext settingCtx = SettingContext.global();
+    private boolean awaitingAiProfileLoad = false;
 
     public void setScopeContext(SettingManager settingsManager, @Nullable SettingContext settingCtx) {
         this.settingsManager = settingsManager;
@@ -207,13 +207,32 @@ public class ReaderDrawerTranslateView {
             tvTransSrcLang.setText(srcLang.getDisplayName(context));
         }
         if (tvTransTgtLang != null) {
-            String tgt = sm.get(SettingKey.TRANS_TARGET_LANG, String.class, settingCtx, "zh-CN");
+            String tgt = TranslationUtils.resolveEffectiveTargetLanguageCode(sm, settingCtx, context);
             Language tgtLang = Language.from(tgt);
             tvTransTgtLang.setText(tgtLang != Language.UNKNOWN
                     ? tgtLang.getDisplayName(context)
-                    : (tgt != null && !tgt.isEmpty() ? tgt : context.getString(io.github.lecret4.zreader.R.string.lang_zh_cn)));
+                    : tgt);
         }
         if (tvTransModelChip != null) {
+            Object method = sm.get(SettingKey.TRANSLATION_METHOD, settingCtx);
+            boolean isAiMethod = !SettingDefinitions.isLocalTranslation(method)
+                    && !SettingDefinitions.isMachineTranslation(method);
+            if (isAiMethod) {
+                AIProfileManager aiMgr = AIProfileManager.getInstance(context);
+                if (!aiMgr.isLoaded()) {
+                    tvTransModelChip.setText("GPT-4o-mini");
+                    if (!awaitingAiProfileLoad) {
+                        awaitingAiProfileLoad = true;
+                        aiMgr.runWhenLoaded(() -> {
+                            awaitingAiProfileLoad = false;
+                            if (tvTransModelChip != null) {
+                                refreshTranslationSettings();
+                            }
+                        });
+                    }
+                    return;
+                }
+            }
             String engineName = TranslationUtils.resolveEngineDisplayName(sm, settingCtx);
             tvTransModelChip.setText(engineName);
         }

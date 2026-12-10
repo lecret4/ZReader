@@ -27,7 +27,7 @@ import android.widget.Toast;
 import androidx.activity.OnBackPressedCallback;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
-import androidx.appcompat.app.AppCompatActivity;
+import io.github.lecret4.zreader.common.ui.BaseActivity;
 import androidx.recyclerview.widget.ItemTouchHelper;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
@@ -69,7 +69,7 @@ import java.util.Set;
  *    支持“保存并继续”快速连录；支持 全局 / 单个书架 / 单本书籍 三选一互斥切换；
  *    编辑支持内联两步确认删除，无需弹窗中断操作心流。
  */
-public class GlossaryActivity extends AppCompatActivity
+public class GlossaryActivity extends BaseActivity
         implements GlossaryAdapter.OnItemActionListener, Themable {
 
     private static final int FILTER_ALL = 0;

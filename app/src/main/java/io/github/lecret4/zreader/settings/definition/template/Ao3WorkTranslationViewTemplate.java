@@ -222,6 +222,15 @@ public class Ao3WorkTranslationViewTemplate extends ViewTemplate {
             initialPalette = ThemePalette.getDefaultReader();
         }
 
+        boolean hasNonCjkLabel = false;
+        for (SectionInfo s : sections) {
+            if (!isAllCjk(context.getString(s.labelRes))) {
+                hasNonCjkLabel = true;
+                break;
+            }
+        }
+        int leftWidthDp = hasNonCjkLabel ? 96 : 65;
+
         int resetSize = (int) (24 * density);
         int baseMinHeightPx = (int) (MIN_ROW_HEIGHT_DP * density);
 
@@ -249,7 +258,7 @@ public class Ao3WorkTranslationViewTemplate extends ViewTemplate {
             leftBtn.setForeground(ContextCompat.getDrawable(context, outValue.resourceId));
 
             LinearLayout.LayoutParams leftParams = new LinearLayout.LayoutParams(
-                    (int) (65 * density), LinearLayout.LayoutParams.MATCH_PARENT);
+                    (int) (leftWidthDp * density), LinearLayout.LayoutParams.MATCH_PARENT);
             leftBtn.setLayoutParams(leftParams);
 
             View indicator = new View(context);
@@ -267,7 +276,7 @@ public class Ao3WorkTranslationViewTemplate extends ViewTemplate {
             FrameLayout.LayoutParams leftContentParams = new FrameLayout.LayoutParams(
                     FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.WRAP_CONTENT);
             leftContentParams.gravity = Gravity.CENTER;
-            leftContent.setPadding((int) (6 * density), (int) (6 * density), (int) (4 * density), (int) (6 * density));
+            leftContent.setPadding((int) (6 * density), (int) (6 * density), (int) (5 * density), (int) (6 * density));
             leftContent.setLayoutParams(leftContentParams);
 
             TextView tvLabel = new TextView(context);
@@ -277,13 +286,17 @@ public class Ao3WorkTranslationViewTemplate extends ViewTemplate {
                 displayLabel = displayLabel.substring(0, 2) + "\n" + displayLabel.substring(2);
             }
             tvLabel.setText(displayLabel);
-            tvLabel.setTextSize(13f);
+            tvLabel.setTextSize(hasNonCjkLabel ? 11.5f : 13f);
             tvLabel.setGravity(Gravity.CENTER);
             tvLabel.setLineSpacing(0f, 1.15f);
             tvLabel.setTypeface(null, Typeface.BOLD);
+            if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.M) {
+                tvLabel.setHyphenationFrequency(android.text.Layout.HYPHENATION_FREQUENCY_NONE);
+            }
             tvLabel.setTextColor(Color.parseColor("#2563EB"));
             LinearLayout.LayoutParams labelParams = new LinearLayout.LayoutParams(
-                    LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+                    hasNonCjkLabel ? LinearLayout.LayoutParams.MATCH_PARENT : LinearLayout.LayoutParams.WRAP_CONTENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT);
             labelParams.gravity = Gravity.CENTER_HORIZONTAL;
             tvLabel.setLayoutParams(labelParams);
             leftContent.addView(tvLabel);

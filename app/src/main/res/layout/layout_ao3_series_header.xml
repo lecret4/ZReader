@@ -7,23 +7,27 @@
     android:layout_height="wrap_content"
     android:orientation="vertical">
 
-    <com.google.android.material.card.MaterialCardView
+    <FrameLayout
         android:id="@+id/card_series_info"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginStart="12dp"
-        android:layout_marginEnd="12dp"
+        android:layout_marginStart="8dp"
+        android:layout_marginEnd="8dp"
         android:layout_marginTop="12dp"
-        android:layout_marginBottom="8dp"
-        app:cardCornerRadius="8dp"
-        app:cardElevation="1dp"
-        app:strokeWidth="1dp">
+        android:layout_marginBottom="8dp">
 
         <LinearLayout
+            android:id="@+id/layout_series_card_inner"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:orientation="vertical"
-            android:padding="14dp">
+            android:orientation="vertical">
+
+            <LinearLayout
+                android:id="@+id/layout_series_card_content"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:padding="14dp">
 
             <!-- 顶部行：标题/作者 (左侧) 与 翻译进度指示器 (右侧) -->
             <LinearLayout
@@ -46,7 +50,7 @@
                         android:textSize="17sp"
                         android:textStyle="bold"
                         android:textColor="#2A2421"
-                        tools:text="示例系列名称" />
+                        tools:text="Sample Series Name" />
 
                     <!-- 作者信息 -->
                     <TextView
@@ -56,7 +60,7 @@
                         android:layout_marginTop="4dp"
                         android:textSize="13sp"
                         android:textColor="#990000"
-                        tools:text="by 作者名" />
+                        tools:text="by Author Name" />
 
                 </LinearLayout>
 
@@ -79,7 +83,7 @@
                 android:layout_marginTop="8dp"
                 android:textSize="11sp"
                 android:textColor="#8C7B70"
-                tools:text="始于: 2024-01-01 · 更新于: 2025-01-01" />
+                tools:text="Begun: 2024-01-01 · Updated: 2025-01-01" />
 
             <!-- 统计数据 (字数、篇数、完结、书签) -->
             <TextView
@@ -89,7 +93,7 @@
                 android:layout_marginTop="4dp"
                 android:textSize="12sp"
                 android:textColor="#736152"
-                tools:text="字数: 25.8k · 篇数: 3 · 完结: 是 · 书签: 42" />
+                tools:text="Words: 25.8k · Works: 3 · Complete: Yes · Bookmarks: 42" />
 
             <!-- 系列简介容器 -->
             <LinearLayout
@@ -118,7 +122,7 @@
                     android:textSize="13sp"
                     android:textColor="#2A2421"
                     android:lineSpacingExtra="2dp"
-                    tools:text="这是系列的详细简介内容..." />
+                    tools:text="Series description goes here..." />
             </LinearLayout>
 
             <!-- 系列说明/Notes 容器 -->
@@ -148,12 +152,14 @@
                     android:textSize="12sp"
                     android:textColor="#736152"
                     android:lineSpacingExtra="2dp"
-                    tools:text="这是作者对系列的补充说明..." />
+                    tools:text="Series author notes go here..." />
             </LinearLayout>
 
         </LinearLayout>
 
-    </com.google.android.material.card.MaterialCardView>
+        </LinearLayout>
+
+    </FrameLayout>
 
     <!-- 系列作品列表区标题栏 -->
     <LinearLayout
@@ -182,7 +188,7 @@
             android:layout_height="wrap_content"
             android:textSize="12sp"
             android:textColor="#990000"
-            tools:text="共 3 篇" />
+            tools:text="3 works" />
 
     </LinearLayout>
 

@@ -1,0 +1,109 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/sheet_display"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical"
+    android:clickable="true"
+    android:focusable="false"
+    android:focusableInTouchMode="false"
+    android:descendantFocusability="afterDescendants"
+    android:clipChildren="false"
+    android:clipToPadding="false"
+    android:visibility="gone">
+
+    <androidx.viewpager2.widget.ViewPager2
+        android:id="@+id/vp_display_drawer"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:clipChildren="false"
+        android:clipToPadding="false" />
+
+    <View
+        android:id="@+id/display_tab_divider"
+        android:layout_width="match_parent"
+        android:layout_height="1dp"
+        android:background="#14463C30" />
+
+    <!-- 底部固定选项卡：常规、排版、字体、主题、其它 -->
+    <LinearLayout
+        android:id="@+id/display_tab_bar"
+        android:layout_width="match_parent"
+        android:layout_height="35dp"
+        android:orientation="horizontal"
+        android:gravity="center_vertical"
+        android:paddingStart="12dp"
+        android:paddingEnd="12dp">
+
+        <TextView
+            android:id="@+id/tab_display_general"
+            android:layout_width="0dp"
+            android:layout_height="26dp"
+            android:layout_weight="1"
+            android:gravity="center"
+            android:maxLines="1"
+            android:text="@string/reader_display_tab_general"
+            android:textSize="11.5sp"
+            android:textStyle="bold"
+            android:textColor="#3E5F75"
+            android:clickable="true"
+            android:focusable="true" />
+
+        <TextView
+            android:id="@+id/tab_display_layout"
+            android:layout_width="0dp"
+            android:layout_height="26dp"
+            android:layout_weight="1"
+            android:layout_marginStart="4dp"
+            android:gravity="center"
+            android:maxLines="1"
+            android:text="@string/reader_display_tab_layout"
+            android:textSize="11.5sp"
+            android:textColor="#7A7266"
+            android:clickable="true"
+            android:focusable="true" />
+
+        <TextView
+            android:id="@+id/tab_display_font"
+            android:layout_width="0dp"
+            android:layout_height="26dp"
+            android:layout_weight="1"
+            android:layout_marginStart="4dp"
+            android:gravity="center"
+            android:maxLines="1"
+            android:text="@string/reader_display_tab_font"
+            android:textSize="11.5sp"
+            android:textColor="#7A7266"
+            android:clickable="true"
+            android:focusable="true" />
+
+        <TextView
+            android:id="@+id/tab_display_theme"
+            android:layout_width="0dp"
+            android:layout_height="26dp"
+            android:layout_weight="1"
+            android:layout_marginStart="4dp"
+            android:gravity="center"
+            android:maxLines="1"
+            android:text="@string/reader_display_tab_theme"
+            android:textSize="11.5sp"
+            android:textColor="#7A7266"
+            android:clickable="true"
+            android:focusable="true" />
+
+        <TextView
+            android:id="@+id/tab_display_other"
+            android:layout_width="0dp"
+            android:layout_height="26dp"
+            android:layout_weight="1"
+            android:layout_marginStart="4dp"
+            android:gravity="center"
+            android:maxLines="1"
+            android:text="@string/reader_display_tab_other"
+            android:textSize="11.5sp"
+            android:textColor="#7A7266"
+            android:clickable="true"
+            android:focusable="true" />
+    </LinearLayout>
+</LinearLayout>

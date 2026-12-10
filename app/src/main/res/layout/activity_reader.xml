@@ -9,6 +9,21 @@
     android:clipToPadding="false"
     android:background="@color/reader_bg_parchment">
 
+    <!-- Custom Reader Background Image & Readability Scrim -->
+    <ImageView
+        android:id="@+id/iv_reader_bg_image"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:scaleType="centerCrop"
+        android:visibility="gone"
+        tools:ignore="ContentDescription" />
+
+    <View
+        android:id="@+id/view_reader_bg_overlay"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:visibility="gone" />
+
     <!-- Continuous Reading RecyclerView: 支持全书无缝上下滑动 -->
     <androidx.recyclerview.widget.RecyclerView
         android:id="@+id/reader_recycler_view"
@@ -19,6 +34,23 @@
         android:paddingBottom="24dp"
         android:scrollbars="none" />
 
+    <!-- Horizontal Paged Reading ViewPager2: 支持左右滑动/覆盖翻页 -->
+    <androidx.viewpager2.widget.ViewPager2
+        android:id="@+id/reader_view_pager"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:clipChildren="false"
+        android:clipToPadding="false"
+        android:visibility="gone" />
+
+    <!-- Non-transparent Status Bar Background Strip (when status bar is visible & non-transparent) -->
+    <View
+        android:id="@+id/view_reader_status_bar_bg"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_gravity="top"
+        android:visibility="gone" />
+
     <!-- File Loading Indicator -->
     <ProgressBar
         android:id="@+id/reader_loading_progress"
@@ -28,22 +60,34 @@
         android:indeterminateTint="@color/brand_primary"
         android:visibility="gone" />
 
-    <!-- Scrim Backdrop for Drawer (无模糊轻量遮罩，点击即收起抽屉) -->
+    <!-- Backdrop for Drawer (无遮罩色差，点击即收起抽屉) -->
     <View
         android:id="@+id/drawer_scrim_backdrop"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:background="#2614100C"
+        android:background="@android:color/transparent"
         android:visibility="gone"
         android:alpha="0"
         android:clickable="true"
         android:focusable="true" />
 
-    <!-- Top Control Bar (Overlay) -->
-    <include layout="@layout/layout_reader_top_bar" />
+    <!-- Top Control Bar (Overlay, 懒加载) -->
+    <ViewStub
+        android:id="@+id/stub_reader_top_bar"
+        android:inflatedId="@+id/reader_top_bar"
+        android:layout="@layout/layout_reader_top_bar"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_gravity="top" />
 
-    <!-- Bottom Control Console & Integrated Drawer (Overlay) -->
-    <include layout="@layout/layout_reader_bottom_console" />
+    <!-- Bottom Control Console & Integrated Drawer (Overlay, 懒加载) -->
+    <ViewStub
+        android:id="@+id/stub_reader_bottom_console"
+        android:inflatedId="@+id/bottom_console_dock"
+        android:layout="@layout/layout_reader_bottom_console"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_gravity="bottom" />
 
     <!-- Kudos Floating Action Button (Overlay) -->
     <include layout="@layout/layout_reader_kudos_button" />

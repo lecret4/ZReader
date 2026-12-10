@@ -1,305 +1,297 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- 阅读器示例书籍：无实际文件时默认加载的精选示例标题 -->
-    <string name="reader_sample_title">精选作品 (示例)</string>
+    <!-- Reader sample book: default fallback title -->
+    <string name="reader_sample_title">Featured Story (Sample)</string>
 
-    <!-- 阅读器顶部栏：更多选项菜单图标的无障碍描述 -->
-    <string name="reader_options_desc">选项</string>
+    <!-- Reader top bar: options accessibility description -->
+    <string name="reader_options_desc">Options</string>
 
-    <!-- 阅读器顶部菜单：将当前打开的作品加入书架菜单项 -->
-    <string name="reader_menu_add_to_shelf">加入书架</string>
+    <!-- Reader top menu: Add to Shelf -->
+    <string name="reader_menu_add_to_shelf">Add to Shelf</string>
 
-    <!-- 阅读器顶部菜单：重新解析小说章节菜单项 -->
-    <string name="menu_reader_parse_chapters">解析章节</string>
+    <!-- Reader top menu: Parse Chapters -->
+    <string name="menu_reader_parse_chapters">Parse Chapters</string>
 
-    <!-- 阅读器顶部菜单：打开阅读器设置菜单项 -->
-    <string name="reader_menu_settings">设置</string>
+    <!-- Reader top menu: Settings -->
+    <string name="reader_menu_settings">Settings</string>
 
-    <!-- 阅读器底部控制台：上一章按钮 -->
-    <string name="reader_prev_chapter">上一章</string>
+    <!-- Reader bottom console: Previous Chapter -->
+    <string name="reader_prev_chapter">Prev</string>
 
-    <!-- 阅读器底部控制台：下一章按钮 -->
-    <string name="reader_next_chapter">下一章</string>
+    <!-- Reader bottom console: Next Chapter -->
+    <string name="reader_next_chapter">Next</string>
 
-    <!-- 阅读器目录抽屉：顶部主标题（书籍目录） -->
-    <string name="reader_catalog_title">书籍目录</string>
+    <!-- Reader catalog drawer: main title -->
+    <string name="reader_catalog_title">Chapters</string>
 
-    <!-- 阅读器目录抽屉：章节数初始占位 -->
-    <string name="reader_catalog_count_initial">共 0 章</string>
+    <!-- Reader catalog drawer: initial count placeholder -->
+    <string name="reader_catalog_count_initial">0 chapters</string>
 
-    <!-- 阅读器目录抽屉：重新解析按钮 -->
-    <string name="reader_catalog_reparse">重新解析</string>
+    <!-- Reader catalog drawer: reparse button -->
+    <string name="reader_catalog_reparse">Reparse</string>
 
-    <!-- 阅读器目录抽屉：进入规则编辑页按钮 -->
-    <string name="reader_catalog_change_rules">更改规则</string>
+    <!-- Reader catalog drawer: change rules button -->
+    <string name="reader_catalog_change_rules">Edit Rules</string>
 
-    <!-- 阅读器目录列表条目：当前正在阅读章节标记 -->
-    <string name="reader_catalog_reading_badge">在读</string>
+    <!-- Reader catalog item: current reading badge -->
+    <string name="reader_catalog_reading_badge">Reading</string>
 
-    <!-- 阅读器抽屉作用域标签：全局 -->
-    <string name="reader_scope_global">全局</string>
+    <!-- Reader drawer scope tab: Global -->
+    <string name="reader_scope_global">Global</string>
 
-    <!-- 阅读器抽屉作用域标签：书架 -->
-    <string name="reader_scope_shelf">书架</string>
+    <!-- Reader drawer scope tab: Shelf -->
+    <string name="reader_scope_shelf">Shelf</string>
 
-    <!-- 阅读器抽屉作用域标签：单本 -->
-    <string name="reader_scope_book">单本</string>
+    <!-- Reader drawer scope tab: Book -->
+    <string name="reader_scope_book">Book</string>
 
-    <!-- 阅读器术语抽屉作用域标签：当前作品 -->
-    <string name="reader_scope_work">当前作品</string>
+    <!-- Reader glossary drawer scope tab: Current Work -->
+    <string name="reader_scope_work">This Work</string>
 
-    <!-- 阅读器章节规则页：正则表达式输入框提示 -->
-    <string name="reader_regex_hint">输入章节正则匹配规则（留空恢复默认）</string>
+    <!-- Reader chapter regex page: input hint -->
+    <string name="reader_regex_hint">Enter chapter regex pattern (leave blank for default)</string>
 
-    <!-- 阅读器章节规则页：规则生效提示文案 -->
-    <string name="reader_regex_default_notice">留空使用默认 · 回到目录自动保存</string>
+    <!-- Reader chapter regex page: notice -->
+    <string name="reader_regex_default_notice">Blank uses default · Auto-saves on returning to Chapters</string>
 
-    <!-- 阅读器章节规则页：保存规则按钮 -->
-    <string name="reader_regex_save">保存规则</string>
+    <!-- Reader chapter regex page: save button -->
+    <string name="reader_regex_save">Save Rule</string>
 
-    <!-- 阅读器显示面板：字号标题 -->
-    <string name="reader_console_font_size">字号</string>
+    <!-- Reader display panel: Font Size -->
+    <string name="reader_console_font_size">Size</string>
 
-    <!-- 阅读器显示面板：行距标题 -->
-    <string name="reader_console_line_spacing">行距</string>
+    <!-- Reader display panel: Line Spacing -->
+    <string name="reader_console_line_spacing">Line</string>
 
-    <!-- 阅读器显示面板：行距预设 - 紧凑 -->
-    <string name="reader_console_spacing_compact">紧凑</string>
+    <!-- Reader display panel: Line spacing compact -->
+    <string name="reader_console_spacing_compact">Compact</string>
 
-    <!-- 阅读器显示面板：行距预设 - 舒适 -->
-    <string name="reader_console_spacing_comfort">舒适</string>
+    <!-- Reader display panel: Line spacing comfort -->
+    <string name="reader_console_spacing_comfort">Comfort</string>
 
-    <!-- 阅读器显示面板：行距预设 - 宽松 -->
-    <string name="reader_console_spacing_loose">宽松</string>
+    <!-- Reader display panel: Line spacing loose -->
+    <string name="reader_console_spacing_loose">Loose</string>
 
-    <!-- 阅读器显示面板：段距标题 -->
-    <string name="reader_console_para_spacing">段距</string>
+    <!-- Reader display panel: Paragraph Spacing -->
+    <string name="reader_console_para_spacing">Para</string>
 
-    <!-- 阅读器底部栏标签：目录 -->
-    <string name="reader_console_tab_catalog">目录</string>
+    <!-- Reader bottom bar tab: Catalog -->
+    <string name="reader_console_tab_catalog">Chapters</string>
 
-    <!-- 阅读器底部栏标签：显示 -->
-    <string name="reader_console_tab_display">显示</string>
+    <!-- Reader bottom bar tab: Display -->
+    <string name="reader_console_tab_display">Display</string>
 
-    <!-- 阅读器底部栏标签：翻译 -->
-    <string name="reader_console_tab_translate">翻译</string>
+    <!-- Reader bottom bar tab: Translate -->
+    <string name="reader_console_tab_translate">Translate</string>
 
-    <!-- 阅读器底部栏标签：设置 -->
-    <string name="reader_console_tab_settings">设置</string>
+    <!-- Reader bottom bar tab: Settings -->
+    <string name="reader_console_tab_settings">Settings</string>
 
-    <!-- 阅读器术语抽屉：忽略大小写复选标签 -->
-    <string name="reader_glossary_ignore_case">忽略大小写</string>
+    <!-- Reader glossary drawer: Ignore case -->
+    <string name="reader_glossary_ignore_case">Ignore case</string>
 
-    <!-- 阅读器术语抽屉：原文输入框提示 -->
-    <string name="reader_glossary_source_hint">原文</string>
+    <!-- Reader glossary drawer: Source hint -->
+    <string name="reader_glossary_source_hint">Source term</string>
 
-    <!-- 阅读器术语抽屉：译文输入框提示 -->
-    <string name="reader_glossary_target_hint">译文</string>
+    <!-- Reader glossary drawer: Target hint -->
+    <string name="reader_glossary_target_hint">Translation</string>
 
-    <!-- 阅读器翻译抽屉：翻译整本按钮 -->
-    <string name="reader_trans_full_book">翻译整本</string>
+    <!-- Reader translate drawer: Translate Full Book -->
+    <string name="reader_trans_full_book">Translate Book</string>
 
-    <!-- 阅读器翻译抽屉：清空缓存按钮 -->
-    <string name="reader_trans_clear_cache">清空缓存</string>
+    <!-- Reader translate drawer: Clear Cache -->
+    <string name="reader_trans_clear_cache">Clear Cache</string>
 
-    <!-- 阅读器翻译抽屉：跳转自定义译文显示按钮 -->
-    <string name="reader_trans_customize_display">自定义译文显示 ➔</string>
+    <!-- Reader translate drawer: Customize display button -->
+    <string name="reader_trans_customize_display">Display Options ➔</string>
 
-    <!-- 阅读器翻译抽屉：开始翻译主按钮 -->
-    <string name="reader_trans_start">开始翻译</string>
+    <!-- Reader translate drawer: Start translation button -->
+    <string name="reader_trans_start">Translate</string>
 
-    <!-- 阅读器底部点赞悬浮按钮的无障碍描述 -->
-    <string name="reader_kudos_cd">给予作者 Kudos 点赞</string>
+    <!-- Reader floating kudos button accessibility -->
+    <string name="reader_kudos_cd">Leave Kudos for the creator</string>
 
-    <!-- 章节解析器：首章正则之前的前置内容默认标题 -->
-    <string name="reader_prologue_title">序章 / 开篇</string>
+    <!-- Chapter parser: prologue fallback title -->
+    <string name="reader_prologue_title">Prologue</string>
 
-    <!-- 章节数据模型：空标题默认章节命名格式 -->
-    <string name="reader_chapter_part_format">第 %d 部分</string>
+    <!-- Chapter model: untitled chapter fallback -->
+    <string name="reader_chapter_part_format">Part %d</string>
 
-    <!-- 章节缓存反序列化：默认章节标题格式 -->
-    <string name="reader_chapter_index_format">第 %d 章</string>
+    <!-- Chapter cache: default chapter title -->
+    <string name="reader_chapter_index_format">Chapter %d</string>
 
-    <!-- 文档数据源异常：本地文件不存在 -->
-    <string name="reader_err_file_not_found">文件不存在: %s</string>
+    <!-- Document source error: file not found -->
+    <string name="reader_err_file_not_found">File not found: %s</string>
 
-    <!-- 文档解析异常：无法解析文件路径 -->
-    <string name="reader_err_uri_resolve_failed">无法解析文件路径: %s</string>
+    <!-- Document parse error: cannot resolve path -->
+    <string name="reader_err_uri_resolve_failed">Unable to resolve file path: %s</string>
 
-    <!-- SAF 数据源异常：无法打开文件描述符 -->
-    <string name="reader_err_saf_open_failed">无法打开 SAF 文件描述符: %s</string>
+    <!-- SAF source error: cannot open descriptor -->
+    <string name="reader_err_saf_open_failed">Unable to open SAF file descriptor: %s</string>
 
-    <!-- SAF 数据源异常：ParcelFileDescriptor 为空 -->
-    <string name="reader_err_pfd_null">ParcelFileDescriptor 不能为空</string>
+    <!-- SAF source error: ParcelFileDescriptor null -->
+    <string name="reader_err_pfd_null">ParcelFileDescriptor cannot be null</string>
 
-    <!-- 错误日志来源标签：阅读进度 -->
-    <string name="error_src_reading_progress">阅读进度</string>
+    <!-- Error log source: Reading Progress -->
+    <string name="error_src_reading_progress">Reading Progress</string>
 
-    <!-- 阅读器划词翻译提示：选中文本为空 -->
-    <string name="reader_toast_selection_empty">选中文本为空</string>
+    <!-- Reader selection translation: empty -->
+    <string name="reader_toast_selection_empty">Selected text is empty</string>
 
-    <!-- 阅读器功能开发中提示 -->
-    <string name="reader_toast_feature_wip">这个功能还没有做好噢 :(</string>
+    <!-- Reader WIP toast -->
+    <string name="reader_toast_feature_wip">This feature is not ready yet :(</string>
 
-    <!-- 阅读器内置示例文档标题 -->
-    <string name="reader_sample_doc_title">阅读演示文本 (示例)</string>
+    <!-- Reader built-in sample document title -->
+    <string name="reader_sample_doc_title">Reading Demo (Sample)</string>
 
-    <!-- 阅读器内置示例文档章节标题格式 -->
-    <string name="reader_sample_chapter_title_format">第%1$d章 晨光与远山 (%2$02d)</string>
+    <!-- Reader built-in sample chapter title format -->
+    <string name="reader_sample_chapter_title_format">Chapter %1$d: Morning Light (%2$02d)</string>
 
-    <!-- 阅读器内置示例文本正文内容 -->
-    <string name="reader_sample_body">\u0020\u0020\u0020\u0020清晨的微风穿过静谧的树林，远处连绵的山峰在薄雾中若隐若现。旅人驻足片刻，整理好行装，继续踏上通往未知远方的漫长旅程。\n\n\u0020\u0020\u0020\u0020阳光透过稀疏的枝叶洒落在林间小径上，形成斑驳柔和的光影。路旁野花静静绽放，露珠在微光中闪烁着清澈的光芒。\n\n\u0020\u0020\u0020\u0020“生活就像一本未翻开的书卷，”旅人自言自语道，“每一页都写满了未知的风景与偶然的邂逅。”\n\n\u0020\u0020\u0020\u0020他沿着蜿蜒的石径向前走去，身后的脚印在晨雾中渐渐淡去。溪水在石缝间欢快地流淌，发出清脆悦耳的叮咚声响。\n\n\u0020\u0020\u0020\u0020远处传来清晨的钟声，悠扬而深远，回荡在空旷的山谷之间。鸟儿在枝头欢快地歌唱，为新的一天拉开序幕。\n\n\u0020\u0020\u0020\u0020前方的路途依然漫长，但在晨光与希望的指引下，每一步都显得踏实而坚定。\n\n\u0020\u0020\u0020\u0020【阅读格式与排版渲染示例】：\n\u0020\u0020\u0020\u0020Characters: 角色A, 角色B\n\u0020\u0020\u0020\u0020Relationship: 角色A &amp; 角色B (Gen)\n\u0020\u0020\u0020\u0020Tags: 晨光, 远山, 旅行, 随笔\n\n\u0020\u0020\u0020\u0020“每一个故事的开端，都源于一次不期而遇的旅途。无论时代怎样变迁，文字的魅力永远在于纸墨之间所流淌的温度与回响。”\n</string>
+    <!-- Reader built-in sample body -->
+    <string name="reader_sample_body">\u0020\u0020\u0020\u0020A cool morning breeze drifted through the quiet woods, while distant ridges appeared faintly behind thin bands of mist. The traveler paused for a moment, adjusted their pack, and continued down the winding trail toward the horizon.\n\n\u0020\u0020\u0020\u0020Sunlight filtered through sparse leaves, scattering soft patterns across the path. Wildflowers bloomed quietly along the verge, dewdrops catching the clear dawn light.\n\n\u0020\u0020\u0020\u0020\"Life is like an unopened book,\" the traveler murmured to themselves, \"every page filled with unseen landscapes and chance encounters.\"\n\n\u0020\u0020\u0020\u0020Following the stone footpath, their footprints faded slowly in the mist behind them. A clear stream sang between smooth pebbles, its gentle murmur echoing across the valley.\n\n\u0020\u0020\u0020\u0020Far off, a morning bell rang out, clear and steady. Birds began to sing in the branches overhead, welcoming the start of a new day.\n\n\u0020\u0020\u0020\u0020The road ahead remained long, yet guided by morning light and quiet hope, every step felt steady and sure.\n\n\u0020\u0020\u0020\u0020[Typography &amp; Layout Preview]:\n\u0020\u0020\u0020\u0020Characters: Character A, Character B\n\u0020\u0020\u0020\u0020Relationship: Character A &amp; Character B (Gen)\n\u0020\u0020\u0020\u0020Tags: Morning Light, Mountains, Travel, Slice of Life\n\n\u0020\u0020\u0020\u0020\"Every story begins with an unexpected journey. No matter how times change, the warmth of words lives on between page and ink.\"\n</string>
 
-    <!-- 阅读器自动恢复阅读失败提示 -->
-    <string name="reader_toast_last_work_unavailable">上次阅读的作品已不可用</string>
+    <!-- Reader auto-resume unavailable toast -->
+    <string name="reader_toast_last_work_unavailable">Last opened work is no longer available</string>
 
-    <!-- 阅读器打开本地文件失败提示 -->
-    <string name="reader_toast_open_file_failed">打开文件失败: %s</string>
-
-    <!-- 错误日志来源标签：阅读器加载书籍 -->
-    <string name="error_src_reader_load_book">阅读器加载书籍</string>
-
-    <!-- 错误日志来源标签：阅读器解析文件 -->
-    <string name="error_src_reader_parse_file">阅读器解析文件</string>
-
-    <!-- 错误日志来源标签：阅读器异步分章 -->
-    <string name="error_src_reader_async_chapters">阅读器异步分章</string>
-
-    <!-- 错误日志原因：异步章节解析失败 -->
-    <string name="error_msg_reader_async_chapters_failed">异步章节解析失败</string>
-
-    <!-- 错误日志来源标签：阅读器示例文本 -->
-    <string name="error_src_reader_sample_text">阅读器示例文本</string>
-
-    <!-- 错误日志原因：加载示例文本失败 -->
-    <string name="error_msg_reader_sample_load_failed">加载示例文本失败</string>
-
-    <!-- 阅读器清空翻译缓存弹窗标题 -->
-    <string name="reader_clear_cache_dialog_title">清空翻译缓存</string>
-
-    <!-- 阅读器清空翻译缓存弹窗正文 -->
-    <string name="reader_clear_cache_dialog_msg">清空后会重新进行翻译，确定清空吗？</string>
-
-    <!-- 阅读器正在清理翻译缓存提示 -->
-    <string name="reader_toast_clearing_cache">正在清理翻译缓存，请稍候...</string>
-
-    <!-- 错误日志来源标签：清理翻译缓存 -->
-    <string name="error_src_reader_clear_cache">清理翻译缓存</string>
-
-    <!-- 错误日志原因：清空翻译缓存失败 -->
-    <string name="error_msg_reader_clear_cache_failed">清空翻译缓存失败</string>
-
-    <!-- 阅读器清空翻译缓存完成提示（含数量） -->
-    <string name="reader_toast_cleared_cache_count">已清空翻译缓存，共清理 %d 条记录</string>
-
-    <!-- 阅读器清空翻译缓存完成提示（无历史记录） -->
-    <string name="reader_toast_cleared_cache_empty">已清空翻译缓存，当前无历史缓存记录</string>
-
-    <!-- 阅读器手动解析章节前校验：未加载有效文档 -->
-    <string name="reader_toast_no_document">未加载有效文档</string>
-
-    <!-- 阅读器手动解析章节提示：AO3 作品专用模型 -->
-    <string name="reader_toast_ao3_chapter_model">AO3 作品无需使用正则来解析章节</string>
-
-    <!-- 阅读器正在重新解析章节目录提示 -->
-    <string name="reader_toast_reparsing_chapters">正在重新解析章节目录...</string>
-
-    <!-- 阅读器手动解析章节成功提示 -->
-    <string name="reader_toast_chapters_parsed">章节解析成功，共识别 %d 章</string>
-
-    <!-- 阅读器手动解析章节无匹配回退提示 -->
-    <string name="reader_toast_chapters_fallback_single">未能匹配到章节，已恢复为单章模式</string>
-
-    <!-- 错误日志来源标签：阅读器章节解析 -->
-    <string name="error_src_reader_chapter_parse">阅读器章节解析</string>
-
-    <!-- 错误日志原因：手动章节解析失败 -->
-    <string name="error_msg_reader_manual_parse_failed">手动章节解析失败</string>
-
-    <!-- 阅读器章节解析异常提示 -->
-    <string name="reader_toast_chapter_parse_error">章节解析出错: %s</string>
-
-    <!-- 阅读器检查更新提示：正在处理更新 -->
-    <string name="reader_toast_updating_work">正在处理作品更新，请稍候...</string>
-
-    <!-- 阅读器/作品检查更新提示：缺少 AO3 ID -->
-    <string name="reader_toast_no_ao3_id_update">未识别该作品的 AO3 ID，无法检查更新</string>
-
-    <!-- 阅读器后记检查更新状态徽标：已是最新版本 -->
-    <string name="reader_update_badge_up_to_date">已是最新版本 · %s</string>
-
-    <!-- 阅读器检查更新提示：已是最新版本 -->
-    <string name="reader_toast_up_to_date">当前已是最新版本（%s）</string>
-
-    <!-- 阅读器后记更新状态：发现新章节 -->
-    <string name="reader_update_badge_new_chapters">发现 %d 个新章节</string>
-
-    <!-- 阅读器后记更新状态：信息或正文有更新 -->
-    <string name="reader_update_badge_content_updated">远端作品信息或正文有更新</string>
-
-    <!-- 阅读器检查更新失败提示 -->
-    <string name="reader_toast_check_update_failed">检查更新失败: %s</string>
-
-    <!-- 阅读器应用更新失败提示 -->
-    <string name="reader_toast_update_failed">更新失败: %s</string>
-
-    <!-- 阅读器应用更新成功提示（外部文件迁移至作品库） -->
-    <string name="reader_toast_updated_migrated">已另存至作品库并更新，可继续下滑阅读</string>
-
-    <!-- 阅读器应用更新成功提示（原地更新） -->
-    <string name="reader_toast_updated_in_place">作品已更新至最新章节，可继续下滑阅读</string>
-
-    <!-- 阅读器重新加载更新内容失败提示 -->
-    <string name="reader_toast_reload_updated_failed">重新加载更新内容失败: %s</string>
-
-    <!-- 阅读器目录抽屉切换为更改规则模式标题 -->
-    <string name="reader_catalog_change_rules_title">更改章节规则</string>
-
-    <!-- 阅读器目录抽屉右上角回到目录按钮 -->
-    <string name="reader_catalog_back_to_list">回到目录</string>
-
-    <!-- 阅读器章节规则提示：默认规则覆盖提示 -->
-    <string name="reader_regex_hint_default_override">已使用默认规则 · 勾选自定义规则覆盖</string>
-
-    <!-- 阅读器章节规则保存失败：正则语法错误 -->
-    <string name="reader_regex_syntax_error">正则表达式语法错误: %s</string>
-
-    <!-- 阅读器章节规则状态：已恢复默认 -->
-    <string name="reader_regex_status_restored">已恢复默认规则</string>
-
-    <!-- 阅读器章节规则状态：规则已更新 -->
-    <string name="reader_regex_status_updated">章节规则已更新</string>
-
-    <!-- 阅读器章节规则提示：已恢复默认章节匹配规则 -->
-    <string name="reader_regex_toast_restored">已恢复默认章节匹配规则</string>
-
-    <!-- 阅读器章节规则提示：章节匹配正则已更新 -->
-    <string name="reader_regex_toast_updated">章节匹配正则已更新</string>
-
-    <!-- 阅读器目录章节总数量格式 -->
-    <string name="reader_catalog_count_format">共 %d 章</string>
-
-    <!-- 阅读器术语抽屉操作提示：已启用 -->
-    <string name="reader_glossary_toast_enabled">已启用术语</string>
-
-    <!-- 阅读器术语抽屉操作提示：启用失败 -->
-    <string name="reader_glossary_toast_enable_failed">启用术语失败</string>
-
-    <!-- 阅读器术语抽屉操作提示：已修改并启用 -->
-    <string name="reader_glossary_toast_modified_enabled">已修改并启用术语</string>
-
-    <!-- 阅读器术语抽屉操作提示：已修改 -->
-    <string name="reader_glossary_toast_modified">已修改术语</string>
-
-    <!-- 阅读器术语抽屉操作提示：修改失败 -->
-    <string name="reader_glossary_toast_modify_failed">修改术语失败</string>
-
-    <!-- 阅读器术语抽屉操作提示：已保存 -->
-    <string name="reader_glossary_toast_saved">已保存术语</string>
-
-    <!-- 阅读器术语抽屉操作提示：保存失败 -->
-    <string name="reader_glossary_toast_save_failed">保存术语失败</string>
-
-    <!-- 阅读器翻译抽屉主按钮：显示原文 -->
-    <string name="reader_trans_show_original">显示原文</string>
+    <!-- SAF permission grant dialog -->
+    <string name="reader_persist_uri_title">Grant File Access to Add to Shelf</string>
+    <string name="reader_persist_uri_message">The external app only granted temporary read access. Please select the original file in the system picker to grant persistent access before adding it to your shelf.</string>
+    <string name="reader_persist_uri_confirm">Grant Access</string>
+    <string name="reader_persist_uri_failed">Persistent read permission was not granted; cannot add to shelf</string>
+    <string name="reader_persist_uri_picker_failed">Unable to open system file picker: %s</string>
+
+    <!-- Reader open file failed -->
+    <string name="reader_toast_open_file_failed">Failed to open file: %s</string>
+
+    <!-- Error log source: Load book -->
+    <string name="error_src_reader_load_book">Reader Load Book</string>
+
+    <!-- Error log source: Parse file -->
+    <string name="error_src_reader_parse_file">Reader Parse File</string>
+
+    <!-- Error log source: Async chapters -->
+    <string name="error_src_reader_async_chapters">Async Chapter Parse</string>
+
+    <!-- Error log reason: Async chapter parse failed -->
+    <string name="error_msg_reader_async_chapters_failed">Async chapter parsing failed</string>
+
+    <!-- Error log source: Sample text -->
+    <string name="error_src_reader_sample_text">Reader Sample Text</string>
+
+    <!-- Error log reason: Load sample failed -->
+    <string name="error_msg_reader_sample_load_failed">Failed to load sample text</string>
+
+    <!-- Clear translation cache dialog -->
+    <string name="reader_clear_cache_dialog_title">Clear Translation Cache</string>
+    <string name="reader_clear_cache_dialog_msg">Clearing cached translations will require re-translating this work. Continue?</string>
+
+    <!-- Error log source: Clear cache -->
+    <string name="error_src_reader_clear_cache">Clear Translation Cache</string>
+    <string name="error_msg_reader_clear_cache_failed">Failed to clear translation cache</string>
+
+    <!-- Clear cache done (with count) -->
+    <plurals name="reader_toast_cleared_cache_count">
+        <item quantity="one">Cleared %d cached translation</item>
+        <item quantity="other">Cleared %d cached translations</item>
+    </plurals>
+
+    <!-- Clear cache done (empty) -->
+    <string name="reader_toast_cleared_cache_empty">Translation cache cleared (no cached entries)</string>
+
+    <!-- Manual chapter parse: no document -->
+    <string name="reader_toast_no_document">No valid document loaded</string>
+
+    <!-- Manual chapter parse: AO3 work -->
+    <string name="reader_toast_ao3_chapter_model">AO3 works do not need regex chapter parsing</string>
+
+    <!-- Manual chapter parse: reparsing -->
+    <string name="reader_toast_reparsing_chapters">Reparsing chapters...</string>
+
+    <!-- Manual chapter parse: success -->
+    <plurals name="reader_toast_chapters_parsed">
+        <item quantity="one">Parsed %d chapter</item>
+        <item quantity="other">Parsed %d chapters</item>
+    </plurals>
+
+    <!-- Manual chapter parse: fallback single -->
+    <string name="reader_toast_chapters_fallback_single">No chapters matched; reverted to single-chapter mode</string>
+
+    <!-- Error log source: Chapter parse -->
+    <string name="error_src_reader_chapter_parse">Reader Chapter Parse</string>
+    <string name="error_msg_reader_manual_parse_failed">Manual chapter parsing failed</string>
+    <string name="reader_toast_chapter_parse_error">Chapter parsing error: %s</string>
+
+    <!-- Work update -->
+    <string name="reader_toast_updating_work">Updating work, please wait...</string>
+    <string name="reader_toast_no_ao3_id_update">No AO3 work ID found; cannot check for updates</string>
+    <string name="reader_update_badge_up_to_date">Up to date · %s</string>
+    <string name="reader_toast_up_to_date">Already up to date (%s)</string>
+    <plurals name="reader_update_badge_new_chapters">
+        <item quantity="one">%d new chapter found</item>
+        <item quantity="other">%d new chapters found</item>
+    </plurals>
+    <string name="reader_update_badge_content_updated">Remote metadata or content updated</string>
+    <string name="reader_toast_check_update_failed">Update check failed: %s</string>
+    <string name="reader_toast_update_failed">Update failed: %s</string>
+    <string name="reader_toast_updated_migrated">Saved to library and updated. Scroll to continue reading.</string>
+    <string name="reader_toast_updated_in_place">Work updated to the latest chapter. Scroll to continue reading.</string>
+    <string name="reader_toast_reload_updated_failed">Failed to reload updated content: %s</string>
+
+    <!-- Catalog drawer: rules editor -->
+    <string name="reader_catalog_change_rules_title">Chapter Rules</string>
+    <string name="reader_catalog_back_to_list">Chapters</string>
+    <string name="reader_regex_hint_default_override">Using default rule · Check to override with custom regex</string>
+    <string name="reader_regex_syntax_error">Invalid regex syntax: %s</string>
+    <string name="reader_regex_status_restored">Restored default rule</string>
+    <string name="reader_regex_status_updated">Chapter rule updated</string>
+    <string name="reader_regex_toast_restored">Restored default chapter matching rule</string>
+    <string name="reader_regex_toast_updated">Chapter regex rule updated</string>
+
+    <!-- Catalog total chapter count -->
+    <plurals name="reader_catalog_count">
+        <item quantity="one">%d chapter</item>
+        <item quantity="other">%d chapters</item>
+    </plurals>
+
+    <!-- Glossary drawer toasts -->
+    <string name="reader_glossary_toast_enabled">Term enabled</string>
+    <string name="reader_glossary_toast_enable_failed">Failed to enable term</string>
+    <string name="reader_glossary_toast_modified_enabled">Term updated and enabled</string>
+    <string name="reader_glossary_toast_modified">Term updated</string>
+    <string name="reader_glossary_toast_modify_failed">Failed to update term</string>
+    <string name="reader_glossary_toast_saved">Term saved</string>
+    <string name="reader_glossary_toast_save_failed">Failed to save term</string>
+
+    <!-- Reader translate drawer primary button: Show Original -->
+    <string name="reader_trans_show_original">Show Original</string>
+
+    <!-- Reader display drawer: bottom tabs -->
+    <string name="reader_display_tab_general">General</string>
+    <string name="reader_display_tab_layout">Layout</string>
+    <string name="reader_display_tab_font">Font</string>
+    <string name="reader_display_tab_theme">Theme</string>
+    <string name="reader_display_tab_other">Other</string>
+
+    <!-- Reader display drawer: items -->
+    <string name="reader_display_brightness">Bright</string>
+    <string name="reader_display_line_spacing">Line Space</string>
+    <string name="reader_display_para_spacing">Para Space</string>
+    <string name="reader_display_orig_trans_spacing">Trans Gap</string>
+    <string name="reader_display_screen_h_margin">Margins</string>
+    <string name="reader_display_para_indent">Para Indent</string>
+    <string name="reader_display_font_family">Font</string>
+    <string name="reader_display_font_import">Import</string>
+    <string name="reader_display_font_weight">Weight</string>
+    <string name="reader_display_letter_spacing">Tracking</string>
+    <string name="reader_display_theme_toggle_colors_cd">Toggle theme color swatches</string>
+    <string name="reader_display_bg_import">Import Background Image</string>
+    <string name="reader_display_bg_replace">Change Background</string>
+    <string name="reader_display_bg_remove">Remove</string>
+    <string name="reader_display_bg_overlay">Overlay</string>
+    <string name="reader_display_keep_screen_on">Keep Screen On</string>
+    <string name="reader_display_hide_status_bar">Hide Status Bar</string>
+    <string name="reader_display_hide_nav_bar">Hide Nav Bar</string>
+    <string name="reader_display_volume_key_turn">Volume Key Turn</string>
+    <string name="reader_display_page_turn_mode">Page Turn</string>
+    <string name="reader_display_comment_limit">Inline Comment Limit</string>
 </resources>

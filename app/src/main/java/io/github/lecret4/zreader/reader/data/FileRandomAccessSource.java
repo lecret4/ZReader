@@ -14,7 +14,7 @@ public class FileRandomAccessSource implements RandomAccessSource {
 
     public FileRandomAccessSource(File file) throws IOException {
         if (file == null || !file.exists()) {
-            android.content.Context ctx = io.github.lecret4.zreader.util.AppServices.getAppContext();
+            android.content.Context ctx = io.github.lecret4.zreader.util.AppServices.getLocalizedAppContext();
             String msg = (ctx != null)
                     ? ctx.getString(io.github.lecret4.zreader.R.string.reader_err_file_not_found, String.valueOf(file))
                     : ("File does not exist: " + file);

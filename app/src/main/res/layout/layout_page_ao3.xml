@@ -1,11 +1,22 @@
 <?xml version="1.0" encoding="utf-8"?>
-<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<view xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/page_ao3"
+    class="io.github.lecret4.zreader.ao3.ui.Ao3PageController$BrowseRootLayout"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
+    android:focusable="true"
+    android:focusableInTouchMode="true"
     android:background="#F7F4EB">
+
+    <ImageView
+        android:id="@+id/iv_ao3_bg_image"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:scaleType="centerCrop"
+        android:visibility="gone"
+        tools:ignore="ContentDescription" />
 
     <androidx.recyclerview.widget.RecyclerView
         android:id="@+id/rv_ao3_works"
@@ -13,6 +24,9 @@
         android:layout_height="match_parent"
         android:clipToPadding="false"
         android:overScrollMode="never" />
+
+    <!-- 顶部固定待应用筛选浮窗 (滚动离开顶部且筛选条件有未应用改动时显示) -->
+    <include layout="@layout/layout_ao3_sticky_filter_bar" />
 
     <!-- ★ 主搜索栏专属联想下拉浮层 (悬浮卡片) ★ -->
     <com.google.android.material.card.MaterialCardView
@@ -104,4 +118,4 @@
 
     </com.google.android.material.card.MaterialCardView>
 
-</FrameLayout>
+</view>

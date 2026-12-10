@@ -19,6 +19,7 @@ import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.FrameLayout;
+import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
@@ -28,6 +29,7 @@ import androidx.core.graphics.ColorUtils;
 
 import io.github.lecret4.zreader.R;
 import io.github.lecret4.zreader.ao3.adapter.Ao3WorkAdapter;
+import io.github.lecret4.zreader.ao3.data.Ao3CardRenderConfig;
 import io.github.lecret4.zreader.ao3.data.Ao3WorkItem;
 import io.github.lecret4.zreader.ao3.model.Ao3Rating;
 import io.github.lecret4.zreader.ao3.model.Ao3SeriesInfo;
@@ -36,6 +38,7 @@ import io.github.lecret4.zreader.ao3.ui.Ao3CardShadowDrawable;
 import io.github.lecret4.zreader.ao3.ui.Ao3QuadrantHelper;
 import io.github.lecret4.zreader.ao3.ui.Ao3WorkStatsView;
 import io.github.lecret4.zreader.ao3.ui.DottedUnderlineSpan;
+import io.github.lecret4.zreader.ao3.ui.InteractiveUnderlineSpan;
 import io.github.lecret4.zreader.ao3.ui.LinkTouchListener;
 import io.github.lecret4.zreader.ao3.ui.SolidUnderlineSpan;
 import io.github.lecret4.zreader.reader.engine.PlainTextRenderEngine;
@@ -43,7 +46,7 @@ import io.github.lecret4.zreader.settings.SettingManager;
 import io.github.lecret4.zreader.settings.definition.SettingKey;
 import io.github.lecret4.zreader.settings.definition.ViewTemplate;
 import io.github.lecret4.zreader.settings.definition.ViewType;
-import io.github.lecret4.zreader.settings.model.FontFamily;
+import io.github.lecret4.zreader.settings.font.CustomFontManager;
 import io.github.lecret4.zreader.settings.model.SettingContext;
 import io.github.lecret4.zreader.theme.ThemeManager;
 import io.github.lecret4.zreader.theme.ThemePalette;
@@ -69,6 +72,7 @@ import java.util.Map;
  */
 public class Ao3WorkCardPreviewViewTemplate extends ViewTemplate {
 
+    public static final String PART_CARD = "card";
     public static final String PART_QUADRANT = "quadrant";
     public static final String PART_TITLE = "title";
     public static final String PART_AUTHOR = "author";
@@ -78,15 +82,11 @@ public class Ao3WorkCardPreviewViewTemplate extends ViewTemplate {
     public static final String PART_SUMMARY = "summary";
     public static final String PART_STATS = "stats";
     public static final String PART_SERIES = "series";
+    public static final String PART_ACTIONS = "actions";
 
-    private String selectedPart = PART_TITLE;
+    private String selectedPart = PART_CARD;
     private OnValueChangedListener valueChangedListener;
     private ThemePalette currentPalette;
-
-    private boolean showOriginalTitle = false;
-    private boolean showOriginalFandom = false;
-    private boolean showOriginalTags = false;
-    private boolean showOriginalSummary = false;
 
     public Ao3WorkCardPreviewViewTemplate() {
     }
@@ -111,12 +111,23 @@ public class Ao3WorkCardPreviewViewTemplate extends ViewTemplate {
         }
     }
 
+    public void selectWholeCard(@Nullable View root) {
+        if (root == null) return;
+        ThemePalette palette = currentPalette != null ? currentPalette : ThemePalette.getDefault();
+        float density = root.getContext() != null ? root.getContext().getResources().getDisplayMetrics().density : 2.0f;
+        selectedPart = PART_CARD;
+        updateAllPartHighlights(root, palette, density);
+        if (valueChangedListener != null) {
+            valueChangedListener.onValueChanged(selectedPart);
+        }
+    }
+
     @Override
     public View createView(Context context) {
         if (context == null) return null;
         float density = context.getResources().getDisplayMetrics().density;
 
-        ThemePalette palette = ThemeManager.getInstance(context).getAppPalette();
+        ThemePalette palette = ThemeManager.getInstance(context).resolveAo3BrowsePalette();
         if (palette == null) {
             palette = ThemePalette.getDefault();
         }
@@ -132,9 +143,9 @@ public class Ao3WorkCardPreviewViewTemplate extends ViewTemplate {
         lp.bottomMargin = Math.round(12 * density);
         cardView.setLayoutParams(lp);
 
-        // 隐藏不需要的操作行和任务进度
+        // 保留底部操作行用于预览与点选，隐藏任务进度视图
         View layoutActions = cardView.findViewById(R.id.layout_work_actions);
-        if (layoutActions != null) layoutActions.setVisibility(View.GONE);
+        if (layoutActions != null) layoutActions.setVisibility(View.VISIBLE);
         View progressView = cardView.findViewById(R.id.view_work_trans_progress);
         if (progressView != null) progressView.setVisibility(View.GONE);
 
@@ -162,7 +173,7 @@ public class Ao3WorkCardPreviewViewTemplate extends ViewTemplate {
         if (view != null) {
             Context context = view.getContext();
             float density = context != null ? context.getResources().getDisplayMetrics().density : 2.0f;
-            ThemePalette palette = currentPalette != null ? currentPalette : (context != null ? ThemeManager.getInstance(context).getAppPalette() : ThemePalette.getDefault());
+            ThemePalette palette = currentPalette != null ? currentPalette : (context != null ? ThemeManager.getInstance(context).resolveAo3BrowsePalette() : ThemePalette.getDefault());
             bindCardData(view, createMockWork(), palette, density);
             updateAllPartHighlights(view, palette, density);
         }
@@ -178,27 +189,6 @@ public class Ao3WorkCardPreviewViewTemplate extends ViewTemplate {
         Context context = view.getContext();
         float density = context != null ? context.getResources().getDisplayMetrics().density : 2.0f;
 
-        View cardInner = view.findViewById(R.id.layout_card_inner);
-        if (cardInner != null) {
-            float strokeWidthPx = 1.6f * density;
-            float shadowPadLeftPx = 3.0f * density;
-            float shadowPadTopPx = 3.0f * density;
-            float shadowPadRightPx = 8.0f * density;
-            float shadowPadBottomPx = 8.0f * density;
-
-            Ao3CardShadowDrawable cardShadowDrawable = new Ao3CardShadowDrawable(
-                    palette.cardBg, palette.divider, palette.primaryBg, palette.isDark,
-                    strokeWidthPx, shadowPadLeftPx, shadowPadTopPx, shadowPadRightPx, shadowPadBottomPx, density
-            );
-            cardInner.setBackground(cardShadowDrawable);
-
-            int cardPadLeft = (int) Math.ceil(shadowPadLeftPx + strokeWidthPx);
-            int cardPadTop = (int) Math.ceil(shadowPadTopPx + strokeWidthPx);
-            int cardPadRight = (int) Math.ceil(shadowPadRightPx + strokeWidthPx);
-            int cardPadBottom = (int) Math.ceil(shadowPadBottomPx + strokeWidthPx);
-            cardInner.setPadding(cardPadLeft, cardPadTop, cardPadRight, cardPadBottom);
-        }
-
         Ao3WorkItem mockWork = createMockWork();
         bindCardData(view, mockWork, palette, density);
         updateAllPartHighlights(view, palette, density);
@@ -207,32 +197,19 @@ public class Ao3WorkCardPreviewViewTemplate extends ViewTemplate {
     private void bindCardData(View root, Ao3WorkItem work, ThemePalette palette, float density) {
         Context context = root.getContext();
 
+        io.github.lecret4.zreader.ao3.data.Ao3CardRenderConfig cardConfig = resolveCardConfig(context);
         View cardInner = root.findViewById(R.id.layout_card_inner);
-        if (cardInner != null) {
-            float strokeWidthPx = 1.6f * density;
-            float shadowPadLeftPx = 3.0f * density;
-            float shadowPadTopPx = 3.0f * density;
-            float shadowPadRightPx = 8.0f * density;
-            float shadowPadBottomPx = 8.0f * density;
+        View cardContent = root.findViewById(R.id.layout_card_content);
+        Ao3WorkAdapter.applyCardSurface(root, cardInner, cardContent, palette, density, cardConfig);
 
-            Ao3CardShadowDrawable cardShadowDrawable = new Ao3CardShadowDrawable(
-                    palette.cardBg, palette.divider, palette.primaryBg, palette.isDark,
-                    strokeWidthPx, shadowPadLeftPx, shadowPadTopPx, shadowPadRightPx, shadowPadBottomPx, density
-            );
-            cardInner.setBackground(cardShadowDrawable);
-
-            int cardPadLeft = (int) Math.ceil(shadowPadLeftPx + strokeWidthPx);
-            int cardPadTop = (int) Math.ceil(shadowPadTopPx + strokeWidthPx);
-            int cardPadRight = (int) Math.ceil(shadowPadRightPx + strokeWidthPx);
-            int cardPadBottom = (int) Math.ceil(shadowPadBottomPx + strokeWidthPx);
-            cardInner.setPadding(cardPadLeft, cardPadTop, cardPadRight, cardPadBottom);
-        }
+        CustomFontManager.ResolvedFont resolvedFont = CustomFontManager.resolveFont(
+                context, cardConfig.cardFontId, cardConfig.cardFontWeight);
 
         // 目标语言（按“作品信息”作用域解析，兼容全局默认）
-        String targetLang = getSettingString(context, SettingKey.TRANS_TARGET_LANG, SettingContext.workInfo(), "zh-CN");
+        String targetLang = cardConfig.targetLang;
 
         // 1. 方格微徽章
-        boolean centerQuadrant = isSettingTrue(context, SettingKey.AO3_CARD_QUADRANT_CENTER, false);
+        boolean centerQuadrant = cardConfig.centerQuadrant;
         View topRow = root.findViewById(R.id.layout_work_top_row);
         if (topRow instanceof LinearLayout) {
             ((LinearLayout) topRow).setGravity(centerQuadrant ? Gravity.CENTER_VERTICAL : Gravity.TOP);
@@ -256,25 +233,24 @@ public class Ao3WorkCardPreviewViewTemplate extends ViewTemplate {
                 work.getCategory(),
                 work.getWarning(),
                 work.isCompleted(),
-                palette,
+                palette.cardBg,
                 density
         );
 
         // 2. 标题
         TextView tvTitle = root.findViewById(R.id.tv_work_title);
         if (tvTitle != null) {
-            float titleSize = getSettingFloat(context, SettingKey.AO3_CARD_TITLE_SIZE, 15.5f);
-            tvTitle.setTextSize(TypedValue.COMPLEX_UNIT_SP, titleSize);
+            Ao3WorkAdapter.applyCardTextStyle(tvTitle, cardConfig.titleSize, Typeface.BOLD, cardConfig, resolvedFont, 0.0f);
 
             String originalTitle = work.getTitle();
             String transTitle = StaticDictionary.translateMockPreview(originalTitle, targetLang, context);
             if (transTitle == null) transTitle = originalTitle;
 
-            String titlePresentation = getSettingString(context, SettingKey.AO3_CARD_TITLE_PRESENTATION, "BILINGUAL");
+            String titlePresentation = cardConfig.titlePresentation;
             if ("BILINGUAL".equalsIgnoreCase(titlePresentation)) {
                 tvTitle.setText(originalTitle + "\n" + transTitle);
             } else if ("TRANSLATION".equalsIgnoreCase(titlePresentation)) {
-                tvTitle.setText(showOriginalTitle ? originalTitle : transTitle);
+                tvTitle.setText(transTitle);
             } else {
                 tvTitle.setText(originalTitle);
             }
@@ -284,16 +260,14 @@ public class Ao3WorkCardPreviewViewTemplate extends ViewTemplate {
         // 3. 作者
         TextView tvAuthor = root.findViewById(R.id.tv_work_author);
         if (tvAuthor != null) {
-            float authorSize = getSettingFloat(context, SettingKey.AO3_CARD_AUTHOR_SIZE, 12.5f);
-            boolean hideBy = isSettingTrue(context, SettingKey.AO3_CARD_AUTHOR_HIDE_BY, false);
-            boolean showRestricted = isSettingTrue(context, SettingKey.AO3_CARD_AUTHOR_SHOW_RESTRICTED, true);
-            Ao3WorkAdapter.bindAuthorText(tvAuthor, work.getAuthor(), work.isRestricted(), palette, density, authorSize, hideBy, showRestricted);
+            Ao3WorkAdapter.bindAuthorText(tvAuthor, work.getAuthor(), work.isRestricted(), palette, density, cardConfig, resolvedFont);
         }
 
         // 4. 日期
         TextView tvDate = root.findViewById(R.id.tv_work_date);
         if (tvDate != null) {
-            String dateFormat = getSettingString(context, SettingKey.AO3_CARD_DATE_FORMAT, "DEFAULT");
+            String dateFormat = cardConfig.dateFormat;
+            Ao3WorkAdapter.applyCardTextStyle(tvDate, cardConfig.dateSize, Typeface.NORMAL, cardConfig, resolvedFont, 0.0f);
             tvDate.setText(Ao3WorkAdapter.formatAo3Date(work.getUpdatedDate(), dateFormat));
             tvDate.setTextColor(palette.textSecondary);
         }
@@ -301,10 +275,9 @@ public class Ao3WorkCardPreviewViewTemplate extends ViewTemplate {
         // 5. 同人圈
         TextView tvFandoms = root.findViewById(R.id.tv_work_fandoms);
         if (tvFandoms != null) {
-            float fandomSize = getSettingFloat(context, SettingKey.AO3_CARD_FANDOM_SIZE, 12.5f);
-            tvFandoms.setTextSize(TypedValue.COMPLEX_UNIT_SP, fandomSize);
+            Ao3WorkAdapter.applyCardTextStyle(tvFandoms, cardConfig.fandomSize, Typeface.NORMAL, cardConfig, resolvedFont, 0.0f);
 
-            String fandomPresentation = getSettingString(context, SettingKey.AO3_CARD_FANDOM_PRESENTATION, "ORIGINAL");
+            String fandomPresentation = cardConfig.fandomPresentation;
             float strokeWidthPx = 1.2f * density;
             float dotSpacingPx = 2.4f * density;
             float underlineOffsetPx = 1.0f * density;
@@ -322,7 +295,7 @@ public class Ao3WorkCardPreviewViewTemplate extends ViewTemplate {
                 if ("BILINGUAL".equalsIgnoreCase(fandomPresentation)) {
                     displayFandom = origFandom + " " + transFandom;
                 } else if ("TRANSLATION".equalsIgnoreCase(fandomPresentation)) {
-                    displayFandom = showOriginalFandom ? origFandom : transFandom;
+                    displayFandom = transFandom;
                 } else {
                     displayFandom = origFandom;
                 }
@@ -340,15 +313,14 @@ public class Ao3WorkCardPreviewViewTemplate extends ViewTemplate {
         // 6. 标签流
         TextView tvTags = root.findViewById(R.id.tv_work_tags);
         if (tvTags != null) {
-            float tagsSize = getSettingFloat(context, SettingKey.AO3_CARD_TAGS_SIZE, 12.5f);
-            tvTags.setTextSize(TypedValue.COMPLEX_UNIT_SP, tagsSize);
+            Ao3WorkAdapter.applyCardTextStyle(tvTags, cardConfig.tagsSize, Typeface.NORMAL, cardConfig, resolvedFont, 0.0f);
 
-            boolean warningHide = isSettingTrue(context, SettingKey.AO3_CARD_TAGS_WARNING_HIDE, false);
-            boolean warningBold = isSettingTrue(context, SettingKey.AO3_CARD_TAGS_WARNING_BOLD, true);
-            String warningPres = getSettingString(context, SettingKey.AO3_CARD_TAGS_WARNING_PRESENTATION, "ORIGINAL");
-            String relPres = getSettingString(context, SettingKey.AO3_CARD_TAGS_RELATIONSHIP_PRESENTATION, "ORIGINAL");
-            String charPres = getSettingString(context, SettingKey.AO3_CARD_TAGS_CHARACTER_PRESENTATION, "ORIGINAL");
-            String freePres = getSettingString(context, SettingKey.AO3_CARD_TAGS_FREEFORM_PRESENTATION, "ORIGINAL");
+            boolean warningHide = cardConfig.warningHide;
+            boolean warningBold = cardConfig.warningBold;
+            String warningPres = cardConfig.warningPresentation;
+            String relPres = cardConfig.relationshipPresentation;
+            String charPres = cardConfig.characterPresentation;
+            String freePres = cardConfig.freeformPresentation;
 
             float strokeWidthPx = 1.2f * density;
             float dotSpacingPx = 2.4f * density;
@@ -384,7 +356,7 @@ public class Ao3WorkCardPreviewViewTemplate extends ViewTemplate {
                 if ("BILINGUAL".equalsIgnoreCase(pres)) {
                     displayTag = origTag + " " + transTag;
                 } else if ("TRANSLATION".equalsIgnoreCase(pres)) {
-                    displayTag = showOriginalTags ? origTag : transTag;
+                    displayTag = transTag;
                 } else {
                     displayTag = origTag;
                 }
@@ -407,31 +379,26 @@ public class Ao3WorkCardPreviewViewTemplate extends ViewTemplate {
         // 7. 简介
         TextView tvSummary = root.findViewById(R.id.tv_work_summary);
         if (tvSummary != null) {
-            float summarySize = getSettingFloat(context, SettingKey.AO3_CARD_SUMMARY_SIZE, 13.0f);
-            float letterSpacing = getSettingFloat(context, SettingKey.AO3_CARD_SUMMARY_LETTER_SPACING, 0.0f);
-            float lineSpacingDp = getSettingFloat(context, SettingKey.AO3_CARD_SUMMARY_LINE_SPACING, 3.0f);
-            float paraSpacingDp = getSettingFloat(context, SettingKey.AO3_CARD_SUMMARY_PARAGRAPH_SPACING, 6.0f);
-            float origTransSpacingDp = getSettingFloat(context, SettingKey.AO3_CARD_SUMMARY_ORIG_TRANS_SPACING, 4.0f);
-            FontFamily fontFamily = getSettingFontFamily(context, SettingKey.AO3_CARD_SUMMARY_FONT_FAMILY, FontFamily.SYSTEM);
+            float lineSpacingDp = cardConfig.summaryLineSpacingDp;
+            float paraSpacingDp = cardConfig.summaryParaSpacingDp;
+            float origTransSpacingDp = cardConfig.summaryOrigTransSpacingDp;
 
             tvSummary.setIncludeFontPadding(false);
-            tvSummary.setTextSize(TypedValue.COMPLEX_UNIT_SP, summarySize);
-            tvSummary.setLetterSpacing(letterSpacing);
             tvSummary.setLineSpacing(lineSpacingDp * density, 1.0f);
-            tvSummary.setTypeface(fontFamily != null ? fontFamily.getTypeface() : Typeface.DEFAULT);
+            Ao3WorkAdapter.applyCardTextStyle(tvSummary, cardConfig.summarySize, Typeface.NORMAL, cardConfig, resolvedFont, cardConfig.summaryLetterSpacing);
 
-            String summaryPresentation = getSettingString(context, SettingKey.AO3_CARD_SUMMARY_PRESENTATION, "ORIGINAL");
+            String summaryPresentation = cardConfig.summaryPresentation;
             SimpleStyleCodec.SegmentedLines origSummarySeg = work.getOriginalData().getSummarySegments();
             String transSummary = StaticDictionary.translateMockPreview(work.getSummary(), targetLang, context);
             List<String> mockTransLines = SimpleStyleCodec.splitLinesForSlots(
                     transSummary != null ? transSummary : work.getSummary()).lines;
 
-            int previewRetainedMask = SimpleStyleCodec.resolveCardSummaryRetainedMask(AppServices.getSettingManager());
+            int previewRetainedMask = cardConfig.summaryRetainedMask;
             CharSequence displaySummary = io.github.lecret4.zreader.util.TranslationUtils.buildSummarySpannable(
                     origSummarySeg,
                     mockTransLines,
                     summaryPresentation,
-                    showOriginalSummary,
+                    false,
                     paraSpacingDp,
                     origTransSpacingDp,
                     density,
@@ -450,7 +417,8 @@ public class Ao3WorkCardPreviewViewTemplate extends ViewTemplate {
                 seriesContainer.setVisibility(View.GONE);
             } else {
                 seriesContainer.setVisibility(View.VISIBLE);
-                boolean seriesHidden = isSettingTrue(context, SettingKey.AO3_CARD_SERIES_HIDE, false);
+                Ao3WorkAdapter.applyCardTextStyle(tvSeries, cardConfig.seriesSize, Typeface.NORMAL, cardConfig, resolvedFont, 0.0f);
+                boolean seriesHidden = cardConfig.hideSeries;
                 seriesContainer.setAlpha(seriesHidden ? 0.38f : 1.0f);
 
                 Ao3SeriesInfo firstSeries = work.getFirstSeries();
@@ -462,14 +430,20 @@ public class Ao3WorkCardPreviewViewTemplate extends ViewTemplate {
                 String origPrefix = "Part " + part + " of ";
                 String transPrefix = StaticDictionary.translateSeriesPartPrefix(part, targetLang, context);
 
-                String seriesPres = getSettingString(context, SettingKey.AO3_CARD_SERIES_PRESENTATION, "TRANSLATION");
-                boolean clickable = isSettingTrue(context, SettingKey.AO3_CARD_SERIES_CLICKABLE, true);
+                String seriesPres = cardConfig.seriesPresentation;
+                boolean clickable = Ao3CardRenderConfig.isActionActive(cardConfig.seriesClickAction)
+                        || Ao3CardRenderConfig.isActionActive(cardConfig.seriesLongPressAction);
 
                 float strokeWidthPx = 1.0f * density;
                 float underlineOffsetPx = 1.0f * density;
 
-                SolidUnderlineSpan.OnSpanClickListener previewClickListener = v -> {
-                    // 预览卡片仅用于样式展示与触摸交互反馈，禁用跳转行为以避免触发网络请求
+                InteractiveUnderlineSpan.OnSpanClickListener previewClickListener = v -> {
+                    // 预览卡片仅用于样式展示与触摸交互反馈，禁用跳转行为，仅切换选中部
+                    selectedPart = PART_SERIES;
+                    updateAllPartHighlights(root, palette, density);
+                    if (valueChangedListener != null) {
+                        valueChangedListener.onValueChanged(selectedPart);
+                    }
                 };
 
                 SpannableStringBuilder ssb = new SpannableStringBuilder();
@@ -565,7 +539,40 @@ public class Ao3WorkCardPreviewViewTemplate extends ViewTemplate {
         // 8. 元信息组
         Ao3WorkStatsView statsView = root.findViewById(R.id.layout_work_stats);
         if (statsView != null) {
-            statsView.setStats(work, palette.primaryText);
+            statsView.setStats(work, palette.primaryText, cardConfig);
+        }
+
+        // 9. 底部操作栏预览样式（仅样式展示，不绑定任何真实点击功能）
+        View layoutWorkActions = root.findViewById(R.id.layout_work_actions);
+        View viewActionsTopDivider = root.findViewById(R.id.view_actions_top_divider);
+        View viewActionsCenterDivider = root.findViewById(R.id.view_actions_center_divider);
+        View btnActionShelf = root.findViewById(R.id.btn_action_shelf);
+        ImageView ivActionShelfIcon = root.findViewById(R.id.iv_action_shelf_icon);
+        TextView tvActionShelfText = root.findViewById(R.id.tv_action_shelf_text);
+        View btnActionRead = root.findViewById(R.id.btn_action_read);
+        ImageView ivActionReadIcon = root.findViewById(R.id.iv_action_read_icon);
+        TextView tvActionReadText = root.findViewById(R.id.tv_action_read_text);
+        Ao3WorkAdapter.applyActionsAppearance(
+                layoutWorkActions,
+                viewActionsTopDivider,
+                viewActionsCenterDivider,
+                btnActionShelf,
+                tvActionShelfText,
+                btnActionRead,
+                tvActionReadText,
+                ivActionReadIcon,
+                palette,
+                density,
+                cardConfig,
+                false
+        );
+        if (tvActionShelfText != null) {
+            tvActionShelfText.setText(R.string.action_add_to_shelf);
+            tvActionShelfText.setTextColor(palette.textSecondary);
+        }
+        if (ivActionShelfIcon != null) {
+            ivActionShelfIcon.setImageResource(R.drawable.ic_bookmark_add);
+            ivActionShelfIcon.setImageTintList(ColorStateList.valueOf(palette.textSecondary));
         }
     }
 
@@ -706,6 +713,32 @@ public class Ao3WorkCardPreviewViewTemplate extends ViewTemplate {
             }
         }
 
+        View btnActionShelf = root.findViewById(R.id.btn_action_shelf);
+        if (btnActionShelf != null) {
+            btnActionShelf.setOnClickListener(null);
+            btnActionShelf.setClickable(false);
+            btnActionShelf.setFocusable(false);
+        }
+        View btnActionRead = root.findViewById(R.id.btn_action_read);
+        if (btnActionRead != null) {
+            btnActionRead.setOnClickListener(null);
+            btnActionRead.setClickable(false);
+            btnActionRead.setFocusable(false);
+        }
+
+        View cardContent = root.findViewById(R.id.layout_card_content);
+        View.OnClickListener wholeCardClick = v -> selectWholeCard(root);
+        root.setClickable(true);
+        root.setFocusable(true);
+        root.setHapticFeedbackEnabled(false);
+        root.setOnClickListener(wholeCardClick);
+        if (cardContent != null) {
+            cardContent.setClickable(true);
+            cardContent.setFocusable(true);
+            cardContent.setHapticFeedbackEnabled(false);
+            cardContent.setOnClickListener(wholeCardClick);
+        }
+
         for (Map.Entry<String, View> entry : partViews.entrySet()) {
             final String partKey = entry.getKey();
             final View target = entry.getValue();
@@ -716,51 +749,7 @@ public class Ao3WorkCardPreviewViewTemplate extends ViewTemplate {
             target.setHapticFeedbackEnabled(false);
 
             target.setOnClickListener(v -> {
-                Context ctx = root.getContext();
                 ThemePalette palette = currentPalette != null ? currentPalette : ThemePalette.getDefault();
-
-                if (partKey.equals(selectedPart)) {
-                    // 已选中该部件，检查是否触发"点按以显示原文"交互体验
-                    boolean toggled = false;
-                    if (PART_TITLE.equals(partKey)) {
-                        String pres = getSettingString(ctx, SettingKey.AO3_CARD_TITLE_PRESENTATION, "BILINGUAL");
-                        boolean clickToOrig = isSettingTrue(ctx, SettingKey.AO3_CARD_TITLE_CLICK_TO_ORIGINAL, true);
-                        if ("TRANSLATION".equalsIgnoreCase(pres) && clickToOrig) {
-                            showOriginalTitle = !showOriginalTitle;
-                            toggled = true;
-                        }
-                    } else if (PART_FANDOM.equals(partKey)) {
-                        String pres = getSettingString(ctx, SettingKey.AO3_CARD_FANDOM_PRESENTATION, "ORIGINAL");
-                        boolean clickToOrig = isSettingTrue(ctx, SettingKey.AO3_CARD_FANDOM_CLICK_TO_ORIGINAL, true);
-                        if ("TRANSLATION".equalsIgnoreCase(pres) && clickToOrig) {
-                            showOriginalFandom = !showOriginalFandom;
-                            toggled = true;
-                        }
-                    } else if (PART_TAGS.equals(partKey)) {
-                        boolean clickToOrig = isSettingTrue(ctx, SettingKey.AO3_CARD_TAGS_CLICK_TO_ORIGINAL, true);
-                        if (clickToOrig) {
-                            showOriginalTags = !showOriginalTags;
-                            toggled = true;
-                        }
-                    } else if (PART_SUMMARY.equals(partKey)) {
-                        String pres = getSettingString(ctx, SettingKey.AO3_CARD_SUMMARY_PRESENTATION, "ORIGINAL");
-                        boolean clickToOrig = isSettingTrue(ctx, SettingKey.AO3_CARD_SUMMARY_CLICK_TO_ORIGINAL, true);
-                        if ("TRANSLATION".equalsIgnoreCase(pres) && clickToOrig) {
-                            showOriginalSummary = !showOriginalSummary;
-                            toggled = true;
-                        }
-                    } else if (PART_SERIES.equals(partKey)) {
-                        // 预览卡片仅用于样式展示与触摸交互反馈，禁用跳转行为以避免触发网络请求
-                        return;
-                    }
-
-                    if (toggled) {
-                        bindCardData(root, createMockWork(), palette, density);
-                        updateAllPartHighlights(root, palette, density);
-                        return;
-                    }
-                }
-
                 selectedPart = partKey;
                 updateAllPartHighlights(root, palette, density);
 
@@ -782,18 +771,20 @@ public class Ao3WorkCardPreviewViewTemplate extends ViewTemplate {
         map.put(PART_SUMMARY, root.findViewById(R.id.layout_work_summary_container));
         map.put(PART_SERIES, root.findViewById(R.id.layout_work_series_container));
         map.put(PART_STATS, root.findViewById(R.id.layout_work_stats));
+        map.put(PART_ACTIONS, root.findViewById(R.id.layout_work_actions));
         return map;
     }
 
     private void updateAllPartHighlights(View root, ThemePalette palette, float density) {
         Map<String, View> partViews = getPartViews(root);
         Context context = root.getContext();
+        io.github.lecret4.zreader.ao3.data.Ao3CardRenderConfig cfg = resolveCardConfig(context);
 
         // 检查设置项中是否存在被设置为"隐藏"的部件
-        boolean quadrantHidden = isSettingTrue(context, SettingKey.AO3_CARD_QUADRANT_HIDE, false);
-        boolean dateHidden = isSettingTrue(context, SettingKey.AO3_CARD_DATE_HIDE, false);
-        boolean statsHidden = isSettingTrue(context, SettingKey.AO3_CARD_STATS_HIDE, false);
-        boolean seriesHidden = isSettingTrue(context, SettingKey.AO3_CARD_SERIES_HIDE, false);
+        boolean quadrantHidden = cfg.hideQuadrant;
+        boolean dateHidden = cfg.hideDate;
+        boolean statsHidden = cfg.hideStats;
+        boolean seriesHidden = cfg.hideSeries;
 
         for (Map.Entry<String, View> entry : partViews.entrySet()) {
             String partKey = entry.getKey();
@@ -809,62 +800,35 @@ public class Ao3WorkCardPreviewViewTemplate extends ViewTemplate {
 
             applyHighlight(target, isSelected, isPartHidden, palette, density);
         }
+
+        View btnActionShelf = root.findViewById(R.id.btn_action_shelf);
+        if (btnActionShelf != null) {
+            btnActionShelf.setOnClickListener(null);
+            btnActionShelf.setClickable(false);
+            btnActionShelf.setFocusable(false);
+        }
+        View btnActionRead = root.findViewById(R.id.btn_action_read);
+        if (btnActionRead != null) {
+            btnActionRead.setOnClickListener(null);
+            btnActionRead.setClickable(false);
+            btnActionRead.setFocusable(false);
+        }
+
+        View cardContent = root.findViewById(R.id.layout_card_content);
+        if (cardContent != null) {
+            cardContent.setForeground(null);
+        }
     }
 
-    private boolean isSettingTrue(Context context, SettingKey key, boolean defaultVal) {
-        if (context == null) return defaultVal;
-        try {
-            SettingManager sm = AppServices.getSettingManager();
-            if (sm == null) sm = SettingManager.getInstance(context);
-            if (sm != null) {
-                Boolean val = sm.get(key, Boolean.class, defaultVal);
-                return val != null ? val : defaultVal;
-            }
-        } catch (Exception ignored) {}
-        return defaultVal;
-    }
-
-    private String getSettingString(Context context, SettingKey key, String defaultVal) {
-        return getSettingString(context, key, SettingContext.global(), defaultVal);
-    }
-
-    private String getSettingString(Context context, SettingKey key, SettingContext settingCtx, String defaultVal) {
-        if (context == null) return defaultVal;
-        try {
-            SettingManager sm = AppServices.getSettingManager();
-            if (sm == null) sm = SettingManager.getInstance(context);
-            if (sm != null) {
-                String val = sm.get(key, String.class, settingCtx, defaultVal);
-                return val != null ? val : defaultVal;
-            }
-        } catch (Exception ignored) {}
-        return defaultVal;
-    }
-
-    private float getSettingFloat(Context context, SettingKey key, float defaultVal) {
-        if (context == null) return defaultVal;
-        try {
-            SettingManager sm = AppServices.getSettingManager();
-            if (sm == null) sm = SettingManager.getInstance(context);
-            if (sm != null) {
-                Float val = sm.get(key, Float.class, defaultVal);
-                return val != null ? val : defaultVal;
-            }
-        } catch (Exception ignored) {}
-        return defaultVal;
-    }
-
-    private FontFamily getSettingFontFamily(Context context, SettingKey key, FontFamily defaultVal) {
-        if (context == null) return defaultVal;
-        try {
-            SettingManager sm = AppServices.getSettingManager();
-            if (sm == null) sm = SettingManager.getInstance(context);
-            if (sm != null) {
-                FontFamily val = sm.get(key, FontFamily.class, defaultVal);
-                return val != null ? val : defaultVal;
-            }
-        } catch (Exception ignored) {}
-        return defaultVal;
+    @NonNull
+    private io.github.lecret4.zreader.ao3.data.Ao3CardRenderConfig resolveCardConfig(@Nullable Context context) {
+        SettingManager sm = AppServices.getSettingManager();
+        if (sm == null && context != null) {
+            try {
+                sm = SettingManager.getInstance(context);
+            } catch (Exception ignored) {}
+        }
+        return io.github.lecret4.zreader.ao3.data.Ao3CardRenderConfig.get(sm);
     }
 
 

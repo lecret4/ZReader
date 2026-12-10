@@ -26,7 +26,6 @@ import io.github.lecret4.zreader.reader.data.ReaderBlock;
 import io.github.lecret4.zreader.settings.definition.SettingKey;
 import androidx.annotation.Nullable;
 import io.github.lecret4.zreader.settings.SettingManager;
-import io.github.lecret4.zreader.settings.model.FontFamily;
 import io.github.lecret4.zreader.settings.model.SettingContext;
 import io.github.lecret4.zreader.translation.coordinator.TranslationCoordinator;
 import io.github.lecret4.zreader.translation.model.TranslationStatus;
@@ -67,6 +66,12 @@ public class PlainTextRenderEngine extends RecyclerView.Adapter<RecyclerView.Vie
     protected SettingContext settingCtx = SettingContext.global();
     protected TranslationCoordinator translationCoordinator;
     protected RecyclerView attachedRecyclerView;
+
+    private Ao3TypographyStyler cachedStyler;
+    private SettingManager cachedStylerSettings;
+    @Nullable
+    private SettingContext cachedStylerContext;
+    private long cachedStylerRevision = Long.MIN_VALUE;
 
     public PlainTextRenderEngine(Document doc, List<ReaderBlock> blocks, OnChapterActionListener actionListener,
                                  SettingManager settingsManager, @Nullable SettingContext settingCtx) {
@@ -132,6 +137,10 @@ public class PlainTextRenderEngine extends RecyclerView.Adapter<RecyclerView.Vie
         this.attachedRecyclerView = null;
     }
 
+    public OnChapterActionListener getActionListener() {
+        return actionListener;
+    }
+
     public void setTranslationCoordinator(TranslationCoordinator coordinator) {
         this.translationCoordinator = coordinator;
     }
@@ -140,10 +149,37 @@ public class PlainTextRenderEngine extends RecyclerView.Adapter<RecyclerView.Vie
         return translationCoordinator;
     }
 
+    public boolean isTranslationActive() {
+        TranslationCoordinator tc = getTranslationCoordinator();
+        return tc != null && tc.isTranslationActive();
+    }
+
     public void setSettings(SettingManager settingsManager, @Nullable SettingContext settingCtx) {
         this.settingsManager = settingsManager;
         this.settingCtx = settingCtx != null ? settingCtx : SettingContext.global();
+        this.cachedStyler = null;
+        this.cachedStylerRevision = Long.MIN_VALUE;
         notifyDataSetChanged();
+    }
+
+    @NonNull
+    public Ao3TypographyStyler getOrCreateStyler(@NonNull android.content.res.Resources res) {
+        SettingManager sm = this.settingsManager;
+        SettingContext ctx = this.settingCtx;
+        long currentRev = (sm != null) ? sm.getRevision(ctx) : -1L;
+        if (cachedStyler != null
+                && cachedStylerSettings == sm
+                && java.util.Objects.equals(cachedStylerContext, ctx)
+                && cachedStylerRevision == currentRev
+                && cachedStyler.matches(res, sm)) {
+            return cachedStyler;
+        }
+        Ao3TypographyStyler fresh = Ao3TypographyStyler.from(res, sm, ctx);
+        cachedStyler = fresh;
+        cachedStylerSettings = sm;
+        cachedStylerContext = ctx;
+        cachedStylerRevision = fresh.revision;
+        return fresh;
     }
 
     public SettingManager getSettingsManager() {
@@ -166,7 +202,8 @@ public class PlainTextRenderEngine extends RecyclerView.Adapter<RecyclerView.Vie
         int chapterIndex = node.getChapterIndex();
         RecyclerView.ViewHolder vh = attachedRecyclerView.findViewHolderForAdapterPosition(chapterIndex);
         if (vh instanceof ChapterViewHolder && node instanceof Ao3ParagraphNode) {
-            ((ChapterViewHolder) vh).updateSingleParagraph((Ao3ParagraphNode) node, settingsManager, settingCtx);
+            Ao3TypographyStyler styler = getOrCreateStyler(attachedRecyclerView.getResources());
+            ((ChapterViewHolder) vh).updateSingleParagraph((Ao3ParagraphNode) node, styler);
         }
     }
 
@@ -246,41 +283,32 @@ public class PlainTextRenderEngine extends RecyclerView.Adapter<RecyclerView.Vie
         if (!(rawHolder instanceof ChapterViewHolder)) return;
         final ChapterViewHolder holder = (ChapterViewHolder) rawHolder;
         final ReaderBlock block = blocks.get(position);
+        final Ao3TypographyStyler styler = getOrCreateStyler(holder.itemView.getResources());
 
         String title = block.getHeaderTitle();
         if (title != null && !title.trim().isEmpty()) {
             holder.tvTitle.setVisibility(View.VISIBLE);
             holder.tvTitle.setText(title);
 
-            if (settingsManager != null) {
-                FontFamily ff = settingsManager.get(SettingKey.FONT_FAMILY, FontFamily.class, settingCtx, FontFamily.SYSTEM);
-                Typeface tf = ff != null ? ff.getTypeface() : Typeface.DEFAULT;
-                holder.tvTitle.setTypeface(tf);
-                float fontSize = settingsManager.get(SettingKey.FONT_SIZE, Float.class, settingCtx, 14.0f);
-                holder.tvTitle.setTextSize(TypedValue.COMPLEX_UNIT_SP, Math.min(28f, fontSize + 4f));
-                int textColor = io.github.lecret4.zreader.theme.ReaderThemePalette.getTextColor(settingsManager, settingCtx);
-                holder.tvTitle.setTextColor(textColor);
+            if (styler.hasSettings) {
+                holder.tvTitle.setTextSize(TypedValue.COMPLEX_UNIT_SP, Math.min(28f, styler.baseFontSize + 4f));
+                styler.applyTypeface(holder.tvTitle);
+                holder.tvTitle.setTextColor(styler.palette.textBody);
             }
         } else {
             holder.tvTitle.setVisibility(View.GONE);
         }
 
-        int hMarginDp = 22;
-        if (settingsManager != null) {
-            hMarginDp = settingsManager.get(SettingKey.SCREEN_HORIZONTAL_MARGIN, Integer.class, settingCtx, 22);
-        }
-        int padH = (int) TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, hMarginDp, holder.itemView.getResources().getDisplayMetrics());
         int padTop = (title != null && !title.trim().isEmpty())
-                ? (int) TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, 28, holder.itemView.getResources().getDisplayMetrics())
+                ? styler.dpToPx(28)
                 : 0;
         int padBottom = block.isChapterEnd()
-                ? (int) TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, 32, holder.itemView.getResources().getDisplayMetrics())
+                ? styler.dpToPx(32)
                 : 0;
-        holder.itemView.setPadding(padH, padTop, padH, padBottom);
+        holder.itemView.setPadding(styler.padH, padTop, styler.padH, padBottom);
 
-        if (holder.dividerLineView != null && settingsManager != null) {
-            io.github.lecret4.zreader.theme.ReaderThemePalette palette = io.github.lecret4.zreader.theme.ReaderThemePalette.get(settingsManager, settingCtx);
-            holder.dividerLineView.setBackgroundColor(palette.carveDivider);
+        if (holder.dividerLineView != null && styler.hasSettings) {
+            holder.dividerLineView.setBackgroundColor(styler.palette.carveDivider);
         }
 
         if (block.isChapterEnd() && position != getItemCount() - 1) {
@@ -300,33 +328,22 @@ public class PlainTextRenderEngine extends RecyclerView.Adapter<RecyclerView.Vie
         if (isBilingualMode) {
             holder.tvContent.setVisibility(View.GONE);
             holder.layoutParagraphs.setVisibility(View.VISIBLE);
-            holder.bindParagraphs(block, position, settingsManager, settingCtx, actionListener, translationCoordinator, displayContent);
+            holder.bindParagraphs(block, position, styler, actionListener, translationCoordinator, displayContent);
         } else {
             holder.layoutParagraphs.setVisibility(View.GONE);
             holder.layoutParagraphs.removeAllViews();
             holder.tvContent.setVisibility(View.VISIBLE);
 
-            if (settingsManager != null) {
-                FontFamily ff = settingsManager.get(SettingKey.FONT_FAMILY, FontFamily.class, settingCtx, FontFamily.SYSTEM);
-                Typeface tf = ff != null ? ff.getTypeface() : Typeface.DEFAULT;
-                holder.tvContent.setTypeface(tf);
-
-                float fontSize = settingsManager.get(SettingKey.FONT_SIZE, Float.class, settingCtx, 14.0f);
-                holder.tvContent.setTextSize(TypedValue.COMPLEX_UNIT_SP, fontSize);
-                holder.tvContent.setLineSpacing(0f, settingsManager.get(SettingKey.LINE_SPACING, Float.class, settingCtx, 1.5f));
-                holder.tvContent.setLetterSpacing(settingsManager.get(SettingKey.LETTER_SPACING, Float.class, settingCtx, 0.0f));
-
-                int textColor = io.github.lecret4.zreader.theme.ReaderThemePalette.getTextColor(settingsManager, settingCtx);
-                holder.tvContent.setTextColor(textColor);
+            if (styler.hasSettings) {
+                holder.tvContent.setTextSize(TypedValue.COMPLEX_UNIT_SP, styler.baseFontSize);
+                styler.applyTypeface(holder.tvContent);
+                holder.tvContent.setLineSpacing(0f, styler.lineSpacing);
+                holder.tvContent.setLetterSpacing(styler.letterSpacing);
+                holder.tvContent.setTextColor(styler.palette.textBody);
                 Ao3ViewHolder.applyCleanTypography(holder.tvContent);
 
-                int paraSpacing = settingsManager.get(SettingKey.PARAGRAPH_SPACING, Integer.class, settingCtx, 16);
-                if (paraSpacing > 0 && displayContent != null && displayContent.length() > 0) {
-                    int spacingPx = (int) TypedValue.applyDimension(
-                            TypedValue.COMPLEX_UNIT_DIP,
-                            paraSpacing,
-                            holder.itemView.getResources().getDisplayMetrics()
-                    );
+                if (styler.paraSpacing > 0 && displayContent != null && displayContent.length() > 0) {
+                    int spacingPx = styler.dpToPx(styler.paraSpacing);
                     SpannableString spannable = new SpannableString(displayContent);
                     spannable.setSpan(new ParagraphSpacingSpan(spacingPx), 0, spannable.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
                     holder.tvContent.setTextIsSelectable(false);
@@ -348,6 +365,20 @@ public class PlainTextRenderEngine extends RecyclerView.Adapter<RecyclerView.Vie
     @Override
     public int getItemCount() {
         return blocks != null ? blocks.size() : 0;
+    }
+
+    private static final class ParagraphViewHolder {
+        final TextView tvSource;
+        final View layoutLoading;
+        final ProgressBar pbLoading;
+        final TextView tvTarget;
+
+        ParagraphViewHolder(@NonNull View pView) {
+            this.tvSource = pView.findViewById(R.id.tv_paragraph_source);
+            this.layoutLoading = pView.findViewById(R.id.layout_paragraph_loading);
+            this.pbLoading = pView.findViewById(R.id.pb_paragraph_loading);
+            this.tvTarget = pView.findViewById(R.id.tv_paragraph_target);
+        }
     }
 
     public class ChapterViewHolder extends RecyclerView.ViewHolder {
@@ -383,16 +414,10 @@ public class PlainTextRenderEngine extends RecyclerView.Adapter<RecyclerView.Vie
             }
         }
 
-        public void bindParagraphs(ReaderBlock block, int blockPosition, SettingManager settingsManager,
-                                  @Nullable SettingContext settingCtx,
-                                  OnChapterActionListener listener, TranslationCoordinator coordinator) {
-            bindParagraphs(block, blockPosition, settingsManager, settingCtx, listener, coordinator, block != null ? block.getContent() : null);
-        }
-
-        public void bindParagraphs(ReaderBlock block, int blockPosition, SettingManager settingsManager,
-                                  @Nullable SettingContext settingCtx,
-                                  OnChapterActionListener listener, TranslationCoordinator coordinator,
-                                  CharSequence displayContent) {
+        public void bindParagraphs(ReaderBlock block, int blockPosition,
+                                   @NonNull Ao3TypographyStyler styler,
+                                   OnChapterActionListener listener, TranslationCoordinator coordinator,
+                                   CharSequence displayContent) {
             if (coordinator == null || layoutParagraphs == null) return;
 
             String contentStr = (displayContent != null) ? displayContent.toString() : "";
@@ -403,8 +428,13 @@ public class PlainTextRenderEngine extends RecyclerView.Adapter<RecyclerView.Vie
             }
 
             int targetCount = paragraphs.size();
+            LayoutInflater inflater = null;
             while (layoutParagraphs.getChildCount() < targetCount) {
-                View pView = LayoutInflater.from(layoutParagraphs.getContext()).inflate(R.layout.item_reader_paragraph, layoutParagraphs, false);
+                if (inflater == null) {
+                    inflater = LayoutInflater.from(layoutParagraphs.getContext());
+                }
+                View pView = inflater.inflate(R.layout.item_reader_paragraph, layoutParagraphs, false);
+                pView.setTag(new ParagraphViewHolder(pView));
                 layoutParagraphs.addView(pView);
             }
             while (layoutParagraphs.getChildCount() > targetCount) {
@@ -414,30 +444,41 @@ public class PlainTextRenderEngine extends RecyclerView.Adapter<RecyclerView.Vie
             for (int i = 0; i < targetCount; i++) {
                 View pView = layoutParagraphs.getChildAt(i);
                 Ao3ParagraphNode pItem = paragraphs.get(i);
-                bindSingleParagraph(pView, pItem, block, blockPosition, i, settingsManager, settingCtx, listener);
+                bindSingleParagraph(pView, pItem, block, blockPosition, i, styler, listener);
             }
         }
 
+        private ParagraphViewHolder getParagraphHolder(@NonNull View pView) {
+            Object tag = pView.getTag();
+            if (tag instanceof ParagraphViewHolder) {
+                return (ParagraphViewHolder) tag;
+            }
+            ParagraphViewHolder holder = new ParagraphViewHolder(pView);
+            pView.setTag(holder);
+            return holder;
+        }
+
         private void bindSingleParagraph(View pView, Ao3ParagraphNode item, ReaderBlock block, int blockPosition,
-                                         int paragraphIndex, SettingManager settings, @Nullable SettingContext settingCtx, OnChapterActionListener listener) {
-            TextView tvSource = pView.findViewById(R.id.tv_paragraph_source);
-            View layoutLoading = pView.findViewById(R.id.layout_paragraph_loading);
-            ProgressBar pbLoading = pView.findViewById(R.id.pb_paragraph_loading);
-            TextView tvTarget = pView.findViewById(R.id.tv_paragraph_target);
+                                         int paragraphIndex, @NonNull Ao3TypographyStyler styler, OnChapterActionListener listener) {
+            ParagraphViewHolder pHolder = getParagraphHolder(pView);
+            TextView tvSource = pHolder.tvSource;
+            View layoutLoading = pHolder.layoutLoading;
+            ProgressBar pbLoading = pHolder.pbLoading;
+            TextView tvTarget = pHolder.tvTarget;
 
-            if (settings != null) {
-                FontFamily ff = settings.get(SettingKey.FONT_FAMILY, FontFamily.class, settingCtx, FontFamily.SYSTEM);
-                Typeface tf = ff != null ? ff.getTypeface() : Typeface.DEFAULT;
-                float fontSize = settings.get(SettingKey.FONT_SIZE, Float.class, settingCtx, 14.0f);
-                float letterSpacing = settings.get(SettingKey.LETTER_SPACING, Float.class, settingCtx, 0.0f);
-                float lineSpacing = settings.get(SettingKey.LINE_SPACING, Float.class, settingCtx, 1.5f);
-                int textColor = io.github.lecret4.zreader.theme.ReaderThemePalette.getTextColor(settings, settingCtx);
-                int paraSpacing = settings.get(SettingKey.PARAGRAPH_SPACING, Integer.class, settingCtx, 16);
+            if (styler.hasSettings) {
+                float fontSize = styler.baseFontSize;
+                float letterSpacing = styler.letterSpacing;
+                float lineSpacing = styler.lineSpacing;
+                int textColor = styler.palette.textBody;
+                int paraSpacing = styler.paraSpacing;
 
-                tvSource.setTypeface(tf);
-                tvTarget.setTypeface(tf);
+                tvSource.setIncludeFontPadding(false);
+                tvTarget.setIncludeFontPadding(false);
                 tvSource.setTextSize(TypedValue.COMPLEX_UNIT_SP, fontSize);
                 tvTarget.setTextSize(TypedValue.COMPLEX_UNIT_SP, fontSize);
+                styler.applyTypeface(tvSource);
+                styler.applyTypeface(tvTarget);
                 tvSource.setLineSpacing(0f, lineSpacing);
                 tvTarget.setLineSpacing(0f, lineSpacing);
                 tvSource.setLetterSpacing(letterSpacing);
@@ -454,11 +495,7 @@ public class PlainTextRenderEngine extends RecyclerView.Adapter<RecyclerView.Vie
                 Paint.FontMetricsInt fm = tvSource.getPaint().getFontMetricsInt();
                 int fontLineHeight = Math.max(1, fm.bottom - fm.top);
                 int lineSpacingGapPx = Math.max(0, Math.round(fontLineHeight * (lineSpacing - 1.0f)));
-                int paraSpacingPx = (int) TypedValue.applyDimension(
-                        TypedValue.COMPLEX_UNIT_DIP,
-                        paraSpacing,
-                        pView.getResources().getDisplayMetrics()
-                );
+                int paraSpacingPx = styler.dpToPx(paraSpacing);
 
                 if (item.isBlankLine()) {
                     int blankLineHeight = Math.round(fontLineHeight * lineSpacing);
@@ -484,13 +521,13 @@ public class PlainTextRenderEngine extends RecyclerView.Adapter<RecyclerView.Vie
 
                 ViewGroup.MarginLayoutParams targetLp = (ViewGroup.MarginLayoutParams) tvTarget.getLayoutParams();
                 if (targetLp != null) {
-                    targetLp.topMargin = lineSpacingGapPx;
+                    targetLp.topMargin = styler.origTransGapPx;
                     tvTarget.setLayoutParams(targetLp);
                 }
 
                 ViewGroup.MarginLayoutParams loadingLp = (ViewGroup.MarginLayoutParams) layoutLoading.getLayoutParams();
                 if (loadingLp != null) {
-                    loadingLp.topMargin = lineSpacingGapPx;
+                    loadingLp.topMargin = styler.origTransGapPx;
                     layoutLoading.setLayoutParams(loadingLp);
                 }
 
@@ -537,7 +574,6 @@ public class PlainTextRenderEngine extends RecyclerView.Adapter<RecyclerView.Vie
                 tvTarget.setText(item.getTranslationText());
             } else if (item.isError()) {
                 tvTarget.setVisibility(View.GONE);
-                Ao3TypographyStyler styler = Ao3TypographyStyler.from(pView, settingsManager, settingCtx);
                 Ao3ErrorWidget.bindParagraphError((ViewGroup) layoutLoading, styler, item, listener);
             } else {
                 layoutLoading.setVisibility(View.GONE);
@@ -551,32 +587,29 @@ public class PlainTextRenderEngine extends RecyclerView.Adapter<RecyclerView.Vie
             tvTarget.post(() -> tvTarget.setTextIsSelectable(true));
         }
 
-        public void updateSingleParagraph(Ao3ParagraphNode item, SettingManager settings, @Nullable SettingContext settingCtx) {
+        public void updateSingleParagraph(Ao3ParagraphNode item, @NonNull Ao3TypographyStyler styler) {
             if (layoutParagraphs == null || item == null) return;
             if (item.isBlankLine()) return;
 
             int pIndex = item.getNodeIndex();
             if (pIndex >= 0 && pIndex < layoutParagraphs.getChildCount()) {
                 View pView = layoutParagraphs.getChildAt(pIndex);
-                View layoutLoading = pView.findViewById(R.id.layout_paragraph_loading);
-                TextView tvTarget = pView.findViewById(R.id.tv_paragraph_target);
+                ParagraphViewHolder pHolder = getParagraphHolder(pView);
+                View layoutLoading = pHolder.layoutLoading;
+                TextView tvTarget = pHolder.tvTarget;
 
-                if (settings != null) {
-                    TextView tvSource = pView.findViewById(R.id.tv_paragraph_source);
-                    Paint.FontMetricsInt fm = tvSource.getPaint().getFontMetricsInt();
-                    int fontLineHeight = Math.max(1, fm.bottom - fm.top);
-                    float lineSpacing = settings.get(SettingKey.LINE_SPACING, Float.class, settingCtx, 1.5f);
-                    int lineSpacingGapPx = Math.max(0, Math.round(fontLineHeight * (lineSpacing - 1.0f)));
+                if (styler.hasSettings) {
+                    int origTransGapPx = styler.origTransGapPx;
 
                     ViewGroup.MarginLayoutParams targetLp = (ViewGroup.MarginLayoutParams) tvTarget.getLayoutParams();
-                    if (targetLp != null && targetLp.topMargin != lineSpacingGapPx) {
-                        targetLp.topMargin = lineSpacingGapPx;
+                    if (targetLp != null && targetLp.topMargin != origTransGapPx) {
+                        targetLp.topMargin = origTransGapPx;
                         tvTarget.setLayoutParams(targetLp);
                     }
 
                     ViewGroup.MarginLayoutParams loadingLp = (ViewGroup.MarginLayoutParams) layoutLoading.getLayoutParams();
-                    if (loadingLp != null && loadingLp.topMargin != lineSpacingGapPx) {
-                        loadingLp.topMargin = lineSpacingGapPx;
+                    if (loadingLp != null && loadingLp.topMargin != origTransGapPx) {
+                        loadingLp.topMargin = origTransGapPx;
                         layoutLoading.setLayoutParams(loadingLp);
                     }
                 }
@@ -590,7 +623,6 @@ public class PlainTextRenderEngine extends RecyclerView.Adapter<RecyclerView.Vie
                     tvTarget.setText(item.getTranslationText());
                 } else if (item.isError()) {
                     tvTarget.setVisibility(View.GONE);
-                    Ao3TypographyStyler styler = Ao3TypographyStyler.from(pView, settings, settingCtx);
                     Ao3ErrorWidget.bindParagraphError((ViewGroup) layoutLoading, styler, item, actionListener);
                 } else {
                     layoutLoading.setVisibility(View.GONE);

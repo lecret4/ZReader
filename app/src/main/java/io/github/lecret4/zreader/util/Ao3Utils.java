@@ -11,11 +11,15 @@ import androidx.annotation.Nullable;
 import io.github.lecret4.zreader.ao3.data.Ao3WorkItem;
 import io.github.lecret4.zreader.ao3.model.Ao3Rating;
 import io.github.lecret4.zreader.reader.data.Document;
+import io.github.lecret4.zreader.reader.data.RandomAccessSource;
 
+import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.FileInputStream;
+import java.io.IOException;
 import java.io.InputStream;
 import java.io.Serializable;
+import java.nio.charset.Charset;
 import java.nio.charset.StandardCharsets;
 import java.util.HashMap;
 import java.util.Locale;
@@ -34,6 +38,9 @@ public final class Ao3Utils {
 
     public static final int SAMPLE_HEADER_BYTES = 49152; // 采样首部 48KB，涵盖所有 preface 与 meta 信息
     private static final int EXTENDED_HEADER_BYTES = 196608; // 标签极多时扩充采样至 192KB 以覆盖 Stats
+    private static final int HEAD_SKIP_CHUNK_BYTES = 16384; // 跳过超大 <head>/<style> 时的流式块大小
+    private static final int MAX_HEAD_SKIP_BYTES = 1024 * 1024; // 跳过超大 <head> 的上限 (1MB)
+    private static final int BODY_MIN_TAIL_CHARS = 16384; // 首屏已读到足够 <body> 正文时直接早退
 
     private static final Pattern AO3_ORIGIN_URL_PATTERN = Pattern.compile(
             "https?://(?:www\\.)?archiveofourown\\.org/works/(\\d+)",
@@ -282,7 +289,7 @@ public final class Ao3Utils {
         if (cached != null) {
             return cached.isValid();
         }
-        String sample = readSampleText(file, SAMPLE_HEADER_BYTES);
+        String sample = readCandidateHtml(file, false);
         boolean isAo3 = isAo3Work(sample);
         if (isAo3) {
             Ao3WorkMetadata meta = extractMetadata(sample);
@@ -327,7 +334,7 @@ public final class Ao3Utils {
         if (cached != null) {
             return cached.isValid();
         }
-        String sample = readSampleText(context, uri, SAMPLE_HEADER_BYTES);
+        String sample = readCandidateHtml(context, uri, false);
         boolean isAo3 = isAo3Work(sample);
         if (isAo3) {
             Ao3WorkMetadata meta = extractMetadata(sample);
@@ -340,24 +347,72 @@ public final class Ao3Utils {
      * 快速判断 Document 是否为 AO3 作品
      */
     public static boolean isAo3Work(@Nullable Document document) {
-        String sample = readSampleHeader(document);
+        String sample = readCandidateHtml(document, false);
         return !sample.isEmpty() && isAo3Work(sample);
     }
 
     @NonNull
-    private static String readSampleHeader(@Nullable Document document) {
+    public static String readCandidateHtml(@Nullable Document document, boolean forMetadata) {
         if (document == null) return "";
         String fileType = document.getFileType();
         if (fileType == null || (!fileType.equalsIgnoreCase(".html") && !fileType.equalsIgnoreCase(".htm"))) {
             return "";
         }
-        try {
-            long totalLen = document.getSourceLength();
-            if (totalLen <= 0) return "";
-            long sampleLen = Math.min(SAMPLE_HEADER_BYTES, totalLen);
-            CharSequence sample = document.getText(0, sampleLen);
-            return sample != null ? sample.toString() : "";
-        } catch (Throwable t) {
+        RandomAccessSource source = document.getSource();
+        if (source == null) {
+            try {
+                long totalLen = document.getSourceLength();
+                if (totalLen <= 0) return "";
+                long sampleLen = Math.min(SAMPLE_HEADER_BYTES, totalLen);
+                CharSequence sample = document.getText(0, sampleLen);
+                return sample != null ? sample.toString() : "";
+            } catch (Throwable t) {
+                return "";
+            }
+        }
+        Charset charset = document.getCharset() != null ? document.getCharset() : StandardCharsets.UTF_8;
+        final long[] cursor = {0L};
+        return readCandidateHtml((buf, off, len) -> {
+            synchronized (source) {
+                long totalLen = source.length();
+                if (cursor[0] >= totalLen) {
+                    return -1;
+                }
+                int toRead = (int) Math.min(len, totalLen - cursor[0]);
+                byte[] chunk = source.readRange(cursor[0], cursor[0] + toRead);
+                if (chunk.length == 0) {
+                    return -1;
+                }
+                System.arraycopy(chunk, 0, buf, off, chunk.length);
+                cursor[0] += chunk.length;
+                return chunk.length;
+            }
+        }, charset, forMetadata);
+    }
+
+    @NonNull
+    private static String readCandidateHtml(@Nullable File file, boolean forMetadata) {
+        if (file == null || !file.exists() || !file.isFile() || file.length() == 0) {
+            return "";
+        }
+        try (InputStream in = new FileInputStream(file)) {
+            return readCandidateHtml(in::read, StandardCharsets.UTF_8, forMetadata);
+        } catch (Exception ignored) {
+            return "";
+        }
+    }
+
+    @NonNull
+    private static String readCandidateHtml(@Nullable Context context, @Nullable Uri uri, boolean forMetadata) {
+        if (context == null || uri == null) {
+            return "";
+        }
+        try (InputStream in = context.getContentResolver().openInputStream(uri)) {
+            if (in == null) {
+                return "";
+            }
+            return readCandidateHtml(in::read, StandardCharsets.UTF_8, forMetadata);
+        } catch (Exception ignored) {
             return "";
         }
     }
@@ -380,10 +435,7 @@ public final class Ao3Utils {
             return cached;
         }
 
-        String sample = readSampleText(file, SAMPLE_HEADER_BYTES);
-        if (!sample.isEmpty() && !sample.contains("Chapters:") && file.length() > SAMPLE_HEADER_BYTES) {
-            sample = readSampleText(file, EXTENDED_HEADER_BYTES);
-        }
+        String sample = readCandidateHtml(file, true);
         Ao3WorkMetadata meta = extractMetadata(sample);
         METADATA_CACHE.put(cacheKey, meta);
         return meta;
@@ -402,10 +454,7 @@ public final class Ao3Utils {
         if (cached != null) {
             return cached;
         }
-        String sample = readSampleText(context, uri, SAMPLE_HEADER_BYTES);
-        if (!sample.isEmpty() && !sample.contains("Chapters:") && sample.length() >= SAMPLE_HEADER_BYTES / 2) {
-            sample = readSampleText(context, uri, EXTENDED_HEADER_BYTES);
-        }
+        String sample = readCandidateHtml(context, uri, true);
         if (sample.isEmpty()) {
             return new Ao3WorkMetadata("", "", "", "");
         }
@@ -419,7 +468,7 @@ public final class Ao3Utils {
      */
     @NonNull
     public static Ao3WorkMetadata extractMetadata(@Nullable Document document) {
-        String sample = readSampleHeader(document);
+        String sample = readCandidateHtml(document, true);
         if (sample.isEmpty()) {
             return new Ao3WorkMetadata("", "", "", "");
         }
@@ -434,6 +483,7 @@ public final class Ao3Utils {
         if (htmlContent == null || htmlContent.isEmpty()) {
             return new Ao3WorkMetadata("", "", "", "");
         }
+        htmlContent = stripStyleAndScriptBlocks(htmlContent);
 
         // 1. 作品 ID
         String workId = "";
@@ -710,6 +760,226 @@ public final class Ao3Utils {
             Ao3WorkMetadata meta = extractMetadata(file);
             postToMainThread(() -> callback.onLoaded(meta));
         });
+    }
+
+    /**
+     * 异步懒加载指定 URI 的 AO3 元数据，在后台线程解析，在主线程回调
+     */
+    public static void loadMetadataAsync(@Nullable Context context, @Nullable Uri uri, @NonNull MetadataCallback callback) {
+        if (context == null || uri == null) {
+            callback.onLoaded(null);
+            return;
+        }
+        String cacheKey = uri.toString();
+        Ao3WorkMetadata cached = METADATA_CACHE.get(cacheKey);
+        if (cached != null) {
+            callback.onLoaded(cached);
+            return;
+        }
+        Context appContext = context.getApplicationContext();
+        ASYNC_EXECUTOR.execute(() -> {
+            Ao3WorkMetadata meta = extractMetadata(appContext, uri);
+            postToMainThread(() -> callback.onLoaded(meta));
+        });
+    }
+
+    // =========================================================================
+    // 两段式跳过 <head>/<style> 的高性能 HTML 采样与文本清理
+    // =========================================================================
+
+    private interface ByteChunkReader {
+        int read(byte[] buffer, int offset, int length) throws IOException;
+    }
+
+    @NonNull
+    private static String readCandidateHtml(@NonNull ByteChunkReader reader,
+                                            @NonNull Charset charset,
+                                            boolean forMetadata) {
+        try {
+            byte[] initialBytes = readBytes(reader, SAMPLE_HEADER_BYTES);
+            if (initialBytes.length == 0) {
+                return "";
+            }
+            String initialSample = new String(initialBytes, charset);
+
+            if (isAo3Work(initialSample)) {
+                if (!forMetadata || initialSample.contains("Chapters:") || initialBytes.length < SAMPLE_HEADER_BYTES) {
+                    return initialSample;
+                }
+                byte[] extra = readBytes(reader, EXTENDED_HEADER_BYTES - initialBytes.length);
+                if (extra.length == 0) {
+                    return initialSample;
+                }
+                byte[] combined = new byte[initialBytes.length + extra.length];
+                System.arraycopy(initialBytes, 0, combined, 0, initialBytes.length);
+                System.arraycopy(extra, 0, combined, initialBytes.length, extra.length);
+                return new String(combined, charset);
+            }
+
+            int bodyIdx = indexOfBodyTag(initialSample);
+            if (bodyIdx >= 0) {
+                int capturedBodyChars = initialSample.length() - bodyIdx;
+                if (capturedBodyChars >= BODY_MIN_TAIL_CHARS || initialBytes.length < SAMPLE_HEADER_BYTES) {
+                    return initialSample;
+                }
+                int targetRead = forMetadata ? EXTENDED_HEADER_BYTES : SAMPLE_HEADER_BYTES;
+                byte[] extra = readBytes(reader, targetRead);
+                String bodyTail = initialSample.substring(bodyIdx) + new String(extra, charset);
+                if (!forMetadata && bodyTail.length() > SAMPLE_HEADER_BYTES) {
+                    bodyTail = bodyTail.substring(0, SAMPLE_HEADER_BYTES);
+                }
+                return extractTitleTag(initialSample) + bodyTail;
+            }
+
+            if (initialBytes.length < SAMPLE_HEADER_BYTES || !hasHtmlHeadOrAo3Hint(initialSample)) {
+                return initialSample;
+            }
+
+            // 未能在前 48KB 到达 <body>（典型如超大 Work Skin CSS 或网页保存版样式），流式跳过 <head>
+            byte[] chunkBuf = new byte[HEAD_SKIP_CHUNK_BYTES];
+            String tailOverlap = initialSample.length() > 16
+                    ? initialSample.substring(initialSample.length() - 16)
+                    : initialSample;
+            int skippedBytes = 0;
+
+            while (skippedBytes < MAX_HEAD_SKIP_BYTES) {
+                int read = reader.read(chunkBuf, 0, chunkBuf.length);
+                if (read <= 0) {
+                    break;
+                }
+                skippedBytes += read;
+                String chunkStr = tailOverlap + new String(chunkBuf, 0, read, charset);
+                int foundBody = indexOfBodyTag(chunkStr);
+                if (foundBody >= 0) {
+                    byte[] bodyBytes = readBytes(reader, SAMPLE_HEADER_BYTES);
+                    String bodySample = chunkStr.substring(foundBody) + new String(bodyBytes, charset);
+                    if (forMetadata && !bodySample.contains("Chapters:") && bodyBytes.length == SAMPLE_HEADER_BYTES) {
+                        byte[] extendedBytes = readBytes(reader, EXTENDED_HEADER_BYTES - SAMPLE_HEADER_BYTES);
+                        if (extendedBytes.length > 0) {
+                            bodySample = bodySample + new String(extendedBytes, charset);
+                        }
+                    }
+                    return extractTitleTag(initialSample) + bodySample;
+                }
+                tailOverlap = chunkStr.length() > 16
+                        ? chunkStr.substring(chunkStr.length() - 16)
+                        : chunkStr;
+            }
+            return initialSample;
+        } catch (Throwable ignored) {
+            return "";
+        }
+    }
+
+    @NonNull
+    private static byte[] readBytes(@NonNull ByteChunkReader reader, int maxBytes) throws IOException {
+        if (maxBytes <= 0) {
+            return new byte[0];
+        }
+        ByteArrayOutputStream out = new ByteArrayOutputStream(Math.min(maxBytes, SAMPLE_HEADER_BYTES));
+        byte[] buf = new byte[Math.min(16384, maxBytes)];
+        int remaining = maxBytes;
+        while (remaining > 0) {
+            int read = reader.read(buf, 0, Math.min(buf.length, remaining));
+            if (read <= 0) {
+                break;
+            }
+            out.write(buf, 0, read);
+            remaining -= read;
+        }
+        return out.toByteArray();
+    }
+
+    private static int indexOfBodyTag(@NonNull String html) {
+        String lower = html.toLowerCase(Locale.ROOT);
+        int from = 0;
+        while (true) {
+            int idx = lower.indexOf("<body", from);
+            if (idx < 0) {
+                return -1;
+            }
+            int after = idx + 5;
+            if (after >= lower.length()) {
+                return idx;
+            }
+            char next = lower.charAt(after);
+            if (next == '>' || Character.isWhitespace(next) || next == '/') {
+                return idx;
+            }
+            from = after;
+        }
+    }
+
+    private static boolean hasHtmlHeadOrAo3Hint(@NonNull String sample) {
+        if (sample.contains("archiveofourown.org") || sample.contains("Archive of Our Own")) {
+            return true;
+        }
+        String lower = sample.toLowerCase(Locale.ROOT);
+        return lower.contains("<style")
+                || lower.contains("<head")
+                || lower.contains("<script")
+                || lower.contains("<!doctype")
+                || lower.contains("<html");
+    }
+
+    @NonNull
+    private static String extractTitleTag(@NonNull String html) {
+        String lower = html.toLowerCase(Locale.ROOT);
+        int start = lower.indexOf("<title");
+        if (start < 0) {
+            return "";
+        }
+        int end = lower.indexOf("</title>", start);
+        if (end < 0) {
+            return "";
+        }
+        return html.substring(start, end + 8) + "\n";
+    }
+
+    @NonNull
+    private static String stripStyleAndScriptBlocks(@NonNull String html) {
+        String lower = html.toLowerCase(Locale.ROOT);
+        if (!lower.contains("<style") && !lower.contains("<script")) {
+            return html;
+        }
+        StringBuilder sb = new StringBuilder(html.length());
+        int pos = 0;
+        int len = html.length();
+        while (pos < len) {
+            int nextStyle = lower.indexOf("<style", pos);
+            int nextScript = lower.indexOf("<script", pos);
+            int nextTag;
+            String closeTag;
+            if (nextStyle >= 0 && (nextScript < 0 || nextStyle <= nextScript)) {
+                nextTag = nextStyle;
+                closeTag = "</style>";
+            } else if (nextScript >= 0) {
+                nextTag = nextScript;
+                closeTag = "</script>";
+            } else {
+                sb.append(html, pos, len);
+                break;
+            }
+
+            int afterName = nextTag + (closeTag.equals("</style>") ? 6 : 7);
+            if (afterName < len) {
+                char c = lower.charAt(afterName);
+                if (c != '>' && !Character.isWhitespace(c) && c != '/') {
+                    sb.append(html, pos, afterName);
+                    pos = afterName;
+                    continue;
+                }
+            }
+
+            int closeIdx = lower.indexOf(closeTag, afterName);
+            if (closeIdx < 0) {
+                sb.append(html, pos, len);
+                break;
+            }
+            sb.append(html, pos, nextTag);
+            pos = closeIdx + closeTag.length();
+        }
+        return sb.toString();
     }
 
     // =========================================================================

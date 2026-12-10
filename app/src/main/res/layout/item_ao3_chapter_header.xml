@@ -20,6 +20,18 @@
         android:paddingEnd="16dp" />
 
     <TextView
+        android:id="@+id/tv_chapter_title_target"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center"
+        android:textSize="20sp"
+        android:textStyle="bold"
+        android:lineSpacingMultiplier="1.2"
+        android:paddingStart="16dp"
+        android:paddingEnd="16dp"
+        android:visibility="gone" />
+
+    <TextView
         android:id="@+id/tv_chapter_error"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"

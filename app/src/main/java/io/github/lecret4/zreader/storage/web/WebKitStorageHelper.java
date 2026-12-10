@@ -44,30 +44,54 @@ public class WebKitStorageHelper {
 
     @NonNull
     public Map<String, String> readCookiesFromWebKit(@NonNull String url) {
-        Map<String, String> result = new LinkedHashMap<>();
         try {
             CookieManager webkit = CookieManager.getInstance();
             if (webkit == null) {
-                return result;
+                return new LinkedHashMap<>();
             }
             webkit.flush();
-            String cookieHeader = webkit.getCookie(url);
-            if (cookieHeader == null || cookieHeader.trim().isEmpty()) {
-                return result;
-            }
-            String[] pairs = cookieHeader.split(";");
-            for (String pair : pairs) {
-                String[] kv = pair.trim().split("=", 2);
-                if (kv.length == 2) {
-                    String name = kv[0].trim();
-                    String value = kv[1].trim();
-                    if (!name.isEmpty()) {
-                        result.put(name, value);
-                    }
-                }
-            }
+            return parseCookieHeader(webkit.getCookie(url));
         } catch (Throwable e) {
             safeLogE("Error reading cookies from WebKit", e);
+            return new LinkedHashMap<>();
+        }
+    }
+
+    /**
+     * 解析 WebKit Cookie 头字符串；若同一 Cookie 名出现多次（如旧域 Cookie 与 host-only Cookie 并存），
+     * 优先保留非空值，避免空值条目覆盖有效凭据。
+     */
+    @NonNull
+    public static Map<String, String> parseCookieHeader(@Nullable String cookieHeader) {
+        Map<String, String> result = new LinkedHashMap<>();
+        if (cookieHeader == null || cookieHeader.trim().isEmpty()) {
+            return result;
+        }
+        Map<String, String> canonicalNames = new LinkedHashMap<>();
+        String[] pairs = cookieHeader.split(";");
+        for (String pair : pairs) {
+            String[] kv = pair.trim().split("=", 2);
+            if (kv.length != 2) {
+                continue;
+            }
+            String name = kv[0].trim();
+            String value = kv[1].trim();
+            if (name.isEmpty()) {
+                continue;
+            }
+            String lower = name.toLowerCase(Locale.ROOT);
+            String existingKey = canonicalNames.get(lower);
+            if (value.isEmpty() && existingKey != null) {
+                String existingVal = result.get(existingKey);
+                if (existingVal != null && !existingVal.isEmpty()) {
+                    continue;
+                }
+            }
+            if (existingKey != null && !existingKey.equals(name)) {
+                result.remove(existingKey);
+            }
+            canonicalNames.put(lower, name);
+            result.put(name, value);
         }
         return result;
     }
@@ -95,7 +119,6 @@ public class WebKitStorageHelper {
 
     public void syncCookiesToWebKit(@NonNull String domain,
                                     @NonNull List<String> activeCookieHeaders,
-                                    @NonNull Set<String> activeCookieNamesLower,
                                     @NonNull Collection<String> knownCookieNames) {
         try {
             CookieManager webkit = CookieManager.getInstance();
@@ -105,22 +128,9 @@ public class WebKitStorageHelper {
             webkit.setAcceptCookie(true);
             String url = "https://" + domain;
 
-            Set<String> namesToExpire = new HashSet<>(knownCookieNames);
-            String existingWebKit = webkit.getCookie(url);
-            if (existingWebKit != null && !existingWebKit.trim().isEmpty()) {
-                String[] pairs = existingWebKit.split(";");
-                for (String pair : pairs) {
-                    String[] kv = pair.trim().split("=", 2);
-                    if (kv.length >= 1 && !kv[0].trim().isEmpty()) {
-                        namesToExpire.add(kv[0].trim());
-                    }
-                }
-            }
-
+            Set<String> namesToExpire = collectCookieNamesToExpire(webkit, url, knownCookieNames);
             for (String name : namesToExpire) {
-                if (!activeCookieNamesLower.contains(name.toLowerCase(Locale.ROOT))) {
-                    expireSingleCookie(webkit, url, domain, name);
-                }
+                expireSingleCookie(webkit, url, domain, name);
             }
 
             for (String header : activeCookieHeaders) {
@@ -152,17 +162,7 @@ public class WebKitStorageHelper {
                 return;
             }
             String url = "https://" + domain;
-            Set<String> namesToExpire = new HashSet<>(knownCookieNames);
-            String existingWebKit = webkit.getCookie(url);
-            if (existingWebKit != null && !existingWebKit.trim().isEmpty()) {
-                String[] pairs = existingWebKit.split(";");
-                for (String pair : pairs) {
-                    String[] kv = pair.trim().split("=", 2);
-                    if (kv.length >= 1 && !kv[0].trim().isEmpty()) {
-                        namesToExpire.add(kv[0].trim());
-                    }
-                }
-            }
+            Set<String> namesToExpire = collectCookieNamesToExpire(webkit, url, knownCookieNames);
 
             for (String name : namesToExpire) {
                 expireSingleCookie(webkit, url, domain, name);
@@ -179,13 +179,37 @@ public class WebKitStorageHelper {
         }
     }
 
+    @NonNull
+    private static Set<String> collectCookieNamesToExpire(@NonNull CookieManager webkit,
+                                                          @NonNull String url,
+                                                          @NonNull Collection<String> knownCookieNames) {
+        Set<String> namesToExpire = new HashSet<>();
+        for (String known : knownCookieNames) {
+            if (known != null && !known.trim().isEmpty()) {
+                namesToExpire.add(known.trim());
+            }
+        }
+        String existingWebKit = webkit.getCookie(url);
+        if (existingWebKit != null && !existingWebKit.trim().isEmpty()) {
+            String[] pairs = existingWebKit.split(";");
+            for (String pair : pairs) {
+                String[] kv = pair.trim().split("=", 2);
+                if (kv.length >= 1 && !kv[0].trim().isEmpty()) {
+                    namesToExpire.add(kv[0].trim());
+                }
+            }
+        }
+        return namesToExpire;
+    }
+
     private static void expireSingleCookie(@NonNull CookieManager webkit,
                                            @NonNull String url,
                                            @NonNull String domain,
                                            @NonNull String name) {
-        webkit.setCookie(url, name + "=; Expires=Thu, 01 Jan 1970 00:00:00 GMT; Path=/; Domain=." + domain);
-        webkit.setCookie(url, name + "=; Expires=Thu, 01 Jan 1970 00:00:00 GMT; Path=/; Domain=" + domain);
-        webkit.setCookie(url, name + "=; Max-Age=0; Path=/;");
+        webkit.setCookie(url, name + "=; Expires=Thu, 01 Jan 1970 00:00:00 GMT; Max-Age=0; Path=/; Domain=." + domain);
+        webkit.setCookie(url, name + "=; Expires=Thu, 01 Jan 1970 00:00:00 GMT; Max-Age=0; Path=/; Domain=" + domain);
+        webkit.setCookie(url, name + "=; Expires=Thu, 01 Jan 1970 00:00:00 GMT; Max-Age=0; Path=/; Secure");
+        webkit.setCookie(url, name + "=; Expires=Thu, 01 Jan 1970 00:00:00 GMT; Max-Age=0; Path=/;");
     }
 
     private static void safeLogE(String msg, Throwable t) {

@@ -14,46 +14,65 @@
 
 
                 <!-- 翻页按钮组 (‹ 上页、1、2、3...、下页 ›) -->
-                <LinearLayout
-                    android:id="@+id/layout_page_buttons"
+                <HorizontalScrollView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:orientation="horizontal"
-                    android:gravity="center">
-
-                    <TextView
-                        android:id="@+id/btn_page_prev"
-                        android:layout_width="wrap_content"
-                        android:layout_height="32dp"
-                        android:gravity="center"
-                        android:paddingStart="10dp"
-                        android:paddingEnd="10dp"
-                        android:text="@string/ao3_page_prev"
-                        android:textSize="12sp"
-                        android:clickable="true"
-                        android:focusable="true" />
+                    android:layout_gravity="center_horizontal"
+                    android:clipChildren="false"
+                    android:clipToPadding="false"
+                    android:overScrollMode="never"
+                    android:scrollbars="none">
 
                     <LinearLayout
-                        android:id="@+id/layout_page_numbers"
+                        android:id="@+id/layout_page_buttons"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
+                        android:baselineAligned="false"
                         android:orientation="horizontal"
-                        android:layout_marginStart="4dp"
-                        android:layout_marginEnd="4dp" />
+                        android:gravity="center_vertical">
 
-                    <TextView
-                        android:id="@+id/btn_page_next"
-                        android:layout_width="wrap_content"
-                        android:layout_height="32dp"
-                        android:gravity="center"
-                        android:paddingStart="10dp"
-                        android:paddingEnd="10dp"
-                        android:text="@string/ao3_page_next"
-                        android:textSize="12sp"
-                        android:clickable="true"
-                        android:focusable="true" />
+                        <TextView
+                            android:id="@+id/btn_page_prev"
+                            android:layout_width="wrap_content"
+                            android:layout_height="32dp"
+                            android:gravity="center"
+                            android:includeFontPadding="false"
+                            android:maxLines="1"
+                            android:singleLine="true"
+                            android:paddingStart="10dp"
+                            android:paddingEnd="10dp"
+                            android:text="@string/ao3_page_prev"
+                            android:textSize="12sp"
+                            android:clickable="true"
+                            android:focusable="true" />
 
-                </LinearLayout>
+                        <LinearLayout
+                            android:id="@+id/layout_page_numbers"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:baselineAligned="false"
+                            android:gravity="center_vertical"
+                            android:orientation="horizontal"
+                            android:layout_marginStart="4dp"
+                            android:layout_marginEnd="4dp" />
+
+                        <TextView
+                            android:id="@+id/btn_page_next"
+                            android:layout_width="wrap_content"
+                            android:layout_height="32dp"
+                            android:gravity="center"
+                            android:includeFontPadding="false"
+                            android:maxLines="1"
+                            android:singleLine="true"
+                            android:paddingStart="10dp"
+                            android:paddingEnd="10dp"
+                            android:text="@string/ao3_page_next"
+                            android:textSize="12sp"
+                            android:clickable="true"
+                            android:focusable="true" />
+
+                    </LinearLayout>
+                </HorizontalScrollView>
 
                 <!-- 分页总览说明 (位于翻页按钮组下方) -->
                 <TextView
@@ -63,7 +82,7 @@
                     android:layout_marginTop="10dp"
                     android:textSize="12sp"
                     android:textColor="#736152"
-                    tools:text="第 1 / 29 页 · 每页 50 篇 · 共 1,428 篇" />
+                    tools:text="Page 1 / 29 · 50 per page · 1,428 works" />
 
                 <!-- 跳转至指定页输入与确认 (垂直居中，去除内部默认 padding 防截断) -->
                 <LinearLayout

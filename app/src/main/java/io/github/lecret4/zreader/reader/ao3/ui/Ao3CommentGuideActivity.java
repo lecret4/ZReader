@@ -14,13 +14,14 @@ import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
-import androidx.appcompat.app.AppCompatActivity;
+import io.github.lecret4.zreader.common.ui.BaseActivity;
 
 import com.google.android.material.button.MaterialButton;
 import com.google.android.material.card.MaterialCardView;
 import io.github.lecret4.zreader.R;
+import io.github.lecret4.zreader.ao3.data.Ao3DataManager;
 import io.github.lecret4.zreader.ao3.model.Ao3ChapterEntry;
-import io.github.lecret4.zreader.ao3.network.Ao3RealApiService;
+import io.github.lecret4.zreader.ao3.network.Ao3ApiService;
 import io.github.lecret4.zreader.theme.Themable;
 import io.github.lecret4.zreader.theme.ThemeBinder;
 import io.github.lecret4.zreader.theme.ThemeManager;
@@ -37,7 +38,7 @@ import java.util.List;
  * 2. 展示即将打开的作品与对应章节位置；
  * 3. 提供“打开作品官网评论区”按键，拉起无拦截全屏 WebView 页面定向至目标章节评论区。
  */
-public class Ao3CommentGuideActivity extends AppCompatActivity implements Themable {
+public class Ao3CommentGuideActivity extends BaseActivity implements Themable {
 
     public static final String EXTRA_WORK_ID = "extra_work_id";
     public static final String EXTRA_CHAPTER_ID = "extra_chapter_id";
@@ -188,12 +189,29 @@ public class Ao3CommentGuideActivity extends AppCompatActivity implements Themab
             tvChapterInfo.setText(getString(R.string.ao3_comment_guide_target_chapter, chapterIndex + 1, suffix));
         }
 
-        String effectiveChapterId = resolveLatestChapterId();
-        if (effectiveChapterId != null || totalChapterCount <= 1) {
-            String previewUrl = Ao3CommentUrlHelper.buildCommentSectionUrl(workId, effectiveChapterId);
+        if (chapterId != null || totalChapterCount <= 1) {
+            String previewUrl = Ao3CommentUrlHelper.buildCommentSectionUrl(workId, chapterId);
             tvUrlPreview.setText(previewUrl != null ? previewUrl : "");
         } else {
             tvUrlPreview.setText(Ao3CommentUrlHelper.AO3_BASE_URL + "/works/" + workId);
+            Ao3DataManager.getInstance(this).getChapterList(workId, new Ao3ApiService.Callback<List<Ao3ChapterEntry>>() {
+                @Override
+                public void onSuccess(List<Ao3ChapterEntry> entries) {
+                    if (isFinishing() || isDestroyed()) return;
+                    String resolved = Ao3CommentUrlHelper.resolveChapterIdFromEntries(entries, chapterIndex);
+                    if (resolved != null) {
+                        chapterId = resolved;
+                        String previewUrl = Ao3CommentUrlHelper.buildCommentSectionUrl(workId, resolved);
+                        if (previewUrl != null) {
+                            tvUrlPreview.setText(previewUrl);
+                        }
+                    }
+                }
+
+                @Override
+                public void onError(Throwable error) {
+                }
+            });
         }
     }
 
@@ -206,25 +224,34 @@ public class Ao3CommentGuideActivity extends AppCompatActivity implements Themab
         }
     }
 
-    @Nullable
-    private String resolveLatestChapterId() {
-        if (chapterId != null) {
-            return chapterId;
-        }
-        if (totalChapterCount <= 1 || workId == null) {
-            return null;
-        }
-        List<Ao3ChapterEntry> cached = Ao3RealApiService.getInstance(this).getCachedChapterList(workId);
-        return Ao3CommentUrlHelper.resolveChapterIdFromEntries(cached, chapterIndex);
-    }
-
     private void openOfficialCommentWebPage() {
         if (workId == null) return;
-        String latestChapterId = resolveLatestChapterId();
+        if (chapterId != null || totalChapterCount <= 1) {
+            launchOfficialCommentWebPage(chapterId);
+            return;
+        }
+        Ao3DataManager.getInstance(this).getChapterList(workId, new Ao3ApiService.Callback<List<Ao3ChapterEntry>>() {
+            @Override
+            public void onSuccess(List<Ao3ChapterEntry> entries) {
+                if (isFinishing() || isDestroyed()) return;
+                String resolvedChapterId = Ao3CommentUrlHelper.resolveChapterIdFromEntries(entries, chapterIndex);
+                launchOfficialCommentWebPage(resolvedChapterId);
+            }
+
+            @Override
+            public void onError(Throwable error) {
+                if (isFinishing() || isDestroyed()) return;
+                launchOfficialCommentWebPage(null);
+            }
+        });
+    }
+
+    private void launchOfficialCommentWebPage(@Nullable String resolvedChapterId) {
+        if (workId == null) return;
         Intent intent = Ao3CommentWebActivity.createIntent(
                 this,
                 workId,
-                latestChapterId,
+                resolvedChapterId,
                 chapterIndex,
                 totalChapterCount,
                 shelfId,

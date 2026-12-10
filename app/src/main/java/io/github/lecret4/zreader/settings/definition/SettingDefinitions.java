@@ -5,8 +5,10 @@ import io.github.lecret4.zreader.settings.definition.template.Ao3WorkCardPreview
 import io.github.lecret4.zreader.settings.definition.template.Ao3WorkTranslationViewTemplate;
 import io.github.lecret4.zreader.settings.definition.template.AppCacheCardViewTemplate;
 import io.github.lecret4.zreader.settings.definition.template.AppCacheOverviewViewTemplate;
+import io.github.lecret4.zreader.settings.definition.template.BackgroundImageViewTemplate;
 import io.github.lecret4.zreader.settings.definition.template.DialogSelectViewTemplate;
 import io.github.lecret4.zreader.settings.definition.template.EffectPreviewViewTemplate;
+import io.github.lecret4.zreader.settings.definition.template.FontSelectorViewTemplate;
 import io.github.lecret4.zreader.settings.definition.template.InputNumberViewTemplate;
 import io.github.lecret4.zreader.settings.definition.template.InputTextViewTemplate;
 import io.github.lecret4.zreader.settings.definition.template.LanguagePackViewTemplate;
@@ -20,14 +22,18 @@ import io.github.lecret4.zreader.settings.definition.template.ThemePaletteViewTe
 import io.github.lecret4.zreader.R;
 import io.github.lecret4.zreader.common.text.UiText;
 import io.github.lecret4.zreader.settings.definition.template.ToggleGroupViewTemplate;
+import io.github.lecret4.zreader.settings.helper.AppLanguageHelper;
 import io.github.lecret4.zreader.settings.model.PageAnimation;
+import io.github.lecret4.zreader.settings.font.CustomFontManager;
+import io.github.lecret4.zreader.settings.font.FontOption;
 import io.github.lecret4.zreader.settings.model.AiConfig;
-import io.github.lecret4.zreader.settings.model.FontFamily;
 import io.github.lecret4.zreader.settings.model.PageAnimation;
 import io.github.lecret4.zreader.settings.model.ThemeSetting;
 import io.github.lecret4.zreader.theme.ThemeType;
 import io.github.lecret4.zreader.translation.model.TranslationConstants;
 import io.github.lecret4.zreader.translation.protocol.XmlSlotProtocol;
+import io.github.lecret4.zreader.util.AppServices;
+import io.github.lecret4.zreader.util.TranslationUtils;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -45,7 +51,11 @@ import java.util.Set;
 public final class SettingDefinitions {
 
     private static final Map<SettingKey, SettingDefinition<?>> REGISTRY_BY_KEY = new EnumMap<>(SettingKey.class);
+    private static final SettingDefinition<?>[] REGISTRY_BY_ORDINAL = new SettingDefinition<?>[SettingKey.COUNT];
     private static final Map<ViewGroup, List<SettingDefinition<?>>> REGISTRY_BY_GROUP = new EnumMap<>(ViewGroup.class);
+    private static final Map<ViewGroup, List<SettingDefinition<?>>> CACHED_BY_GROUP = new EnumMap<>(ViewGroup.class);
+    private static volatile List<SettingDefinition<?>> CACHED_ALL = Collections.emptyList();
+    private static boolean isBulkInitializing = false;
 
     // ==========================================
     // 1. 显示设置 (Group: EFFECT_PREVIEW & APPEARANCE_STYLE)
@@ -61,35 +71,57 @@ public final class SettingDefinitions {
 
     public static final SettingDefinition<Float> FONT_SIZE = SettingDefinition.<Float>builder(SettingKey.FONT_SIZE)
             .group(ViewGroup.APPEARANCE_STYLE)
-            .viewTemplate(new SliderViewTemplate(R.string.settings_font_size_title, 12.0f, 32.0f, 1.0f, "A-", "A+", "sp"))
+            .viewTemplate(new SliderViewTemplate(R.string.settings_font_size_title, 12.0f, 32.0f, 0.5f, "A-", "A+", "sp"))
             .defaultValue(14.0f)
+            .readerScopes()
+            .build();
+
+    public static final SettingDefinition<Float> FONT_WEIGHT = SettingDefinition.<Float>builder(SettingKey.FONT_WEIGHT)
+            .group(ViewGroup.APPEARANCE_STYLE)
+            .viewTemplate(new SliderViewTemplate(
+                    R.string.settings_font_weight_title,
+                    CustomFontManager.FONT_WEIGHT_MIN,
+                    CustomFontManager.FONT_WEIGHT_MAX,
+                    0.5f,
+                    "-",
+                    "+",
+                    ""
+            ))
+            .defaultValue(CustomFontManager.FONT_WEIGHT_DEFAULT)
             .readerScopes()
             .build();
 
     public static final SettingDefinition<Float> LETTER_SPACING = SettingDefinition.<Float>builder(SettingKey.LETTER_SPACING)
             .group(ViewGroup.APPEARANCE_STYLE)
-            .viewTemplate(new SliderViewTemplate(R.string.settings_letter_spacing_title, 0.0f, 0.5f, 0.05f, "-", "+", "em"))
-            .defaultValue(0.0f)
+            .viewTemplate(new SliderViewTemplate(R.string.settings_letter_spacing_title, 0.0f, 0.5f, 0.01f, "-", "+", "em"))
+            .defaultValue(0.03f)
             .readerScopes()
             .build();
 
     public static final SettingDefinition<Float> LINE_SPACING = SettingDefinition.<Float>builder(SettingKey.LINE_SPACING)
             .group(ViewGroup.APPEARANCE_STYLE)
-            .viewTemplate(new SliderViewTemplate(R.string.settings_line_spacing_title, 1.0f, 3.5f, 0.1f, "-", "+", "x"))
-            .defaultValue(1.5f)
+            .viewTemplate(new SliderViewTemplate(R.string.settings_line_spacing_title, 1.0f, 3.5f, 0.05f, "-", "+", "x"))
+            .defaultValue(1.6f)
             .readerScopes()
             .build();
 
     public static final SettingDefinition<Integer> PARAGRAPH_SPACING = SettingDefinition.<Integer>builder(SettingKey.PARAGRAPH_SPACING)
             .group(ViewGroup.APPEARANCE_STYLE)
-            .viewTemplate(new SliderViewTemplate(R.string.settings_paragraph_spacing_title, 0.0f, 60.0f, 4.0f, "-", "+", "dp"))
+            .viewTemplate(new SliderViewTemplate(R.string.settings_paragraph_spacing_title, 0.0f, 60.0f, 1.0f, "-", "+", "dp"))
             .defaultValue(16)
+            .readerScopes()
+            .build();
+
+    public static final SettingDefinition<Float> ORIG_TRANS_SPACING = SettingDefinition.<Float>builder(SettingKey.ORIG_TRANS_SPACING)
+            .group(ViewGroup.APPEARANCE_STYLE)
+            .viewTemplate(new SliderViewTemplate(R.string.settings_orig_trans_spacing_title, 0.0f, 40.0f, 1.0f, "-", "+", "dp"))
+            .defaultValue(16.0f)
             .readerScopes()
             .build();
 
     public static final SettingDefinition<Integer> SCREEN_HORIZONTAL_MARGIN = SettingDefinition.<Integer>builder(SettingKey.SCREEN_HORIZONTAL_MARGIN)
             .group(ViewGroup.APPEARANCE_STYLE)
-            .viewTemplate(new SliderViewTemplate(R.string.settings_screen_h_margin_title, 0.0f, 50.0f, 2.0f, "-", "+", "dp"))
+            .viewTemplate(new SliderViewTemplate(R.string.settings_screen_h_margin_title, 0.0f, 50.0f, 1.0f, "-", "+", "dp"))
             .defaultValue(22)
             .readerScopes()
             .build();
@@ -102,16 +134,21 @@ public final class SettingDefinitions {
             .build();
 
 
-    public static final SettingDefinition<FontFamily> FONT_FAMILY = SettingDefinition.<FontFamily>builder(SettingKey.FONT_FAMILY)
+    public static final SettingDefinition<String> FONT_FAMILY = SettingDefinition.<String>builder(SettingKey.FONT_FAMILY)
             .group(ViewGroup.APPEARANCE_STYLE)
-            .viewTemplate(new OptionGroupViewTemplate(R.string.settings_font_family_title, Arrays.asList(R.string.font_family_system, R.string.font_family_sans, R.string.font_family_serif, R.string.font_family_kaiti), Arrays.asList(FontFamily.SYSTEM, FontFamily.SANS, FontFamily.SERIF, FontFamily.KAITI)))
-            .defaultValue(FontFamily.SYSTEM)
+            .viewTemplate(new FontSelectorViewTemplate(R.string.settings_font_family_title, true))
+            .valueType(String.class)
+            .defaultValue(FontOption.ID_SYSTEM)
             .readerScopes()
             .build();
 
     public static final SettingDefinition<PageAnimation> PAGE_ANIMATION = SettingDefinition.<PageAnimation>builder(SettingKey.PAGE_ANIMATION)
             .group(ViewGroup.APPEARANCE_STYLE)
-            .viewTemplate(new OptionGroupViewTemplate(R.string.settings_page_animation_title, Arrays.asList(R.string.page_anim_scroll), Arrays.asList(PageAnimation.SCROLL), 3))
+            .viewTemplate(new OptionGroupViewTemplate(
+                    R.string.settings_page_animation_title,
+                    Arrays.asList(R.string.page_anim_scroll, R.string.page_anim_slide, R.string.page_anim_cover),
+                    Arrays.asList(PageAnimation.SCROLL, PageAnimation.SLIDE, PageAnimation.COVER),
+                    3))
             .defaultValue(PageAnimation.SCROLL)
             .readerScopes()
             .build();
@@ -128,6 +165,66 @@ public final class SettingDefinitions {
             .viewTemplate(new InputNumberViewTemplate(R.string.settings_comment_preview_max_chars_title, R.string.settings_comment_preview_max_chars_subtitle, "600", R.string.settings_unit_chars, 0, 5000, InputNumberViewTemplate.UnderlinePosition.TOP))
             .defaultValue(600)
             .readerScopes()
+            .build();
+
+    // ==========================================
+    // 1.5 自定义阅读背景 (Group: READER_BACKGROUND)
+    // ==========================================
+
+    public static final SettingDefinition<String> READER_BG_IMAGE = SettingDefinition.<String>builder(SettingKey.READER_BG_IMAGE)
+            .group(ViewGroup.READER_BACKGROUND)
+            .viewTemplate(new BackgroundImageViewTemplate(R.string.settings_reader_bg_image_title, R.string.settings_reader_bg_image_subtitle))
+            .valueType(String.class)
+            .defaultValue("")
+            .readerScopes()
+            .build();
+
+    public static final SettingDefinition<Integer> READER_BG_OVERLAY_ALPHA = SettingDefinition.<Integer>builder(SettingKey.READER_BG_OVERLAY_ALPHA)
+            .group(ViewGroup.READER_BACKGROUND)
+            .viewTemplate(new SliderViewTemplate(R.string.settings_reader_bg_overlay_alpha_title, 0.0f, 90.0f, 1.0f, "-", "+", "%"))
+            .defaultValue(0)
+            .readerScopes()
+            .addDependency(READER_BG_IMAGE, bg -> (bg != null && !bg.trim().isEmpty()) ? ViewStatus.NORMAL : ViewStatus.HIDDEN)
+            .build();
+
+    // ==========================================
+    // 1.6 阅读交互与系统栏 (Group: READER_INTERACTION)
+    // ==========================================
+
+    public static final SettingDefinition<Boolean> KEEP_SCREEN_ON = SettingDefinition.<Boolean>builder(SettingKey.KEEP_SCREEN_ON)
+            .group(ViewGroup.READER_INTERACTION)
+            .viewTemplate(new SwitchViewTemplate(R.string.settings_keep_screen_on_title, R.string.settings_keep_screen_on_subtitle))
+            .defaultValue(false)
+            .globalOnly()
+            .build();
+
+    public static final SettingDefinition<Boolean> HIDE_STATUS_BAR = SettingDefinition.<Boolean>builder(SettingKey.HIDE_STATUS_BAR)
+            .group(ViewGroup.READER_INTERACTION)
+            .viewTemplate(new SwitchViewTemplate(R.string.settings_hide_status_bar_title, R.string.settings_hide_status_bar_subtitle))
+            .defaultValue(true)
+            .globalOnly()
+            .build();
+
+    public static final SettingDefinition<Boolean> TRANSPARENT_STATUS_BAR = SettingDefinition.<Boolean>builder(SettingKey.TRANSPARENT_STATUS_BAR)
+            .group(ViewGroup.READER_INTERACTION)
+            .viewTemplate(new SwitchViewTemplate(R.string.settings_transparent_status_bar_title, R.string.settings_transparent_status_bar_subtitle))
+            .defaultValue(true)
+            .globalOnly()
+            .addDependency(HIDE_STATUS_BAR, hide -> Boolean.FALSE.equals(hide) ? ViewStatus.NORMAL : ViewStatus.HIDDEN)
+            .build();
+
+    public static final SettingDefinition<Boolean> HIDE_NAVIGATION_BAR = SettingDefinition.<Boolean>builder(SettingKey.HIDE_NAVIGATION_BAR)
+            .group(ViewGroup.READER_INTERACTION)
+            .viewTemplate(new SwitchViewTemplate(R.string.settings_hide_nav_bar_title, R.string.settings_hide_nav_bar_subtitle))
+            .defaultValue(true)
+            .globalOnly()
+            .build();
+
+    public static final SettingDefinition<Boolean> VOLUME_KEY_TURN = SettingDefinition.<Boolean>builder(SettingKey.VOLUME_KEY_TURN)
+            .group(ViewGroup.READER_INTERACTION)
+            .viewTemplate(new SwitchViewTemplate(R.string.settings_volume_key_turn_title, R.string.settings_volume_key_turn_subtitle, SwitchViewTemplate.DividerPosition.NONE))
+            .defaultValue(false)
+            .globalOnly()
             .build();
 
     // ==========================================
@@ -164,7 +261,7 @@ public final class SettingDefinitions {
     public static final SettingDefinition<Boolean> AO3_NOTES_ENABLED = SettingDefinition.<Boolean>builder(SettingKey.AO3_NOTES_ENABLED)
             .group(ViewGroup.AO3_AUTHOR_NOTES).defaultValue(true).readerScopes().build();
     public static final SettingDefinition<Boolean> AO3_FREEFORM_TAGS_ENABLED = SettingDefinition.<Boolean>builder(SettingKey.AO3_FREEFORM_TAGS_ENABLED)
-            .group(ViewGroup.AO3_FREEFORM_TAGS).defaultValue(true).readerScopes().build();
+            .group(ViewGroup.AO3_FREEFORM_TAGS).defaultValue(false).readerScopes().build();
     public static final SettingDefinition<Boolean> AO3_CHARACTER_TAGS_ENABLED = SettingDefinition.<Boolean>builder(SettingKey.AO3_CHARACTER_TAGS_ENABLED)
             .group(ViewGroup.AO3_CHARACTER_TAGS).defaultValue(false).readerScopes().build();
     public static final SettingDefinition<Boolean> AO3_RELATIONSHIP_TAGS_ENABLED = SettingDefinition.<Boolean>builder(SettingKey.AO3_RELATIONSHIP_TAGS_ENABLED)
@@ -183,7 +280,7 @@ public final class SettingDefinitions {
     // 1. 书名
     public static final SettingDefinition<Boolean> AO3_TITLE_PRESENTATION = SettingDefinition.<Boolean>builder(SettingKey.AO3_TITLE_PRESENTATION)
             .group(ViewGroup.AO3_TITLE)
-            .viewTemplate(new SwitchViewTemplate(R.string.settings_opt_bilingual, 0, false))
+            .viewTemplate(new SwitchViewTemplate(R.string.settings_opt_bilingual, 0, SwitchViewTemplate.DividerPosition.NONE))
             .defaultValue(true)
             .readerScopes()
             .build();
@@ -191,14 +288,14 @@ public final class SettingDefinitions {
     // 2. 简介
     public static final SettingDefinition<Boolean> AO3_SUMMARY_PRESENTATION = SettingDefinition.<Boolean>builder(SettingKey.AO3_SUMMARY_PRESENTATION)
             .group(ViewGroup.AO3_SUMMARY)
-            .viewTemplate(new SwitchViewTemplate(R.string.settings_opt_bilingual, 0, false))
+            .viewTemplate(new SwitchViewTemplate(R.string.settings_opt_bilingual, 0, SwitchViewTemplate.DividerPosition.NONE))
             .defaultValue(true)
             .readerScopes()
             .build();
 
     public static final SettingDefinition<Boolean> AO3_SUMMARY_BY_PARAGRAPH = SettingDefinition.<Boolean>builder(SettingKey.AO3_SUMMARY_BY_PARAGRAPH)
             .group(ViewGroup.AO3_SUMMARY)
-            .viewTemplate(new SwitchViewTemplate(R.string.settings_opt_bilingual_per_para, 0, false))
+            .viewTemplate(new SwitchViewTemplate(R.string.settings_opt_bilingual_per_para, 0, SwitchViewTemplate.DividerPosition.NONE))
             .defaultValue(true)
             .readerScopes()
             .addDependency(AO3_SUMMARY_PRESENTATION, pres -> Boolean.TRUE.equals(pres) ? ViewStatus.NORMAL : ViewStatus.HIDDEN)
@@ -207,7 +304,7 @@ public final class SettingDefinitions {
     // 3. 章节名
     public static final SettingDefinition<Boolean> AO3_CHAPTER_PRESENTATION = SettingDefinition.<Boolean>builder(SettingKey.AO3_CHAPTER_PRESENTATION)
             .group(ViewGroup.AO3_CHAPTER_NAME)
-            .viewTemplate(new SwitchViewTemplate(R.string.settings_opt_bilingual, 0, false))
+            .viewTemplate(new SwitchViewTemplate(R.string.settings_opt_bilingual, 0, SwitchViewTemplate.DividerPosition.NONE))
             .defaultValue(true)
             .readerScopes()
             .build();
@@ -215,7 +312,7 @@ public final class SettingDefinitions {
     // 4. 正文
     public static final SettingDefinition<Boolean> AO3_BODY_PRESENTATION = SettingDefinition.<Boolean>builder(SettingKey.AO3_BODY_PRESENTATION)
             .group(ViewGroup.AO3_BODY)
-            .viewTemplate(new SwitchViewTemplate(R.string.settings_opt_bilingual, 0, false))
+            .viewTemplate(new SwitchViewTemplate(R.string.settings_opt_bilingual, 0, SwitchViewTemplate.DividerPosition.NONE))
             .defaultValue(true)
             .readerScopes()
             .build();
@@ -232,22 +329,22 @@ public final class SettingDefinitions {
     // 评论
     public static final SettingDefinition<Boolean> AO3_COMMENTS_PRESENTATION = SettingDefinition.<Boolean>builder(SettingKey.AO3_COMMENTS_PRESENTATION)
             .group(ViewGroup.AO3_COMMENTS)
-            .viewTemplate(new SwitchViewTemplate(R.string.settings_opt_bilingual, 0, false))
-            .defaultValue(false)
+            .viewTemplate(new SwitchViewTemplate(R.string.settings_opt_bilingual, 0, SwitchViewTemplate.DividerPosition.NONE))
+            .defaultValue(true)
             .readerScopes()
             .build();
 
     // 5. 作者备注
     public static final SettingDefinition<Boolean> AO3_NOTES_PRESENTATION = SettingDefinition.<Boolean>builder(SettingKey.AO3_NOTES_PRESENTATION)
             .group(ViewGroup.AO3_AUTHOR_NOTES)
-            .viewTemplate(new SwitchViewTemplate(R.string.settings_opt_bilingual, 0, false))
+            .viewTemplate(new SwitchViewTemplate(R.string.settings_opt_bilingual, 0, SwitchViewTemplate.DividerPosition.NONE))
             .defaultValue(true)
             .readerScopes()
             .build();
 
     public static final SettingDefinition<Boolean> AO3_NOTES_HIDE_HEADER = SettingDefinition.<Boolean>builder(SettingKey.AO3_NOTES_HIDE_HEADER)
             .group(ViewGroup.AO3_AUTHOR_NOTES)
-            .viewTemplate(new SwitchViewTemplate(R.string.settings_ao3_notes_hide_header_title, R.string.settings_ao3_notes_hide_header_subtitle, false) {
+            .viewTemplate(new SwitchViewTemplate(R.string.settings_ao3_notes_hide_header_title, R.string.settings_ao3_notes_hide_header_subtitle, SwitchViewTemplate.DividerPosition.NONE) {
                 @Override
                 public void updateAvailableState(android.view.View view, boolean isAvailable) {
                     super.updateAvailableState(view, true);
@@ -259,7 +356,7 @@ public final class SettingDefinitions {
 
     public static final SettingDefinition<Boolean> AO3_NOTES_FILTER_MEANINGLESS = SettingDefinition.<Boolean>builder(SettingKey.AO3_NOTES_FILTER_MEANINGLESS)
             .group(ViewGroup.AO3_AUTHOR_NOTES)
-            .viewTemplate(new SwitchViewTemplate(R.string.settings_ao3_notes_filter_meaningless_title, R.string.settings_ao3_notes_filter_meaningless_subtitle, false) {
+            .viewTemplate(new SwitchViewTemplate(R.string.settings_ao3_notes_filter_meaningless_title, R.string.settings_ao3_notes_filter_meaningless_subtitle, SwitchViewTemplate.DividerPosition.NONE) {
                 @Override
                 public void updateAvailableState(android.view.View view, boolean isAvailable) {
                     super.updateAvailableState(view, true);
@@ -272,7 +369,7 @@ public final class SettingDefinitions {
     // 6. 自由标签
     public static final SettingDefinition<Boolean> AO3_FREEFORM_TAGS_PRESENTATION = SettingDefinition.<Boolean>builder(SettingKey.AO3_FREEFORM_TAGS_PRESENTATION)
             .group(ViewGroup.AO3_FREEFORM_TAGS)
-            .viewTemplate(new SwitchViewTemplate(R.string.settings_opt_bilingual, 0, false))
+            .viewTemplate(new SwitchViewTemplate(R.string.settings_opt_bilingual, 0, SwitchViewTemplate.DividerPosition.NONE))
             .defaultValue(false)
             .readerScopes()
             .build();
@@ -280,7 +377,7 @@ public final class SettingDefinitions {
     // 7. 角色标签
     public static final SettingDefinition<Boolean> AO3_CHARACTER_TAGS_PRESENTATION = SettingDefinition.<Boolean>builder(SettingKey.AO3_CHARACTER_TAGS_PRESENTATION)
             .group(ViewGroup.AO3_CHARACTER_TAGS)
-            .viewTemplate(new SwitchViewTemplate(R.string.settings_opt_bilingual, 0, false))
+            .viewTemplate(new SwitchViewTemplate(R.string.settings_opt_bilingual, 0, SwitchViewTemplate.DividerPosition.NONE))
             .defaultValue(false)
             .readerScopes()
             .build();
@@ -288,7 +385,7 @@ public final class SettingDefinitions {
     // 8. 配对标签
     public static final SettingDefinition<Boolean> AO3_RELATIONSHIP_TAGS_PRESENTATION = SettingDefinition.<Boolean>builder(SettingKey.AO3_RELATIONSHIP_TAGS_PRESENTATION)
             .group(ViewGroup.AO3_RELATIONSHIP_TAGS)
-            .viewTemplate(new SwitchViewTemplate(R.string.settings_opt_bilingual, 0, false))
+            .viewTemplate(new SwitchViewTemplate(R.string.settings_opt_bilingual, 0, SwitchViewTemplate.DividerPosition.NONE))
             .defaultValue(false)
             .readerScopes()
             .build();
@@ -296,7 +393,7 @@ public final class SettingDefinitions {
     // 9. 同人圈
     public static final SettingDefinition<Boolean> AO3_FANDOM_PRESENTATION = SettingDefinition.<Boolean>builder(SettingKey.AO3_FANDOM_PRESENTATION)
             .group(ViewGroup.AO3_FANDOM)
-            .viewTemplate(new SwitchViewTemplate(R.string.settings_opt_bilingual, 0, false))
+            .viewTemplate(new SwitchViewTemplate(R.string.settings_opt_bilingual, 0, SwitchViewTemplate.DividerPosition.NONE))
             .defaultValue(false)
             .readerScopes()
             .build();
@@ -304,7 +401,7 @@ public final class SettingDefinitions {
     // 10. 分级
     public static final SettingDefinition<Boolean> AO3_RATING_PRESENTATION = SettingDefinition.<Boolean>builder(SettingKey.AO3_RATING_PRESENTATION)
             .group(ViewGroup.AO3_RATING)
-            .viewTemplate(new SwitchViewTemplate(R.string.settings_opt_bilingual, 0, false))
+            .viewTemplate(new SwitchViewTemplate(R.string.settings_opt_bilingual, 0, SwitchViewTemplate.DividerPosition.NONE))
             .defaultValue(false)
             .readerScopes()
             .build();
@@ -312,7 +409,7 @@ public final class SettingDefinitions {
     // 11. 警告
     public static final SettingDefinition<Boolean> AO3_WARNINGS_PRESENTATION = SettingDefinition.<Boolean>builder(SettingKey.AO3_WARNINGS_PRESENTATION)
             .group(ViewGroup.AO3_WARNINGS)
-            .viewTemplate(new SwitchViewTemplate(R.string.settings_opt_bilingual, 0, false))
+            .viewTemplate(new SwitchViewTemplate(R.string.settings_opt_bilingual, 0, SwitchViewTemplate.DividerPosition.NONE))
             .defaultValue(false)
             .readerScopes()
             .build();
@@ -320,7 +417,7 @@ public final class SettingDefinitions {
     // 12. 取向分类
     public static final SettingDefinition<Boolean> AO3_CATEGORY_PRESENTATION = SettingDefinition.<Boolean>builder(SettingKey.AO3_CATEGORY_PRESENTATION)
             .group(ViewGroup.AO3_CATEGORY)
-            .viewTemplate(new SwitchViewTemplate(R.string.settings_opt_bilingual, 0, false))
+            .viewTemplate(new SwitchViewTemplate(R.string.settings_opt_bilingual, 0, SwitchViewTemplate.DividerPosition.NONE))
             .defaultValue(false)
             .readerScopes()
             .build();
@@ -328,7 +425,7 @@ public final class SettingDefinitions {
     // 13. 来源声明
     public static final SettingDefinition<Boolean> AO3_SOURCE_COPY_LINK = SettingDefinition.<Boolean>builder(SettingKey.AO3_SOURCE_COPY_LINK)
             .group(ViewGroup.AO3_SOURCE_DECLARATION)
-            .viewTemplate(new SwitchViewTemplate(R.string.settings_ao3_source_copy_link_title, R.string.settings_ao3_source_copy_link_subtitle, false) {
+            .viewTemplate(new SwitchViewTemplate(R.string.settings_ao3_source_copy_link_title, R.string.settings_ao3_source_copy_link_subtitle, SwitchViewTemplate.DividerPosition.NONE) {
                 @Override
                 public void updateAvailableState(android.view.View view, boolean isAvailable) {
                     super.updateAvailableState(view, true);
@@ -410,7 +507,8 @@ public final class SettingDefinitions {
                     ),
                     Arrays.asList("zh-CN", "zh-TW", "en", "ja", "ko", "fr", "es", "de", "ru")
             ))
-            .defaultValue("zh-CN")
+            .valueType(String.class)
+            .defaultValueProvider(() -> TranslationUtils.getDefaultTargetLanguageCode(AppServices.getLocalizedAppContext()))
             .allScopes()
             .build();
 
@@ -426,6 +524,7 @@ public final class SettingDefinitions {
                             R.string.settings_trans_method_local
                     ))
                     .singleSelection(true)
+                    .adaptTextWidth(true)
                     .build())
             .defaultValue(0)
             .allScopes()
@@ -569,7 +668,7 @@ public final class SettingDefinitions {
             .viewTemplate(new SwitchViewTemplate(
                     R.string.settings_trans_glossary_inject_title,
                     R.string.settings_trans_glossary_inject_subtitle,
-                    false
+                    SwitchViewTemplate.DividerPosition.NONE
             ))
             .defaultValue(true)
             .allScopes()
@@ -615,7 +714,7 @@ public final class SettingDefinitions {
             .viewTemplate(new SwitchViewTemplate(
                     R.string.settings_trans_glossary_placeholder_title,
                     R.string.settings_trans_glossary_placeholder_subtitle,
-                    false
+                    SwitchViewTemplate.DividerPosition.NONE
             ))
             .defaultValue(true)
             .allScopes()
@@ -678,45 +777,38 @@ public final class SettingDefinitions {
             .globalOnly()
             .build();
 
-    public static final SettingDefinition<Boolean> KEEP_SCREEN_ON = SettingDefinition.<Boolean>builder(SettingKey.KEEP_SCREEN_ON)
+    public static final SettingDefinition<String> APP_LANGUAGE = SettingDefinition.<String>builder(SettingKey.APP_LANGUAGE)
             .group(ViewGroup.READING_PREFERENCE)
-            .viewTemplate(new SwitchViewTemplate(R.string.settings_keep_screen_on_title, R.string.settings_keep_screen_on_subtitle))
-            .defaultValue(false)
-            .globalOnly()
-            .build();
-
-    public static final SettingDefinition<Boolean> HIDE_STATUS_BAR = SettingDefinition.<Boolean>builder(SettingKey.HIDE_STATUS_BAR)
-            .group(ViewGroup.READING_PREFERENCE)
-            .viewTemplate(new SwitchViewTemplate(R.string.settings_hide_status_bar_title, R.string.settings_hide_status_bar_subtitle))
-            .defaultValue(false)
-            .globalOnly()
-            .build();
-
-    public static final SettingDefinition<Boolean> HIDE_NAVIGATION_BAR = SettingDefinition.<Boolean>builder(SettingKey.HIDE_NAVIGATION_BAR)
-            .group(ViewGroup.READING_PREFERENCE)
-            .viewTemplate(new SwitchViewTemplate(R.string.settings_hide_nav_bar_title, R.string.settings_hide_nav_bar_subtitle))
-            .defaultValue(false)
-            .globalOnly()
-            .build();
-
-    public static final SettingDefinition<Boolean> VOLUME_KEY_TURN = SettingDefinition.<Boolean>builder(SettingKey.VOLUME_KEY_TURN)
-            .group(ViewGroup.READING_PREFERENCE)
-            .viewTemplate(new SwitchViewTemplate(R.string.settings_volume_key_turn_title, R.string.settings_volume_key_turn_subtitle))
-            .defaultValue(false)
+            .viewTemplate(new DialogSelectViewTemplate(
+                    R.string.settings_app_language_title,
+                    R.string.settings_app_language_subtitle,
+                    Arrays.asList(
+                            UiText.res(R.string.settings_app_language_system),
+                            UiText.raw("English"),
+                            UiText.raw("简体中文")
+                    ),
+                    Arrays.asList(
+                            AppLanguageHelper.VALUE_SYSTEM,
+                            AppLanguageHelper.VALUE_EN,
+                            AppLanguageHelper.VALUE_ZH_CN
+                    )
+            ))
+            .defaultValue(AppLanguageHelper.VALUE_SYSTEM)
             .globalOnly()
             .build();
 
     public static final SettingDefinition<Boolean> RESUME_LAST_READING = SettingDefinition.<Boolean>builder(SettingKey.RESUME_LAST_READING)
-            .group(ViewGroup.READING_PREFERENCE)
+            .group(ViewGroup.SYSTEM)
             .viewTemplate(new SwitchViewTemplate(R.string.settings_resume_last_reading_title, R.string.settings_resume_last_reading_subtitle))
             .defaultValue(true)
             .globalOnly()
             .build();
 
-    public static final SettingDefinition<Integer> VIEW_BLOCK_SIZE = SettingDefinition.<Integer>builder(SettingKey.VIEW_BLOCK_SIZE)
-            .group(ViewGroup.READING_PREFERENCE)
-            .viewTemplate(new InputNumberViewTemplate(R.string.settings_view_block_size_title, R.string.settings_view_block_size_subtitle, "10000", R.string.settings_unit_chars))
-            .defaultValue(10000)
+    public static final SettingDefinition<Float> APP_BRIGHTNESS = SettingDefinition.<Float>builder(SettingKey.APP_BRIGHTNESS)
+            .group(ViewGroup.SYSTEM)
+            .viewTemplate(new SliderViewTemplate(R.string.settings_app_brightness_title, 0.0f, 100.0f, 1.0f, "-", "+", "%"))
+            .defaultValue(100.0f)
+            .valueType(Float.class)
             .globalOnly()
             .build();
 
@@ -729,21 +821,32 @@ public final class SettingDefinitions {
 
     public static final SettingDefinition<Boolean> SKIP_ADULT_CONTENT_WARNING = SettingDefinition.<Boolean>builder(SettingKey.SKIP_ADULT_CONTENT_WARNING)
             .group(ViewGroup.KUDOS_SETTINGS)
-            .viewTemplate(new SwitchViewTemplate(R.string.settings_skip_adult_warning_title, R.string.settings_skip_adult_warning_subtitle, false))
+            .viewTemplate(new SwitchViewTemplate(R.string.settings_skip_adult_warning_title, R.string.settings_skip_adult_warning_subtitle, SwitchViewTemplate.DividerPosition.NONE))
             .defaultValue(false)
             .globalOnly()
             .build();
 
-    public static final SettingDefinition<Boolean> AUTO_PARSE_CHAPTERS = SettingDefinition.<Boolean>builder(SettingKey.AUTO_PARSE_CHAPTERS)
-            .group(ViewGroup.CHAPTER_ANALYSIS)
-            .viewTemplate(new SwitchViewTemplate(R.string.settings_auto_parse_chapters_title, R.string.settings_auto_parse_chapters_subtitle))
-            .defaultValue(true)
-            .readerScopes()
+    public static final SettingDefinition<Integer> AO3_FILTER_HISTORY_LIMIT = SettingDefinition.<Integer>builder(SettingKey.AO3_FILTER_HISTORY_LIMIT)
+            .group(ViewGroup.AO3_SEARCH_SETTINGS)
+            .viewTemplate(new InputNumberViewTemplate(R.string.settings_filter_history_limit_title, R.string.settings_filter_history_limit_subtitle, "20", R.string.settings_unit_groups, true, 0, Integer.MAX_VALUE))
+            .defaultValue(20)
+            .globalOnly()
+            .build();
+
+    public static final SettingDefinition<Boolean> AO3_FILTER_HISTORY_SEARCH_IMMEDIATELY = SettingDefinition.<Boolean>builder(SettingKey.AO3_FILTER_HISTORY_SEARCH_IMMEDIATELY)
+            .group(ViewGroup.AO3_SEARCH_SETTINGS)
+            .viewTemplate(new SwitchViewTemplate(R.string.settings_filter_history_search_immediately_title, R.string.settings_filter_history_search_immediately_subtitle, SwitchViewTemplate.DividerPosition.NONE))
+            .defaultValue(false)
+            .globalOnly()
+            .build();
+
+    public static final SettingDefinition<Integer> AO3_FILTER_HISTORY_ACTIVE_TAB = SettingDefinition.<Integer>builder(SettingKey.AO3_FILTER_HISTORY_ACTIVE_TAB)
+            .group(ViewGroup.AO3_SEARCH_SETTINGS)
+            .defaultValue(0)
+            .globalOnly()
             .build();
 
     public static final SettingDefinition<String> CHAPTER_REGEX = SettingDefinition.<String>builder(SettingKey.CHAPTER_REGEX)
-            .group(ViewGroup.CHAPTER_ANALYSIS)
-            .viewTemplate(new InputTextViewTemplate(R.string.settings_chapter_regex_title, R.string.settings_chapter_regex_subtitle, "^[ \\t]*(?:正文[ \\t]+)?(?:第[0-9一二三四五六七八九十百千万零]+[章回节卷集部篇幕]|Chapter[ \\t]+[0-9IVXLCDM]+|Episode[ \\t]+[0-9]+|Part[ \\t]+[0-9IVXLCDM]+|Act[ \\t]+[0-9IVXLCDM]+|Book[ \\t]+[0-9IVXLCDM]+|序[章言]|前言|后记|尾声|番外|Preface|Prologue|Epilogue|Afterword).*", InputTextViewTemplate.InputMode.REGEX))
             .defaultValue("^[ \\t]*(?:正文[ \\t]+)?(?:第[0-9一二三四五六七八九十百千万零]+[章回节卷集部篇幕]|Chapter[ \\t]+[0-9IVXLCDM]+|Episode[ \\t]+[0-9]+|Part[ \\t]+[0-9IVXLCDM]+|Act[ \\t]+[0-9IVXLCDM]+|Book[ \\t]+[0-9IVXLCDM]+|序[章言]|前言|后记|尾声|番外|Preface|Prologue|Epilogue|Afterword).*")
             .readerScopes()
             .build();
@@ -779,18 +882,32 @@ public final class SettingDefinitions {
             .globalOnly()
             .build();
 
-    public static final SettingDefinition<Void> APP_CACHE_CHAPTER_CATALOG = SettingDefinition.<Void>builder(SettingKey.APP_CACHE_CHAPTER_CATALOG)
-            .group(ViewGroup.CHAPTER_CATALOG_CACHE)
-            .viewTemplate(new AppCacheCardViewTemplate(AppCacheCardViewTemplate.CardType.CHAPTER_CATALOG, false, true))
+    public static final SettingDefinition<Void> APP_CACHE_NETWORK_RESPONSE = SettingDefinition.<Void>builder(SettingKey.APP_CACHE_NETWORK_RESPONSE)
+            .group(ViewGroup.NETWORK_RESPONSE_CACHE)
+            .viewTemplate(new AppCacheCardViewTemplate(AppCacheCardViewTemplate.CardType.NETWORK_RESPONSE, false, true))
             .valueType(Void.class)
             .defaultValue(null)
             .globalOnly()
             .build();
 
-    public static final SettingDefinition<Integer> CHAPTER_CACHE_SIZE_MB = SettingDefinition.<Integer>builder(SettingKey.CHAPTER_CACHE_SIZE_MB)
-            .group(ViewGroup.CHAPTER_CATALOG_CACHE)
-            .viewTemplate(new InputNumberViewTemplate(R.string.settings_cache_limit_title, R.string.settings_cache_limit_subtitle, "20", R.string.settings_unit_mb, 20, 1000, InputNumberViewTemplate.UnderlinePosition.TOP))
-            .defaultValue(20)
+    public static final SettingDefinition<Integer> AO3_NETWORK_CACHE_SIZE_MB = SettingDefinition.<Integer>builder(SettingKey.AO3_NETWORK_CACHE_SIZE_MB)
+            .group(ViewGroup.NETWORK_RESPONSE_CACHE)
+            .viewTemplate(new InputNumberViewTemplate(R.string.settings_cache_limit_title, R.string.settings_cache_limit_subtitle, "100", R.string.settings_unit_mb, 20, 1000, InputNumberViewTemplate.UnderlinePosition.TOP))
+            .defaultValue(100)
+            .globalOnly()
+            .build();
+
+    public static final SettingDefinition<Integer> AO3_CACHE_SHORT_TTL_MINUTES = SettingDefinition.<Integer>builder(SettingKey.AO3_CACHE_SHORT_TTL_MINUTES)
+            .group(ViewGroup.NETWORK_CACHE_SETTINGS)
+            .viewTemplate(new InputNumberViewTemplate(R.string.settings_cache_short_ttl_title, R.string.settings_cache_short_ttl_subtitle, "10", R.string.settings_unit_minutes, true, 0, Integer.MAX_VALUE))
+            .defaultValue(10)
+            .globalOnly()
+            .build();
+
+    public static final SettingDefinition<Integer> AO3_CACHE_LONG_TTL_MINUTES = SettingDefinition.<Integer>builder(SettingKey.AO3_CACHE_LONG_TTL_MINUTES)
+            .group(ViewGroup.NETWORK_CACHE_SETTINGS)
+            .viewTemplate(new InputNumberViewTemplate(R.string.settings_cache_long_ttl_title, R.string.settings_cache_long_ttl_subtitle, "60", R.string.settings_unit_minutes, false, 0, Integer.MAX_VALUE))
+            .defaultValue(60)
             .globalOnly()
             .build();
 
@@ -809,7 +926,7 @@ public final class SettingDefinitions {
     public static final SettingDefinition<String> AO3_CARD_SELECTED_PART = SettingDefinition.<String>builder(SettingKey.AO3_CARD_SELECTED_PART)
             .group(ViewGroup.AO3_CARD_PREVIEW)
             .viewTemplate(new Ao3WorkCardPreviewViewTemplate())
-            .defaultValue(Ao3WorkCardPreviewViewTemplate.PART_TITLE)
+            .defaultValue(Ao3WorkCardPreviewViewTemplate.PART_CARD)
             .globalOnly()
             .build();
 
@@ -825,6 +942,7 @@ public final class SettingDefinitions {
                             R.string.settings_ao3_tag_type_freeform
                     ))
                     .singleSelection(true)
+                    .adaptTextWidth(true)
                     .build())
             .defaultValue(0)
             .addDependency(AO3_CARD_SELECTED_PART, part ->
@@ -832,10 +950,477 @@ public final class SettingDefinitions {
             .globalOnly()
             .build();
 
+    public static final String AO3_CARD_ACTION_NONE = "NONE";
+    public static final String AO3_CARD_ACTION_VIEW_ORIGINAL = "VIEW_ORIGINAL";
+    public static final String AO3_CARD_ACTION_READ_NOW = "READ_NOW";
+    public static final String AO3_CARD_ACTION_ADD_TO_SHELF = "ADD_TO_SHELF";
+    public static final String AO3_CARD_ACTION_READ_AND_ADD_SHELF = "READ_AND_ADD_SHELF";
+    public static final String AO3_CARD_ACTION_VIEW_AUTHOR_WORKS = "VIEW_AUTHOR_WORKS";
+    public static final String AO3_CARD_ACTION_FILTER_OVERRIDE = "FILTER_OVERRIDE";
+    public static final String AO3_CARD_ACTION_FILTER_OVERRIDE_SEARCH = "FILTER_OVERRIDE_SEARCH";
+    public static final String AO3_CARD_ACTION_FILTER_APPEND = "FILTER_APPEND";
+    public static final String AO3_CARD_ACTION_FILTER_APPEND_SEARCH = "FILTER_APPEND_SEARCH";
+    public static final String AO3_CARD_ACTION_VIEW_ORIGINAL_PARA = "VIEW_ORIGINAL_PARA";
+    public static final String AO3_CARD_ACTION_VIEW_ORIGINAL_ALL = "VIEW_ORIGINAL_ALL";
+    public static final String AO3_CARD_ACTION_VIEW_SERIES = "VIEW_SERIES";
+
+    private static SliderViewTemplate createAo3CardSizeOffsetSlider() {
+        return new SliderViewTemplate(R.string.settings_ao3_card_size_offset_title, -10.0f, 10.0f, 0.5f, "-", "+", "sp");
+    }
+
+    private static SettingDefinition<String> createAo3CardEventSetting(
+            SettingKey key,
+            int titleRes,
+            String partId,
+            List<UiText> optionLabels,
+            List<String> optionValues,
+            String defaultValue) {
+        return SettingDefinition.<String>builder(key)
+                .group(ViewGroup.AO3_CARD_STYLE)
+                .viewTemplate(new DialogSelectViewTemplate.Builder(titleRes)
+                        .options(optionLabels)
+                        .optionValues(optionValues)
+                        .build())
+                .defaultValue(defaultValue)
+                .addDependency(AO3_CARD_SELECTED_PART, part ->
+                        partId.equals(part) ? ViewStatus.NORMAL : ViewStatus.HIDDEN)
+                .globalOnly()
+                .build();
+    }
+
+    private static SettingDefinition<String> createAo3CardTitleEventSetting(
+            SettingKey key,
+            int titleRes) {
+        return createAo3CardEventSetting(
+                key,
+                titleRes,
+                Ao3WorkCardPreviewViewTemplate.PART_TITLE,
+                Arrays.asList(
+                        UiText.res(R.string.settings_ao3_card_action_none),
+                        UiText.res(R.string.settings_ao3_card_action_view_original),
+                        UiText.res(R.string.settings_ao3_card_action_read_now),
+                        UiText.res(R.string.settings_ao3_card_action_add_to_shelf),
+                        UiText.res(R.string.settings_ao3_card_action_read_and_add_shelf)
+                ),
+                Arrays.asList(
+                        AO3_CARD_ACTION_NONE,
+                        AO3_CARD_ACTION_VIEW_ORIGINAL,
+                        AO3_CARD_ACTION_READ_NOW,
+                        AO3_CARD_ACTION_ADD_TO_SHELF,
+                        AO3_CARD_ACTION_READ_AND_ADD_SHELF
+                ),
+                AO3_CARD_ACTION_NONE
+        );
+    }
+
+    private static SettingDefinition<String> createAo3CardAuthorEventSetting(
+            SettingKey key,
+            int titleRes,
+            String defaultValue) {
+        return createAo3CardEventSetting(
+                key,
+                titleRes,
+                Ao3WorkCardPreviewViewTemplate.PART_AUTHOR,
+                Arrays.asList(
+                        UiText.res(R.string.settings_ao3_card_action_none),
+                        UiText.res(R.string.settings_ao3_card_action_view_author_works),
+                        UiText.res(R.string.settings_ao3_card_action_filter_override),
+                        UiText.res(R.string.settings_ao3_card_action_filter_override_search),
+                        UiText.res(R.string.settings_ao3_card_action_filter_append),
+                        UiText.res(R.string.settings_ao3_card_action_filter_append_search)
+                ),
+                Arrays.asList(
+                        AO3_CARD_ACTION_NONE,
+                        AO3_CARD_ACTION_VIEW_AUTHOR_WORKS,
+                        AO3_CARD_ACTION_FILTER_OVERRIDE,
+                        AO3_CARD_ACTION_FILTER_OVERRIDE_SEARCH,
+                        AO3_CARD_ACTION_FILTER_APPEND,
+                        AO3_CARD_ACTION_FILTER_APPEND_SEARCH
+                ),
+                defaultValue
+        );
+    }
+
+    private static SettingDefinition<String> createAo3CardFilterableTagEventSetting(
+            SettingKey key,
+            int titleRes,
+            String partId,
+            String defaultValue) {
+        return createAo3CardEventSetting(
+                key,
+                titleRes,
+                partId,
+                Arrays.asList(
+                        UiText.res(R.string.settings_ao3_card_action_none),
+                        UiText.res(R.string.settings_ao3_card_action_view_original),
+                        UiText.res(R.string.settings_ao3_card_action_filter_override),
+                        UiText.res(R.string.settings_ao3_card_action_filter_override_search),
+                        UiText.res(R.string.settings_ao3_card_action_filter_append),
+                        UiText.res(R.string.settings_ao3_card_action_filter_append_search)
+                ),
+                Arrays.asList(
+                        AO3_CARD_ACTION_NONE,
+                        AO3_CARD_ACTION_VIEW_ORIGINAL,
+                        AO3_CARD_ACTION_FILTER_OVERRIDE,
+                        AO3_CARD_ACTION_FILTER_OVERRIDE_SEARCH,
+                        AO3_CARD_ACTION_FILTER_APPEND,
+                        AO3_CARD_ACTION_FILTER_APPEND_SEARCH
+                ),
+                defaultValue
+        );
+    }
+
+    private static SettingDefinition<String> createAo3CardSummaryEventSetting(
+            SettingKey key,
+            int titleRes) {
+        return createAo3CardEventSetting(
+                key,
+                titleRes,
+                Ao3WorkCardPreviewViewTemplate.PART_SUMMARY,
+                Arrays.asList(
+                        UiText.res(R.string.settings_ao3_card_action_none),
+                        UiText.res(R.string.settings_ao3_card_action_view_original_para),
+                        UiText.res(R.string.settings_ao3_card_action_view_original_all)
+                ),
+                Arrays.asList(
+                        AO3_CARD_ACTION_NONE,
+                        AO3_CARD_ACTION_VIEW_ORIGINAL_PARA,
+                        AO3_CARD_ACTION_VIEW_ORIGINAL_ALL
+                ),
+                AO3_CARD_ACTION_NONE
+        );
+    }
+
+    private static SettingDefinition<String> createAo3CardSeriesEventSetting(
+            SettingKey key,
+            int titleRes,
+            String defaultValue) {
+        return createAo3CardEventSetting(
+                key,
+                titleRes,
+                Ao3WorkCardPreviewViewTemplate.PART_SERIES,
+                Arrays.asList(
+                        UiText.res(R.string.settings_ao3_card_action_none),
+                        UiText.res(R.string.settings_ao3_card_action_view_original),
+                        UiText.res(R.string.settings_ao3_card_action_view_series)
+                ),
+                Arrays.asList(
+                        AO3_CARD_ACTION_NONE,
+                        AO3_CARD_ACTION_VIEW_ORIGINAL,
+                        AO3_CARD_ACTION_VIEW_SERIES
+                ),
+                defaultValue
+        );
+    }
+
+    // 0. 整张作品卡片全局设置 (PART_CARD)
+    public static final SettingDefinition<Integer> AO3_CARD_SUB_TYPE = SettingDefinition.<Integer>builder(SettingKey.AO3_CARD_SUB_TYPE)
+            .group(ViewGroup.AO3_CARD_STYLE)
+            .viewTemplate(new ToggleGroupViewTemplate.Builder()
+                    .title(0)
+                    .subtitle(0)
+                    .options(Arrays.asList(
+                            R.string.settings_ao3_card_sub_theme,
+                            R.string.settings_ao3_card_sub_card,
+                            R.string.settings_ao3_card_sub_text,
+                            R.string.settings_ao3_card_sub_other
+                    ))
+                    .singleSelection(true)
+                    .adaptTextWidth(true)
+                    .build())
+            .defaultValue(0)
+            .addDependency(AO3_CARD_SELECTED_PART, part ->
+                    Ao3WorkCardPreviewViewTemplate.PART_CARD.equals(part) ? ViewStatus.NORMAL : ViewStatus.HIDDEN)
+            .globalOnly()
+            .build();
+
+    // 0.1 主题 (subType == 0)
+    public static final SettingDefinition<Boolean> AO3_CARD_FOLLOW_APP_THEME = SettingDefinition.<Boolean>builder(SettingKey.AO3_CARD_FOLLOW_APP_THEME)
+            .group(ViewGroup.AO3_CARD_STYLE)
+            .viewTemplate(new SwitchViewTemplate(R.string.settings_ao3_card_follow_app_theme_title, 0))
+            .defaultValue(true)
+            .addDependency(AO3_CARD_SELECTED_PART, AO3_CARD_SUB_TYPE, (part, subType) ->
+                    Ao3WorkCardPreviewViewTemplate.PART_CARD.equals(part) && Integer.valueOf(0).equals(subType)
+                            ? ViewStatus.NORMAL : ViewStatus.HIDDEN)
+            .globalOnly()
+            .build();
+
+    public static final SettingDefinition<ThemeSetting> AO3_BROWSE_THEME = SettingDefinition.<ThemeSetting>builder(SettingKey.AO3_BROWSE_THEME)
+            .group(ViewGroup.AO3_CARD_STYLE)
+            .viewTemplate(new ThemePaletteViewTemplate(R.string.settings_ao3_browse_theme_title, 0, true))
+            .defaultValue(ThemeSetting.createDefaultAppTheme())
+            .addDependency(AO3_CARD_SELECTED_PART, AO3_CARD_SUB_TYPE, AO3_CARD_FOLLOW_APP_THEME, (part, subType, followApp) ->
+                    Ao3WorkCardPreviewViewTemplate.PART_CARD.equals(part)
+                            && Integer.valueOf(0).equals(subType)
+                            && Boolean.FALSE.equals(followApp)
+                            ? ViewStatus.NORMAL : ViewStatus.HIDDEN)
+            .globalOnly()
+            .build();
+
+    public static final SettingDefinition<String> AO3_CARD_BG_IMAGE = SettingDefinition.<String>builder(SettingKey.AO3_CARD_BG_IMAGE)
+            .group(ViewGroup.AO3_CARD_STYLE)
+            .viewTemplate(new BackgroundImageViewTemplate(R.string.settings_ao3_card_bg_image_title, 0))
+            .valueType(String.class)
+            .defaultValue("")
+            .addDependency(AO3_CARD_SELECTED_PART, AO3_CARD_SUB_TYPE, (part, subType) ->
+                    Ao3WorkCardPreviewViewTemplate.PART_CARD.equals(part) && Integer.valueOf(0).equals(subType)
+                            ? ViewStatus.NORMAL : ViewStatus.HIDDEN)
+            .globalOnly()
+            .build();
+
+    // 0.2 卡片 (subType == 1)
+    public static final SettingDefinition<Integer> AO3_CARD_OPACITY = SettingDefinition.<Integer>builder(SettingKey.AO3_CARD_OPACITY)
+            .group(ViewGroup.AO3_CARD_STYLE)
+            .viewTemplate(new SliderViewTemplate(R.string.settings_ao3_card_opacity_title, 0.0f, 100.0f, 5.0f, "-", "+", "%"))
+            .defaultValue(100)
+            .addDependency(AO3_CARD_SELECTED_PART, AO3_CARD_SUB_TYPE, (part, subType) ->
+                    Ao3WorkCardPreviewViewTemplate.PART_CARD.equals(part) && Integer.valueOf(1).equals(subType)
+                            ? ViewStatus.NORMAL : ViewStatus.HIDDEN)
+            .globalOnly()
+            .build();
+
+    public static final SettingDefinition<Boolean> AO3_CARD_HIDE_BORDER = SettingDefinition.<Boolean>builder(SettingKey.AO3_CARD_HIDE_BORDER)
+            .group(ViewGroup.AO3_CARD_STYLE)
+            .viewTemplate(new SwitchViewTemplate(R.string.settings_ao3_card_hide_border_title, R.string.settings_ao3_card_hide_border_subtitle, SwitchViewTemplate.DividerPosition.TOP))
+            .defaultValue(false)
+            .addDependency(AO3_CARD_SELECTED_PART, AO3_CARD_SUB_TYPE, (part, subType) ->
+                    Ao3WorkCardPreviewViewTemplate.PART_CARD.equals(part) && Integer.valueOf(1).equals(subType)
+                            ? ViewStatus.NORMAL : ViewStatus.HIDDEN)
+            .globalOnly()
+            .build();
+
+    public static final SettingDefinition<Integer> AO3_CARD_BORDER_OPACITY = SettingDefinition.<Integer>builder(SettingKey.AO3_CARD_BORDER_OPACITY)
+            .group(ViewGroup.AO3_CARD_STYLE)
+            .viewTemplate(new SliderViewTemplate(R.string.settings_ao3_card_border_opacity_title, 0.0f, 100.0f, 5.0f, "-", "+", "%"))
+            .defaultValue(100)
+            .addDependency(AO3_CARD_SELECTED_PART, AO3_CARD_SUB_TYPE, AO3_CARD_HIDE_BORDER, (part, subType, hideBorder) ->
+                    Ao3WorkCardPreviewViewTemplate.PART_CARD.equals(part)
+                            && Integer.valueOf(1).equals(subType)
+                            && Boolean.FALSE.equals(hideBorder)
+                            ? ViewStatus.NORMAL : ViewStatus.HIDDEN)
+            .globalOnly()
+            .build();
+
+    // 0.3 文字 (subType == 2)
+    public static final SettingDefinition<String> AO3_CARD_FONT_FAMILY = SettingDefinition.<String>builder(SettingKey.AO3_CARD_FONT_FAMILY)
+            .group(ViewGroup.AO3_CARD_STYLE)
+            .viewTemplate(new FontSelectorViewTemplate(R.string.settings_ao3_card_font_title, true))
+            .valueType(String.class)
+            .defaultValue(FontOption.ID_SYSTEM)
+            .addDependency(AO3_CARD_SELECTED_PART, AO3_CARD_SUB_TYPE, (part, subType) ->
+                    Ao3WorkCardPreviewViewTemplate.PART_CARD.equals(part) && Integer.valueOf(2).equals(subType)
+                            ? ViewStatus.NORMAL : ViewStatus.HIDDEN)
+            .globalOnly()
+            .build();
+
+    public static final SettingDefinition<Float> AO3_CARD_FONT_SIZE = SettingDefinition.<Float>builder(SettingKey.AO3_CARD_FONT_SIZE)
+            .group(ViewGroup.AO3_CARD_STYLE)
+            .viewTemplate(new SliderViewTemplate(R.string.settings_font_size_title, 8.0f, 24.0f, 0.5f, "A-", "A+", "sp"))
+            .defaultValue(12.5f)
+            .addDependency(AO3_CARD_SELECTED_PART, AO3_CARD_SUB_TYPE, (part, subType) ->
+                    Ao3WorkCardPreviewViewTemplate.PART_CARD.equals(part) && Integer.valueOf(2).equals(subType)
+                            ? ViewStatus.NORMAL : ViewStatus.HIDDEN)
+            .globalOnly()
+            .build();
+
+    public static final SettingDefinition<Float> AO3_CARD_FONT_WEIGHT = SettingDefinition.<Float>builder(SettingKey.AO3_CARD_FONT_WEIGHT)
+            .group(ViewGroup.AO3_CARD_STYLE)
+            .viewTemplate(new SliderViewTemplate(
+                    R.string.settings_font_weight_title,
+                    CustomFontManager.FONT_WEIGHT_MIN,
+                    CustomFontManager.FONT_WEIGHT_MAX,
+                    0.5f,
+                    "-",
+                    "+",
+                    ""
+            ))
+            .defaultValue(CustomFontManager.FONT_WEIGHT_DEFAULT)
+            .addDependency(AO3_CARD_SELECTED_PART, AO3_CARD_SUB_TYPE, (part, subType) ->
+                    Ao3WorkCardPreviewViewTemplate.PART_CARD.equals(part) && Integer.valueOf(2).equals(subType)
+                            ? ViewStatus.NORMAL : ViewStatus.HIDDEN)
+            .globalOnly()
+            .build();
+
+    public static final SettingDefinition<Float> AO3_CARD_LETTER_SPACING = SettingDefinition.<Float>builder(SettingKey.AO3_CARD_LETTER_SPACING)
+            .group(ViewGroup.AO3_CARD_STYLE)
+            .viewTemplate(new SliderViewTemplate(R.string.settings_letter_spacing_title, 0.0f, 0.5f, 0.01f, "-", "+", "em"))
+            .defaultValue(0.0f)
+            .addDependency(AO3_CARD_SELECTED_PART, AO3_CARD_SUB_TYPE, (part, subType) ->
+                    Ao3WorkCardPreviewViewTemplate.PART_CARD.equals(part) && Integer.valueOf(2).equals(subType)
+                            ? ViewStatus.NORMAL : ViewStatus.HIDDEN)
+            .globalOnly()
+            .build();
+
+    // 0.4 其它 (subType == 3)
+
+    public static final SettingDefinition<Integer> AO3_CARD_HORIZONTAL_MARGIN = SettingDefinition.<Integer>builder(SettingKey.AO3_CARD_HORIZONTAL_MARGIN)
+            .group(ViewGroup.AO3_CARD_STYLE)
+            .viewTemplate(new SliderViewTemplate(R.string.settings_ao3_card_h_margin_title, 0.0f, 50.0f, 2.0f, "-", "+", "dp"))
+            .defaultValue(14)
+            .addDependency(AO3_CARD_SELECTED_PART, AO3_CARD_SUB_TYPE, (part, subType) ->
+                    Ao3WorkCardPreviewViewTemplate.PART_CARD.equals(part) && Integer.valueOf(3).equals(subType)
+                            ? ViewStatus.NORMAL : ViewStatus.HIDDEN)
+            .globalOnly()
+            .build();
+
+    public static final SettingDefinition<Integer> AO3_CARD_VERTICAL_SPACING = SettingDefinition.<Integer>builder(SettingKey.AO3_CARD_VERTICAL_SPACING)
+            .group(ViewGroup.AO3_CARD_STYLE)
+            .viewTemplate(new SliderViewTemplate(R.string.settings_ao3_card_v_spacing_title, 0.0f, 80.0f, 2.0f, "-", "+", "dp"))
+            .defaultValue(12)
+            .addDependency(AO3_CARD_SELECTED_PART, AO3_CARD_SUB_TYPE, (part, subType) ->
+                    Ao3WorkCardPreviewViewTemplate.PART_CARD.equals(part) && Integer.valueOf(3).equals(subType)
+                            ? ViewStatus.NORMAL : ViewStatus.HIDDEN)
+            .globalOnly()
+            .build();
+
+    public static final String AO3_FULLSCREEN_ENTER_SWIPE_DOWN = "SWIPE_DOWN";
+    public static final String AO3_FULLSCREEN_ENTER_RECLICK_TAB = "RECLICK_TAB";
+    public static final String AO3_FULLSCREEN_ENTER_PINCH_OUT = "PINCH_OUT";
+
+    public static final String AO3_FULLSCREEN_EXIT_SWIPE_UP = "SWIPE_UP";
+    public static final String AO3_FULLSCREEN_EXIT_BACK_KEY = "BACK_KEY";
+    public static final String AO3_FULLSCREEN_EXIT_PINCH_IN = "PINCH_IN";
+
+    @SuppressWarnings("unchecked")
+    public static final SettingDefinition<List<String>> AO3_BROWSE_FULLSCREEN_ENTER_MODES = SettingDefinition.<List<String>>builder(SettingKey.AO3_BROWSE_FULLSCREEN_ENTER_MODES)
+            .group(ViewGroup.AO3_CARD_STYLE)
+            .viewTemplate(new DialogSelectViewTemplate.Builder(R.string.settings_ao3_fullscreen_enter_title)
+                    .options(Arrays.asList(
+                            UiText.res(R.string.settings_ao3_fullscreen_enter_swipe_down),
+                            UiText.res(R.string.settings_ao3_fullscreen_enter_reclick_tab),
+                            UiText.res(R.string.settings_ao3_fullscreen_enter_pinch_out)
+                    ))
+                    .optionValues(Arrays.asList(
+                            AO3_FULLSCREEN_ENTER_SWIPE_DOWN,
+                            AO3_FULLSCREEN_ENTER_RECLICK_TAB,
+                            AO3_FULLSCREEN_ENTER_PINCH_OUT
+                    ))
+                    .multiSelect(true)
+                    .allowEmpty(true)
+                    .multiCountTexts(R.string.settings_ao3_fullscreen_count_prefix, R.string.settings_ao3_fullscreen_count_suffix)
+                    .build())
+            .valueType((Class<List<String>>) (Class<?>) List.class)
+            .defaultValue(Collections.unmodifiableList(Arrays.asList(
+                    AO3_FULLSCREEN_ENTER_SWIPE_DOWN,
+                    AO3_FULLSCREEN_ENTER_RECLICK_TAB,
+                    AO3_FULLSCREEN_ENTER_PINCH_OUT
+            )))
+            .addDependency(AO3_CARD_SELECTED_PART, AO3_CARD_SUB_TYPE, (part, subType) ->
+                    Ao3WorkCardPreviewViewTemplate.PART_CARD.equals(part) && Integer.valueOf(3).equals(subType)
+                            ? ViewStatus.NORMAL : ViewStatus.HIDDEN)
+            .globalOnly()
+            .build();
+
+    @SuppressWarnings("unchecked")
+    public static final SettingDefinition<List<String>> AO3_BROWSE_FULLSCREEN_EXIT_MODES = SettingDefinition.<List<String>>builder(SettingKey.AO3_BROWSE_FULLSCREEN_EXIT_MODES)
+            .group(ViewGroup.AO3_CARD_STYLE)
+            .viewTemplate(new DialogSelectViewTemplate.Builder(R.string.settings_ao3_fullscreen_exit_title)
+                    .options(Arrays.asList(
+                            UiText.res(R.string.settings_ao3_fullscreen_exit_swipe_up),
+                            UiText.res(R.string.settings_ao3_fullscreen_exit_back_key),
+                            UiText.res(R.string.settings_ao3_fullscreen_exit_pinch_in)
+                    ))
+                    .optionValues(Arrays.asList(
+                            AO3_FULLSCREEN_EXIT_SWIPE_UP,
+                            AO3_FULLSCREEN_EXIT_BACK_KEY,
+                            AO3_FULLSCREEN_EXIT_PINCH_IN
+                    ))
+                    .multiSelect(true)
+                    .allowEmpty(false)
+                    .multiCountTexts(R.string.settings_ao3_fullscreen_count_prefix, R.string.settings_ao3_fullscreen_count_suffix)
+                    .build())
+            .valueType((Class<List<String>>) (Class<?>) List.class)
+            .defaultValue(Collections.unmodifiableList(Arrays.asList(
+                    AO3_FULLSCREEN_EXIT_SWIPE_UP,
+                    AO3_FULLSCREEN_EXIT_BACK_KEY,
+                    AO3_FULLSCREEN_EXIT_PINCH_IN
+            )))
+            .addDependency(AO3_CARD_SELECTED_PART, AO3_CARD_SUB_TYPE, AO3_BROWSE_FULLSCREEN_ENTER_MODES, (part, subType, enterModes) ->
+                    Ao3WorkCardPreviewViewTemplate.PART_CARD.equals(part)
+                            && Integer.valueOf(3).equals(subType)
+                            && enterModes != null && !enterModes.isEmpty()
+                            ? ViewStatus.NORMAL : ViewStatus.HIDDEN)
+            .globalOnly()
+            .build();
+
+    public static final SettingDefinition<Boolean> AO3_BROWSE_FULLSCREEN_HIDE_STATUS_BAR = SettingDefinition.<Boolean>builder(SettingKey.AO3_BROWSE_FULLSCREEN_HIDE_STATUS_BAR)
+            .group(ViewGroup.AO3_CARD_STYLE)
+            .viewTemplate(new SwitchViewTemplate(
+                    R.string.settings_ao3_fullscreen_hide_status_bar_title,
+                    0,
+                    SwitchViewTemplate.DividerPosition.TOP))
+            .defaultValue(true)
+            .addDependency(AO3_CARD_SELECTED_PART, AO3_CARD_SUB_TYPE, AO3_BROWSE_FULLSCREEN_ENTER_MODES, (part, subType, enterModes) ->
+                    Ao3WorkCardPreviewViewTemplate.PART_CARD.equals(part)
+                            && Integer.valueOf(3).equals(subType)
+                            && enterModes != null && !enterModes.isEmpty()
+                            ? ViewStatus.NORMAL : ViewStatus.HIDDEN)
+            .globalOnly()
+            .build();
+
+    public static final SettingDefinition<Boolean> AO3_BROWSE_FULLSCREEN_TRANSPARENT_STATUS_BAR = SettingDefinition.<Boolean>builder(SettingKey.AO3_BROWSE_FULLSCREEN_TRANSPARENT_STATUS_BAR)
+            .group(ViewGroup.AO3_CARD_STYLE)
+            .viewTemplate(new SwitchViewTemplate(
+                    R.string.settings_ao3_fullscreen_transparent_status_bar_title,
+                    0,
+                    SwitchViewTemplate.DividerPosition.NONE))
+            .defaultValue(true)
+            .addDependency(
+                    AO3_CARD_SELECTED_PART,
+                    AO3_CARD_SUB_TYPE,
+                    AO3_BROWSE_FULLSCREEN_ENTER_MODES,
+                    AO3_BROWSE_FULLSCREEN_HIDE_STATUS_BAR,
+                    (part, subType, enterModes, hideStatusBar) ->
+                            Ao3WorkCardPreviewViewTemplate.PART_CARD.equals(part)
+                                    && Integer.valueOf(3).equals(subType)
+                                    && enterModes != null && !enterModes.isEmpty()
+                                    && Boolean.FALSE.equals(hideStatusBar)
+                                    ? ViewStatus.NORMAL : ViewStatus.HIDDEN
+            )
+            .globalOnly()
+            .build();
+
+    public static final SettingDefinition<Boolean> AO3_BROWSE_FULLSCREEN_HIDE_NAV_BAR = SettingDefinition.<Boolean>builder(SettingKey.AO3_BROWSE_FULLSCREEN_HIDE_NAV_BAR)
+            .group(ViewGroup.AO3_CARD_STYLE)
+            .viewTemplate(new SwitchViewTemplate(
+                    R.string.settings_ao3_fullscreen_hide_nav_bar_title,
+                    0,
+                    SwitchViewTemplate.DividerPosition.TOP))
+            .defaultValue(true)
+            .addDependency(AO3_CARD_SELECTED_PART, AO3_CARD_SUB_TYPE, AO3_BROWSE_FULLSCREEN_ENTER_MODES, (part, subType, enterModes) ->
+                    Ao3WorkCardPreviewViewTemplate.PART_CARD.equals(part)
+                            && Integer.valueOf(3).equals(subType)
+                            && enterModes != null && !enterModes.isEmpty()
+                            ? ViewStatus.NORMAL : ViewStatus.HIDDEN)
+            .globalOnly()
+            .build();
+
+    public static final SettingDefinition<Boolean> AO3_BROWSE_FULLSCREEN_KEEP_BG_SCALED = SettingDefinition.<Boolean>builder(SettingKey.AO3_BROWSE_FULLSCREEN_KEEP_BG_SCALED)
+            .group(ViewGroup.AO3_CARD_STYLE)
+            .viewTemplate(new SwitchViewTemplate(
+                    R.string.settings_ao3_fullscreen_keep_bg_scaled_title,
+                    R.string.settings_ao3_fullscreen_keep_bg_scaled_subtitle,
+                    SwitchViewTemplate.DividerPosition.TOP))
+            .defaultValue(true)
+            .addDependency(
+                    AO3_CARD_SELECTED_PART,
+                    AO3_CARD_SUB_TYPE,
+                    AO3_CARD_BG_IMAGE,
+                    AO3_BROWSE_FULLSCREEN_ENTER_MODES,
+                    (part, subType, bgImage, enterModes) ->
+                            Ao3WorkCardPreviewViewTemplate.PART_CARD.equals(part)
+                                    && Integer.valueOf(3).equals(subType)
+                                    && bgImage != null && !bgImage.trim().isEmpty()
+                                    && enterModes != null && !enterModes.isEmpty()
+                                    ? ViewStatus.NORMAL : ViewStatus.HIDDEN
+            )
+            .globalOnly()
+            .build();
+
     // 1. 左上角方格组 (PART_QUADRANT)
     public static final SettingDefinition<Boolean> AO3_CARD_QUADRANT_CENTER = SettingDefinition.<Boolean>builder(SettingKey.AO3_CARD_QUADRANT_CENTER)
             .group(ViewGroup.AO3_CARD_STYLE)
-            .viewTemplate(new SwitchViewTemplate(R.string.settings_ao3_card_quadrant_center_title, R.string.settings_ao3_card_quadrant_center_subtitle))
+            .viewTemplate(new SwitchViewTemplate(R.string.settings_ao3_card_quadrant_center_title, 0))
             .defaultValue(false)
             .addDependency(AO3_CARD_SELECTED_PART, part ->
                     Ao3WorkCardPreviewViewTemplate.PART_QUADRANT.equals(part) ? ViewStatus.NORMAL : ViewStatus.HIDDEN)
@@ -844,7 +1429,7 @@ public final class SettingDefinitions {
 
     public static final SettingDefinition<Boolean> AO3_CARD_QUADRANT_HIDE = SettingDefinition.<Boolean>builder(SettingKey.AO3_CARD_QUADRANT_HIDE)
             .group(ViewGroup.AO3_CARD_STYLE)
-            .viewTemplate(new SwitchViewTemplate(R.string.settings_ao3_card_hide_section_title, R.string.settings_ao3_card_quadrant_hide_subtitle))
+            .viewTemplate(new SwitchViewTemplate(R.string.settings_ao3_card_hide_section_title, 0))
             .defaultValue(false)
             .addDependency(AO3_CARD_SELECTED_PART, part ->
                     Ao3WorkCardPreviewViewTemplate.PART_QUADRANT.equals(part) ? ViewStatus.NORMAL : ViewStatus.HIDDEN)
@@ -861,30 +1446,28 @@ public final class SettingDefinitions {
             .globalOnly()
             .build();
 
-    public static final SettingDefinition<Boolean> AO3_CARD_TITLE_CLICK_TO_ORIGINAL = SettingDefinition.<Boolean>builder(SettingKey.AO3_CARD_TITLE_CLICK_TO_ORIGINAL)
-            .group(ViewGroup.AO3_CARD_STYLE)
-            .viewTemplate(new SwitchViewTemplate(R.string.settings_ao3_card_click_to_original_title, R.string.settings_ao3_card_title_click_subtitle))
-            .defaultValue(true)
-            .addDependency(AO3_CARD_SELECTED_PART, AO3_CARD_TITLE_PRESENTATION, (part, pres) ->
-                    Ao3WorkCardPreviewViewTemplate.PART_TITLE.equals(part) && "TRANSLATION".equals(pres)
-                            ? ViewStatus.NORMAL : ViewStatus.HIDDEN)
-            .globalOnly()
-            .build();
+    public static final SettingDefinition<String> AO3_CARD_TITLE_CLICK_ACTION = createAo3CardTitleEventSetting(
+            SettingKey.AO3_CARD_TITLE_CLICK_ACTION,
+            R.string.settings_ao3_card_click_event_title);
 
-    public static final SettingDefinition<Float> AO3_CARD_TITLE_SIZE = SettingDefinition.<Float>builder(SettingKey.AO3_CARD_TITLE_SIZE)
+    public static final SettingDefinition<String> AO3_CARD_TITLE_LONG_PRESS_ACTION = createAo3CardTitleEventSetting(
+            SettingKey.AO3_CARD_TITLE_LONG_PRESS_ACTION,
+            R.string.settings_ao3_card_long_press_event_title);
+
+    public static final SettingDefinition<Float> AO3_CARD_TITLE_SIZE_OFFSET = SettingDefinition.<Float>builder(SettingKey.AO3_CARD_TITLE_SIZE_OFFSET)
             .group(ViewGroup.AO3_CARD_STYLE)
-            .viewTemplate(new SliderViewTemplate(R.string.settings_ao3_card_size_title, 12.0f, 24.0f, 0.5f, "A-", "A+", "sp"))
-            .defaultValue(15.5f)
+            .viewTemplate(createAo3CardSizeOffsetSlider())
+            .defaultValue(3.0f)
             .addDependency(AO3_CARD_SELECTED_PART, part ->
                     Ao3WorkCardPreviewViewTemplate.PART_TITLE.equals(part) ? ViewStatus.NORMAL : ViewStatus.HIDDEN)
             .globalOnly()
             .build();
 
     // 3. 作者名称 (PART_AUTHOR)
-    public static final SettingDefinition<Float> AO3_CARD_AUTHOR_SIZE = SettingDefinition.<Float>builder(SettingKey.AO3_CARD_AUTHOR_SIZE)
+    public static final SettingDefinition<Float> AO3_CARD_AUTHOR_SIZE_OFFSET = SettingDefinition.<Float>builder(SettingKey.AO3_CARD_AUTHOR_SIZE_OFFSET)
             .group(ViewGroup.AO3_CARD_STYLE)
-            .viewTemplate(new SliderViewTemplate(R.string.settings_ao3_card_size_title, 10.0f, 20.0f, 0.5f, "A-", "A+", "sp"))
-            .defaultValue(12.5f)
+            .viewTemplate(createAo3CardSizeOffsetSlider())
+            .defaultValue(0.0f)
             .addDependency(AO3_CARD_SELECTED_PART, part ->
                     Ao3WorkCardPreviewViewTemplate.PART_AUTHOR.equals(part) ? ViewStatus.NORMAL : ViewStatus.HIDDEN)
             .globalOnly()
@@ -908,6 +1491,16 @@ public final class SettingDefinitions {
             .globalOnly()
             .build();
 
+    public static final SettingDefinition<String> AO3_CARD_AUTHOR_CLICK_ACTION = createAo3CardAuthorEventSetting(
+            SettingKey.AO3_CARD_AUTHOR_CLICK_ACTION,
+            R.string.settings_ao3_card_click_event_title,
+            AO3_CARD_ACTION_VIEW_AUTHOR_WORKS);
+
+    public static final SettingDefinition<String> AO3_CARD_AUTHOR_LONG_PRESS_ACTION = createAo3CardAuthorEventSetting(
+            SettingKey.AO3_CARD_AUTHOR_LONG_PRESS_ACTION,
+            R.string.settings_ao3_card_long_press_event_title,
+            AO3_CARD_ACTION_NONE);
+
     // 4. 右上角日期 (PART_DATE)
     public static final SettingDefinition<String> AO3_CARD_DATE_FORMAT = SettingDefinition.<String>builder(SettingKey.AO3_CARD_DATE_FORMAT)
             .group(ViewGroup.AO3_CARD_STYLE)
@@ -918,9 +1511,18 @@ public final class SettingDefinitions {
             .globalOnly()
             .build();
 
+    public static final SettingDefinition<Float> AO3_CARD_DATE_SIZE_OFFSET = SettingDefinition.<Float>builder(SettingKey.AO3_CARD_DATE_SIZE_OFFSET)
+            .group(ViewGroup.AO3_CARD_STYLE)
+            .viewTemplate(createAo3CardSizeOffsetSlider())
+            .defaultValue(-0.5f)
+            .addDependency(AO3_CARD_SELECTED_PART, part ->
+                    Ao3WorkCardPreviewViewTemplate.PART_DATE.equals(part) ? ViewStatus.NORMAL : ViewStatus.HIDDEN)
+            .globalOnly()
+            .build();
+
     public static final SettingDefinition<Boolean> AO3_CARD_DATE_HIDE = SettingDefinition.<Boolean>builder(SettingKey.AO3_CARD_DATE_HIDE)
             .group(ViewGroup.AO3_CARD_STYLE)
-            .viewTemplate(new SwitchViewTemplate(R.string.settings_ao3_card_hide_section_title, R.string.settings_ao3_card_date_hide_subtitle))
+            .viewTemplate(new SwitchViewTemplate(R.string.settings_ao3_card_hide_section_title, 0))
             .defaultValue(false)
             .addDependency(AO3_CARD_SELECTED_PART, part ->
                     Ao3WorkCardPreviewViewTemplate.PART_DATE.equals(part) ? ViewStatus.NORMAL : ViewStatus.HIDDEN)
@@ -937,30 +1539,32 @@ public final class SettingDefinitions {
             .globalOnly()
             .build();
 
-    public static final SettingDefinition<Boolean> AO3_CARD_FANDOM_CLICK_TO_ORIGINAL = SettingDefinition.<Boolean>builder(SettingKey.AO3_CARD_FANDOM_CLICK_TO_ORIGINAL)
-            .group(ViewGroup.AO3_CARD_STYLE)
-            .viewTemplate(new SwitchViewTemplate(R.string.settings_ao3_card_click_to_original_title, R.string.settings_ao3_card_fandom_click_subtitle))
-            .defaultValue(true)
-            .addDependency(AO3_CARD_SELECTED_PART, AO3_CARD_FANDOM_PRESENTATION, (part, pres) ->
-                    Ao3WorkCardPreviewViewTemplate.PART_FANDOM.equals(part) && "TRANSLATION".equals(pres)
-                            ? ViewStatus.NORMAL : ViewStatus.HIDDEN)
-            .globalOnly()
-            .build();
+    public static final SettingDefinition<String> AO3_CARD_FANDOM_CLICK_ACTION = createAo3CardFilterableTagEventSetting(
+            SettingKey.AO3_CARD_FANDOM_CLICK_ACTION,
+            R.string.settings_ao3_card_click_event_title,
+            Ao3WorkCardPreviewViewTemplate.PART_FANDOM,
+            AO3_CARD_ACTION_FILTER_OVERRIDE_SEARCH);
 
-    public static final SettingDefinition<Float> AO3_CARD_FANDOM_SIZE = SettingDefinition.<Float>builder(SettingKey.AO3_CARD_FANDOM_SIZE)
+    public static final SettingDefinition<String> AO3_CARD_FANDOM_LONG_PRESS_ACTION = createAo3CardFilterableTagEventSetting(
+            SettingKey.AO3_CARD_FANDOM_LONG_PRESS_ACTION,
+            R.string.settings_ao3_card_long_press_event_title,
+            Ao3WorkCardPreviewViewTemplate.PART_FANDOM,
+            AO3_CARD_ACTION_NONE);
+
+    public static final SettingDefinition<Float> AO3_CARD_FANDOM_SIZE_OFFSET = SettingDefinition.<Float>builder(SettingKey.AO3_CARD_FANDOM_SIZE_OFFSET)
             .group(ViewGroup.AO3_CARD_STYLE)
-            .viewTemplate(new SliderViewTemplate(R.string.settings_ao3_card_size_title, 10.0f, 20.0f, 0.5f, "A-", "A+", "sp"))
-            .defaultValue(12.5f)
+            .viewTemplate(createAo3CardSizeOffsetSlider())
+            .defaultValue(0.0f)
             .addDependency(AO3_CARD_SELECTED_PART, part ->
                     Ao3WorkCardPreviewViewTemplate.PART_FANDOM.equals(part) ? ViewStatus.NORMAL : ViewStatus.HIDDEN)
             .globalOnly()
             .build();
 
     // 6. 标签组 (PART_TAGS)
-    public static final SettingDefinition<Float> AO3_CARD_TAGS_SIZE = SettingDefinition.<Float>builder(SettingKey.AO3_CARD_TAGS_SIZE)
+    public static final SettingDefinition<Float> AO3_CARD_TAGS_SIZE_OFFSET = SettingDefinition.<Float>builder(SettingKey.AO3_CARD_TAGS_SIZE_OFFSET)
             .group(ViewGroup.AO3_CARD_STYLE)
-            .viewTemplate(new SliderViewTemplate(R.string.settings_ao3_card_size_title, 10.0f, 20.0f, 0.5f, "A-", "A+", "sp"))
-            .defaultValue(12.5f)
+            .viewTemplate(createAo3CardSizeOffsetSlider())
+            .defaultValue(0.0f)
             .addDependency(AO3_CARD_SELECTED_PART, part ->
                     Ao3WorkCardPreviewViewTemplate.PART_TAGS.equals(part) ? ViewStatus.NORMAL : ViewStatus.HIDDEN)
             .globalOnly()
@@ -978,7 +1582,7 @@ public final class SettingDefinitions {
 
     public static final SettingDefinition<Boolean> AO3_CARD_TAGS_WARNING_BOLD = SettingDefinition.<Boolean>builder(SettingKey.AO3_CARD_TAGS_WARNING_BOLD)
             .group(ViewGroup.AO3_CARD_STYLE)
-            .viewTemplate(new SwitchViewTemplate(R.string.settings_ao3_card_tags_warning_bold_title, R.string.settings_ao3_card_tags_warning_bold_subtitle))
+            .viewTemplate(new SwitchViewTemplate(R.string.settings_ao3_card_tags_warning_bold_title, 0))
             .defaultValue(true)
             .addDependency(AO3_CARD_SELECTED_PART, AO3_CARD_TAGS_SUB_TYPE, (part, subType) ->
                     Ao3WorkCardPreviewViewTemplate.PART_TAGS.equals(part) && Integer.valueOf(0).equals(subType)
@@ -988,7 +1592,7 @@ public final class SettingDefinitions {
 
     public static final SettingDefinition<Boolean> AO3_CARD_TAGS_WARNING_HIDE = SettingDefinition.<Boolean>builder(SettingKey.AO3_CARD_TAGS_WARNING_HIDE)
             .group(ViewGroup.AO3_CARD_STYLE)
-            .viewTemplate(new SwitchViewTemplate(R.string.settings_ao3_card_hide_section_title, R.string.settings_ao3_card_tags_warning_hide_subtitle))
+            .viewTemplate(new SwitchViewTemplate(R.string.settings_ao3_card_hide_section_title, 0))
             .defaultValue(false)
             .addDependency(AO3_CARD_SELECTED_PART, AO3_CARD_TAGS_SUB_TYPE, (part, subType) ->
                     Ao3WorkCardPreviewViewTemplate.PART_TAGS.equals(part) && Integer.valueOf(0).equals(subType)
@@ -1026,29 +1630,17 @@ public final class SettingDefinitions {
             .globalOnly()
             .build();
 
-    public static final SettingDefinition<Boolean> AO3_CARD_TAGS_CLICK_TO_ORIGINAL = SettingDefinition.<Boolean>builder(SettingKey.AO3_CARD_TAGS_CLICK_TO_ORIGINAL)
-            .group(ViewGroup.AO3_CARD_STYLE)
-            .viewTemplate(new SwitchViewTemplate(R.string.settings_ao3_card_click_to_original_title, R.string.settings_ao3_card_tags_click_subtitle))
-            .defaultValue(true)
-            .addDependency(
-                    AO3_CARD_SELECTED_PART,
-                    AO3_CARD_TAGS_WARNING_PRESENTATION,
-                    AO3_CARD_TAGS_RELATIONSHIP_PRESENTATION,
-                    AO3_CARD_TAGS_CHARACTER_PRESENTATION,
-                    AO3_CARD_TAGS_FREEFORM_PRESENTATION,
-                    (part, warn, rel, ch, free) -> {
-                        if (!Ao3WorkCardPreviewViewTemplate.PART_TAGS.equals(part)) {
-                            return ViewStatus.HIDDEN;
-                        }
-                        boolean hasOnlyTrans = "TRANSLATION".equals(warn)
-                                || "TRANSLATION".equals(rel)
-                                || "TRANSLATION".equals(ch)
-                                || "TRANSLATION".equals(free);
-                        return hasOnlyTrans ? ViewStatus.NORMAL : ViewStatus.HIDDEN;
-                    }
-            )
-            .globalOnly()
-            .build();
+    public static final SettingDefinition<String> AO3_CARD_TAGS_CLICK_ACTION = createAo3CardFilterableTagEventSetting(
+            SettingKey.AO3_CARD_TAGS_CLICK_ACTION,
+            R.string.settings_ao3_card_click_event_title,
+            Ao3WorkCardPreviewViewTemplate.PART_TAGS,
+            AO3_CARD_ACTION_FILTER_OVERRIDE_SEARCH);
+
+    public static final SettingDefinition<String> AO3_CARD_TAGS_LONG_PRESS_ACTION = createAo3CardFilterableTagEventSetting(
+            SettingKey.AO3_CARD_TAGS_LONG_PRESS_ACTION,
+            R.string.settings_ao3_card_long_press_event_title,
+            Ao3WorkCardPreviewViewTemplate.PART_TAGS,
+            AO3_CARD_ACTION_NONE);
 
     // 7. 简介 (PART_SUMMARY)
     public static final SettingDefinition<String> AO3_CARD_SUMMARY_PRESENTATION = SettingDefinition.<String>builder(SettingKey.AO3_CARD_SUMMARY_PRESENTATION)
@@ -1060,15 +1652,13 @@ public final class SettingDefinitions {
             .globalOnly()
             .build();
 
-    public static final SettingDefinition<Boolean> AO3_CARD_SUMMARY_CLICK_TO_ORIGINAL = SettingDefinition.<Boolean>builder(SettingKey.AO3_CARD_SUMMARY_CLICK_TO_ORIGINAL)
-            .group(ViewGroup.AO3_CARD_STYLE)
-            .viewTemplate(new SwitchViewTemplate(R.string.settings_ao3_card_click_to_original_title, R.string.settings_ao3_card_summary_click_subtitle))
-            .defaultValue(true)
-            .addDependency(AO3_CARD_SELECTED_PART, AO3_CARD_SUMMARY_PRESENTATION, (part, pres) ->
-                    Ao3WorkCardPreviewViewTemplate.PART_SUMMARY.equals(part) && "TRANSLATION".equals(pres)
-                            ? ViewStatus.NORMAL : ViewStatus.HIDDEN)
-            .globalOnly()
-            .build();
+    public static final SettingDefinition<String> AO3_CARD_SUMMARY_CLICK_ACTION = createAo3CardSummaryEventSetting(
+            SettingKey.AO3_CARD_SUMMARY_CLICK_ACTION,
+            R.string.settings_ao3_card_click_event_title);
+
+    public static final SettingDefinition<String> AO3_CARD_SUMMARY_LONG_PRESS_ACTION = createAo3CardSummaryEventSetting(
+            SettingKey.AO3_CARD_SUMMARY_LONG_PRESS_ACTION,
+            R.string.settings_ao3_card_long_press_event_title);
 
     @SuppressWarnings("unchecked")
     public static final SettingDefinition<List<String>> AO3_CARD_SUMMARY_RETAIN_STYLES = SettingDefinition.<List<String>>builder(SettingKey.AO3_CARD_SUMMARY_RETAIN_STYLES)
@@ -1082,10 +1672,10 @@ public final class SettingDefinitions {
             .globalOnly()
             .build();
 
-    public static final SettingDefinition<Float> AO3_CARD_SUMMARY_SIZE = SettingDefinition.<Float>builder(SettingKey.AO3_CARD_SUMMARY_SIZE)
+    public static final SettingDefinition<Float> AO3_CARD_SUMMARY_SIZE_OFFSET = SettingDefinition.<Float>builder(SettingKey.AO3_CARD_SUMMARY_SIZE_OFFSET)
             .group(ViewGroup.AO3_CARD_STYLE)
-            .viewTemplate(new SliderViewTemplate(R.string.settings_ao3_card_size_title, 11.0f, 22.0f, 0.5f, "A-", "A+", "sp"))
-            .defaultValue(13.0f)
+            .viewTemplate(createAo3CardSizeOffsetSlider())
+            .defaultValue(0.5f)
             .addDependency(AO3_CARD_SELECTED_PART, part ->
                     Ao3WorkCardPreviewViewTemplate.PART_SUMMARY.equals(part) ? ViewStatus.NORMAL : ViewStatus.HIDDEN)
             .globalOnly()
@@ -1129,15 +1719,6 @@ public final class SettingDefinitions {
             .globalOnly()
             .build();
 
-    public static final SettingDefinition<FontFamily> AO3_CARD_SUMMARY_FONT_FAMILY = SettingDefinition.<FontFamily>builder(SettingKey.AO3_CARD_SUMMARY_FONT_FAMILY)
-            .group(ViewGroup.AO3_CARD_STYLE)
-            .viewTemplate(new OptionGroupViewTemplate(R.string.settings_ao3_card_font_title, 0, Arrays.asList(R.string.font_family_system, R.string.font_family_sans, R.string.font_family_serif, R.string.font_family_kaiti), Arrays.asList(FontFamily.SYSTEM, FontFamily.SANS, FontFamily.SERIF, FontFamily.KAITI)))
-            .defaultValue(FontFamily.SYSTEM)
-            .addDependency(AO3_CARD_SELECTED_PART, part ->
-                    Ao3WorkCardPreviewViewTemplate.PART_SUMMARY.equals(part) ? ViewStatus.NORMAL : ViewStatus.HIDDEN)
-            .globalOnly()
-            .build();
-
     // 8. 元信息组 (PART_STATS)
     public static final SettingDefinition<String> AO3_CARD_STATS_PRESENTATION = SettingDefinition.<String>builder(SettingKey.AO3_CARD_STATS_PRESENTATION)
             .group(ViewGroup.AO3_CARD_STYLE)
@@ -1148,9 +1729,18 @@ public final class SettingDefinitions {
             .globalOnly()
             .build();
 
+    public static final SettingDefinition<Float> AO3_CARD_STATS_SIZE_OFFSET = SettingDefinition.<Float>builder(SettingKey.AO3_CARD_STATS_SIZE_OFFSET)
+            .group(ViewGroup.AO3_CARD_STYLE)
+            .viewTemplate(createAo3CardSizeOffsetSlider())
+            .defaultValue(0.0f)
+            .addDependency(AO3_CARD_SELECTED_PART, part ->
+                    Ao3WorkCardPreviewViewTemplate.PART_STATS.equals(part) ? ViewStatus.NORMAL : ViewStatus.HIDDEN)
+            .globalOnly()
+            .build();
+
     public static final SettingDefinition<Boolean> AO3_CARD_STATS_HIDE = SettingDefinition.<Boolean>builder(SettingKey.AO3_CARD_STATS_HIDE)
             .group(ViewGroup.AO3_CARD_STYLE)
-            .viewTemplate(new SwitchViewTemplate(R.string.settings_ao3_card_hide_section_title, R.string.settings_ao3_card_stats_hide_subtitle))
+            .viewTemplate(new SwitchViewTemplate(R.string.settings_ao3_card_hide_section_title, 0))
             .defaultValue(false)
             .addDependency(AO3_CARD_SELECTED_PART, part ->
                     Ao3WorkCardPreviewViewTemplate.PART_STATS.equals(part) ? ViewStatus.NORMAL : ViewStatus.HIDDEN)
@@ -1167,10 +1757,20 @@ public final class SettingDefinitions {
             .globalOnly()
             .build();
 
-    public static final SettingDefinition<Boolean> AO3_CARD_SERIES_CLICKABLE = SettingDefinition.<Boolean>builder(SettingKey.AO3_CARD_SERIES_CLICKABLE)
+    public static final SettingDefinition<String> AO3_CARD_SERIES_CLICK_ACTION = createAo3CardSeriesEventSetting(
+            SettingKey.AO3_CARD_SERIES_CLICK_ACTION,
+            R.string.settings_ao3_card_click_event_title,
+            AO3_CARD_ACTION_VIEW_SERIES);
+
+    public static final SettingDefinition<String> AO3_CARD_SERIES_LONG_PRESS_ACTION = createAo3CardSeriesEventSetting(
+            SettingKey.AO3_CARD_SERIES_LONG_PRESS_ACTION,
+            R.string.settings_ao3_card_long_press_event_title,
+            AO3_CARD_ACTION_NONE);
+
+    public static final SettingDefinition<Float> AO3_CARD_SERIES_SIZE_OFFSET = SettingDefinition.<Float>builder(SettingKey.AO3_CARD_SERIES_SIZE_OFFSET)
             .group(ViewGroup.AO3_CARD_STYLE)
-            .viewTemplate(new SwitchViewTemplate(R.string.settings_ao3_card_series_clickable_title, R.string.settings_ao3_card_series_clickable_subtitle))
-            .defaultValue(true)
+            .viewTemplate(createAo3CardSizeOffsetSlider())
+            .defaultValue(0.0f)
             .addDependency(AO3_CARD_SELECTED_PART, part ->
                     Ao3WorkCardPreviewViewTemplate.PART_SERIES.equals(part) ? ViewStatus.NORMAL : ViewStatus.HIDDEN)
             .globalOnly()
@@ -1178,7 +1778,7 @@ public final class SettingDefinitions {
 
     public static final SettingDefinition<Boolean> AO3_CARD_SERIES_HIDE = SettingDefinition.<Boolean>builder(SettingKey.AO3_CARD_SERIES_HIDE)
             .group(ViewGroup.AO3_CARD_STYLE)
-            .viewTemplate(new SwitchViewTemplate(R.string.settings_ao3_card_hide_section_title, R.string.settings_ao3_card_series_hide_subtitle))
+            .viewTemplate(new SwitchViewTemplate(R.string.settings_ao3_card_hide_section_title, 0))
             .defaultValue(false)
             .addDependency(AO3_CARD_SELECTED_PART, part ->
                     Ao3WorkCardPreviewViewTemplate.PART_SERIES.equals(part) ? ViewStatus.NORMAL : ViewStatus.HIDDEN)
@@ -1224,6 +1824,25 @@ public final class SettingDefinitions {
             .globalOnly()
             .build();
 
+    // 10. 底部操作栏 (PART_ACTIONS: 加入书架 / 立即阅读)
+    public static final SettingDefinition<Float> AO3_CARD_ACTIONS_SIZE_OFFSET = SettingDefinition.<Float>builder(SettingKey.AO3_CARD_ACTIONS_SIZE_OFFSET)
+            .group(ViewGroup.AO3_CARD_STYLE)
+            .viewTemplate(createAo3CardSizeOffsetSlider())
+            .defaultValue(1.0f)
+            .addDependency(AO3_CARD_SELECTED_PART, part ->
+                    Ao3WorkCardPreviewViewTemplate.PART_ACTIONS.equals(part) ? ViewStatus.NORMAL : ViewStatus.HIDDEN)
+            .globalOnly()
+            .build();
+
+    public static final SettingDefinition<Integer> AO3_CARD_ACTIONS_OPACITY = SettingDefinition.<Integer>builder(SettingKey.AO3_CARD_ACTIONS_OPACITY)
+            .group(ViewGroup.AO3_CARD_STYLE)
+            .viewTemplate(new SliderViewTemplate(R.string.settings_ao3_card_actions_opacity_title, 0.0f, 100.0f, 5.0f, "-", "+", "%"))
+            .defaultValue(100)
+            .addDependency(AO3_CARD_SELECTED_PART, part ->
+                    Ao3WorkCardPreviewViewTemplate.PART_ACTIONS.equals(part) ? ViewStatus.NORMAL : ViewStatus.HIDDEN)
+            .globalOnly()
+            .build();
+
     public static final SettingDefinition<Boolean> AO3_TRANSLATION_ENABLED = SettingDefinition.<Boolean>builder(SettingKey.AO3_TRANSLATION_ENABLED)
             .group(ViewGroup.AO3_CARD_STYLE)
             .defaultValue(false)
@@ -1246,7 +1865,12 @@ public final class SettingDefinitions {
 
     private static synchronized void initDefaults() {
         REGISTRY_BY_KEY.clear();
+        Arrays.fill(REGISTRY_BY_ORDINAL, null);
         REGISTRY_BY_GROUP.clear();
+        CACHED_BY_GROUP.clear();
+        CACHED_ALL = Collections.emptyList();
+        isBulkInitializing = true;
+        try {
 
         // 1. 正文显示
         // Group: EFFECT_PREVIEW
@@ -1254,15 +1878,28 @@ public final class SettingDefinitions {
 
         // Group: APPEARANCE_STYLE
         register(FONT_SIZE);
+        register(FONT_WEIGHT);
         register(LETTER_SPACING);
         register(LINE_SPACING);
         register(PARAGRAPH_SPACING);
+        register(ORIG_TRANS_SPACING);
         register(SCREEN_HORIZONTAL_MARGIN);
         register(READER_THEME);
         register(FONT_FAMILY);
         register(PAGE_ANIMATION);
         register(PARAGRAPH_INDENT);
         register(COMMENT_PREVIEW_MAX_CHARS);
+
+        // Group: READER_BACKGROUND
+        register(READER_BG_IMAGE);
+        register(READER_BG_OVERLAY_ALPHA);
+
+        // Group: READER_INTERACTION
+        register(KEEP_SCREEN_ON);
+        register(HIDE_STATUS_BAR);
+        register(TRANSPARENT_STATUS_BAR);
+        register(HIDE_NAVIGATION_BAR);
+        register(VOLUME_KEY_TURN);
 
         // 2. 翻译显示 (AO3作品及各部分专属设置)
         register(AO3_WORK_TRANSLATION_NOTICE);
@@ -1332,33 +1969,54 @@ public final class SettingDefinitions {
         // 8. App主题配色 (Group: APP_THEME)
         register(APP_THEME);
 
-        // 9. 章节解析 (Group: CHAPTER_ANALYSIS)
-        register(AUTO_PARSE_CHAPTERS);
-        register(CHAPTER_REGEX);
-
-        // 10. 应用缓存 (Group: APP_CACHE_OVERVIEW, TRANSLATION_CACHE, DOWNLOADED_WORKS, CHAPTER_CATALOG_CACHE)
+        // 10. 应用缓存 (Group: APP_CACHE_OVERVIEW, TRANSLATION_CACHE, NETWORK_RESPONSE_CACHE, DOWNLOADED_WORKS, ORPHAN_WORKS)
         register(APP_CACHE_OVERVIEW);
         register(APP_CACHE_TRANSLATION);
         register(TRANS_CACHE_SIZE_MB);
         register(APP_CACHE_DOWNLOADED_WORKS);
-        register(APP_CACHE_CHAPTER_CATALOG);
-        register(CHAPTER_CACHE_SIZE_MB);
+        register(APP_CACHE_NETWORK_RESPONSE);
+        register(AO3_NETWORK_CACHE_SIZE_MB);
         register(APP_CACHE_ORPHAN_WORKS);
 
         // 11. 系统 (Group: SYSTEM)
-        register(KEEP_SCREEN_ON);
-        register(HIDE_STATUS_BAR);
-        register(HIDE_NAVIGATION_BAR);
-        register(VOLUME_KEY_TURN);
+        register(APP_LANGUAGE);
         register(RESUME_LAST_READING);
-        register(VIEW_BLOCK_SIZE);
+        register(APP_BRIGHTNESS);
 
         // 11.1 点赞间隔设置 (Group: KUDOS_SETTINGS)
         register(KUDOS_RETRY_INTERVAL_SECONDS);
         register(SKIP_ADULT_CONTENT_WARNING);
 
+        // 11.2 搜索设置 (Group: AO3_SEARCH_SETTINGS)
+        register(AO3_FILTER_HISTORY_LIMIT);
+        register(AO3_FILTER_HISTORY_SEARCH_IMMEDIATELY);
+        register(AO3_FILTER_HISTORY_ACTIVE_TAB);
+
+        // 11.3 网络响应缓存时效设置 (Group: NETWORK_CACHE_SETTINGS)
+        register(AO3_CACHE_SHORT_TTL_MINUTES);
+        register(AO3_CACHE_LONG_TTL_MINUTES);
+
         // 12. 搜索相关与作品卡片自定义 (Group: AO3_CARD_PREVIEW & AO3_CARD_STYLE)
         register(AO3_CARD_SELECTED_PART);
+        register(AO3_CARD_SUB_TYPE);
+        register(AO3_CARD_FOLLOW_APP_THEME);
+        register(AO3_BROWSE_THEME);
+        register(AO3_CARD_BG_IMAGE);
+        register(AO3_CARD_OPACITY);
+        register(AO3_CARD_HIDE_BORDER);
+        register(AO3_CARD_BORDER_OPACITY);
+        register(AO3_CARD_FONT_FAMILY);
+        register(AO3_CARD_FONT_SIZE);
+        register(AO3_CARD_FONT_WEIGHT);
+        register(AO3_CARD_LETTER_SPACING);
+        register(AO3_CARD_HORIZONTAL_MARGIN);
+        register(AO3_CARD_VERTICAL_SPACING);
+        register(AO3_BROWSE_FULLSCREEN_ENTER_MODES);
+        register(AO3_BROWSE_FULLSCREEN_EXIT_MODES);
+        register(AO3_BROWSE_FULLSCREEN_HIDE_STATUS_BAR);
+        register(AO3_BROWSE_FULLSCREEN_TRANSPARENT_STATUS_BAR);
+        register(AO3_BROWSE_FULLSCREEN_HIDE_NAV_BAR);
+        register(AO3_BROWSE_FULLSCREEN_KEEP_BG_SCALED);
 
         // 1. 左上角方格组 (PART_QUADRANT)
         register(AO3_CARD_QUADRANT_CENTER);
@@ -1366,26 +2024,32 @@ public final class SettingDefinitions {
 
         // 2. 作品名称 (PART_TITLE)
         register(AO3_CARD_TITLE_PRESENTATION);
-        register(AO3_CARD_TITLE_CLICK_TO_ORIGINAL);
-        register(AO3_CARD_TITLE_SIZE);
+        register(AO3_CARD_TITLE_CLICK_ACTION);
+        register(AO3_CARD_TITLE_LONG_PRESS_ACTION);
+        register(AO3_CARD_TITLE_SIZE_OFFSET);
 
         // 3. 作者名称 (PART_AUTHOR)
-        register(AO3_CARD_AUTHOR_SIZE);
+        register(AO3_CARD_AUTHOR_SIZE_OFFSET);
         register(AO3_CARD_AUTHOR_HIDE_BY);
         register(AO3_CARD_AUTHOR_SHOW_RESTRICTED);
+        register(AO3_CARD_AUTHOR_CLICK_ACTION);
+        register(AO3_CARD_AUTHOR_LONG_PRESS_ACTION);
 
         // 4. 右上角日期 (PART_DATE)
         register(AO3_CARD_DATE_FORMAT);
+        register(AO3_CARD_DATE_SIZE_OFFSET);
         register(AO3_CARD_DATE_HIDE);
 
         // 5. 同人圈标签组 (PART_FANDOM)
         register(AO3_CARD_FANDOM_PRESENTATION);
-        register(AO3_CARD_FANDOM_CLICK_TO_ORIGINAL);
-        register(AO3_CARD_FANDOM_SIZE);
+        register(AO3_CARD_FANDOM_CLICK_ACTION);
+        register(AO3_CARD_FANDOM_LONG_PRESS_ACTION);
+        register(AO3_CARD_FANDOM_SIZE_OFFSET);
 
         // 6. 标签组 (PART_TAGS)
-        register(AO3_CARD_TAGS_SIZE);
-        register(AO3_CARD_TAGS_CLICK_TO_ORIGINAL);
+        register(AO3_CARD_TAGS_SIZE_OFFSET);
+        register(AO3_CARD_TAGS_CLICK_ACTION);
+        register(AO3_CARD_TAGS_LONG_PRESS_ACTION);
         register(AO3_CARD_TAGS_SUB_TYPE);
         register(AO3_CARD_TAGS_WARNING_PRESENTATION);
         register(AO3_CARD_TAGS_WARNING_BOLD);
@@ -1396,32 +2060,48 @@ public final class SettingDefinitions {
 
         // 7. 简介 (PART_SUMMARY)
         register(AO3_CARD_SUMMARY_PRESENTATION);
-        register(AO3_CARD_SUMMARY_CLICK_TO_ORIGINAL);
+        register(AO3_CARD_SUMMARY_CLICK_ACTION);
+        register(AO3_CARD_SUMMARY_LONG_PRESS_ACTION);
         register(AO3_CARD_SUMMARY_RETAIN_STYLES);
-        register(AO3_CARD_SUMMARY_SIZE);
+        register(AO3_CARD_SUMMARY_SIZE_OFFSET);
         register(AO3_CARD_SUMMARY_LETTER_SPACING);
         register(AO3_CARD_SUMMARY_LINE_SPACING);
         register(AO3_CARD_SUMMARY_PARAGRAPH_SPACING);
         register(AO3_CARD_SUMMARY_ORIG_TRANS_SPACING);
-        register(AO3_CARD_SUMMARY_FONT_FAMILY);
 
         // 8. 元信息组 (PART_STATS)
         register(AO3_CARD_STATS_PRESENTATION);
+        register(AO3_CARD_STATS_SIZE_OFFSET);
         register(AO3_CARD_STATS_HIDE);
 
         // 9. 系列信息 (PART_SERIES)
         register(AO3_CARD_SERIES_PRESENTATION);
-        register(AO3_CARD_SERIES_CLICKABLE);
+        register(AO3_CARD_SERIES_CLICK_ACTION);
+        register(AO3_CARD_SERIES_LONG_PRESS_ACTION);
+        register(AO3_CARD_SERIES_SIZE_OFFSET);
         register(AO3_CARD_SERIES_HIDE);
         register(AO3_SERIES_TITLE_PRESENTATION);
         register(AO3_SERIES_DESC_PRESENTATION);
         register(AO3_SERIES_DESC_RETAIN_STYLES);
         register(AO3_SERIES_META_PRESENTATION);
 
+        // 10. 底部操作栏 (PART_ACTIONS)
+        register(AO3_CARD_ACTIONS_SIZE_OFFSET);
+        register(AO3_CARD_ACTIONS_OPACITY);
+
         // AO3 列表与系列全局翻译总开关
-        register(AO3_TRANSLATION_ENABLED);
+        registerInternal(AO3_TRANSLATION_ENABLED, true, false);
         // 阅读器全局翻译开关状态记忆
-        register(READER_TRANSLATION_ENABLED);
+        registerInternal(READER_TRANSLATION_ENABLED, true, false);
+        // 章节匹配正则（仅在阅读非 AO3 作品时通过目录抽屉调整，不在系统设置中展示）
+        registerInternal(CHAPTER_REGEX, false, false);
+        } finally {
+            isBulkInitializing = false;
+        }
+        rebuildAllCache();
+        for (Map.Entry<ViewGroup, List<SettingDefinition<?>>> entry : REGISTRY_BY_GROUP.entrySet()) {
+            CACHED_BY_GROUP.put(entry.getKey(), Collections.unmodifiableList(new ArrayList<>(entry.getValue())));
+        }
     }
 
     /**
@@ -1444,8 +2124,14 @@ public final class SettingDefinitions {
     }
 
     public static synchronized void register(SettingDefinition<?> definition, boolean addToGroup) {
+        registerInternal(definition, addToGroup, true);
+    }
+
+    private static void registerInternal(SettingDefinition<?> definition, boolean addToGroup, boolean rebuildCaches) {
         if (definition == null) return;
-        REGISTRY_BY_KEY.put(definition.getKey(), definition);
+        SettingKey key = definition.getKey();
+        REGISTRY_BY_KEY.put(key, definition);
+        REGISTRY_BY_ORDINAL[key.ordinal()] = definition;
 
         if (addToGroup && definition.getGroup() != null) {
             ViewGroup viewGroup = definition.getGroup();
@@ -1453,7 +2139,17 @@ public final class SettingDefinitions {
             if (!list.contains(definition)) {
                 list.add(definition);
             }
+            if (rebuildCaches && !isBulkInitializing) {
+                CACHED_BY_GROUP.put(viewGroup, Collections.unmodifiableList(new ArrayList<>(list)));
+            }
         }
+        if (rebuildCaches && !isBulkInitializing) {
+            rebuildAllCache();
+        }
+    }
+
+    private static void rebuildAllCache() {
+        CACHED_ALL = Collections.unmodifiableList(new ArrayList<>(REGISTRY_BY_KEY.values()));
     }
 
     /**
@@ -1464,11 +2160,14 @@ public final class SettingDefinitions {
      * @return 属于该 Group 的设置项元数据不可变列表
      */
     public static List<SettingDefinition<?>> getByGroup(ViewGroup viewGroup) {
-        List<SettingDefinition<?>> list = REGISTRY_BY_GROUP.get(viewGroup);
-        if (list == null || list.isEmpty()) {
+        if (viewGroup == null) {
             return Collections.emptyList();
         }
-        return Collections.unmodifiableList(new ArrayList<>(list));
+        List<SettingDefinition<?>> cached = CACHED_BY_GROUP.get(viewGroup);
+        if (cached == null || cached.isEmpty()) {
+            return Collections.emptyList();
+        }
+        return cached;
     }
 
     /**
@@ -1506,7 +2205,7 @@ public final class SettingDefinitions {
      */
     public static SettingDefinition<?> getByKey(SettingKey key) {
         if (key == null) return null;
-        return REGISTRY_BY_KEY.get(key);
+        return REGISTRY_BY_ORDINAL[key.ordinal()];
     }
 
     /**
@@ -1568,6 +2267,6 @@ public final class SettingDefinitions {
      * 获取所有已注册的设置项元数据列表
      */
     public static List<SettingDefinition<?>> getAll() {
-        return Collections.unmodifiableList(new ArrayList<>(REGISTRY_BY_KEY.values()));
+        return CACHED_ALL;
     }
 }

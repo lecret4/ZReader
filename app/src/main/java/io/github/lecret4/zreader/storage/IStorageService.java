@@ -7,6 +7,7 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
 import io.github.lecret4.zreader.reader.data.Chapter;
+import io.github.lecret4.zreader.storage.db.Ao3CacheTier;
 import io.github.lecret4.zreader.storage.pref.PreferencesStore;
 
 import java.io.File;
@@ -73,11 +74,39 @@ public interface IStorageService {
     void saveLaterKudosJsonAsync(@NonNull String json);
 
     @Nullable
+    String loadAo3FilterHistoryJson();
+
+    void saveAo3FilterHistoryJsonSync(@NonNull String json);
+
+    void saveAo3FilterHistoryJsonAsync(@NonNull String json);
+
+    @Nullable
+    String loadAo3FilterFavoritesJson();
+
+    void saveAo3FilterFavoritesJsonSync(@NonNull String json);
+
+    void saveAo3FilterFavoritesJsonAsync(@NonNull String json);
+
+    @Nullable
+    String loadAo3FilterLayoutJson();
+
+    void saveAo3FilterLayoutJsonSync(@NonNull String json);
+
+    void saveAo3FilterLayoutJsonAsync(@NonNull String json);
+
+    @Nullable
     String loadGlossaryJson();
 
     void saveGlossaryJsonSync(@NonNull String json);
 
     void saveGlossaryJsonAsync(@NonNull String json);
+
+    @Nullable
+    String loadCustomFontsJson();
+
+    void saveCustomFontsJsonSync(@NonNull String json);
+
+    void saveCustomFontsJsonAsync(@NonNull String json);
 
     @NonNull
     Ao3CacheData loadAo3Cache();
@@ -103,10 +132,14 @@ public interface IStorageService {
 
     void saveGlobalSettings(@NonNull Map<String, Object> entries, boolean sync);
 
+    void patchGlobalSettings(@NonNull Map<String, Object> toPut, @NonNull Collection<String> toRemove, boolean sync);
+
     @NonNull
     Map<String, Object> loadWorkInfoSettings();
 
     void saveWorkInfoSettings(@NonNull Map<String, Object> entries, boolean sync);
+
+    void patchWorkInfoSettings(@NonNull Map<String, Object> toPut, @NonNull Collection<String> toRemove, boolean sync);
 
     boolean deleteWorkInfoSettingsFile();
 
@@ -114,6 +147,8 @@ public interface IStorageService {
     Map<String, Object> loadShelfSettings(@NonNull String shelfId);
 
     void saveShelfSettings(@NonNull String shelfId, @NonNull Map<String, Object> entries, boolean sync);
+
+    void patchShelfSettings(@NonNull String shelfId, @NonNull Map<String, Object> toPut, @NonNull Collection<String> toRemove, boolean sync);
 
     boolean deleteShelfSettingsFile(@NonNull String shelfId);
 
@@ -125,6 +160,8 @@ public interface IStorageService {
 
     void saveBookSettings(@NonNull String bookUri, @NonNull Map<String, Object> entries, boolean sync);
 
+    void patchBookSettings(@NonNull String bookUri, @NonNull Map<String, Object> toPut, @NonNull Collection<String> toRemove, boolean sync);
+
     boolean deleteBookSettingsFile(@NonNull String bookUri);
 
     void migrateBookSettings(@NonNull String oldUri, @NonNull String newUri);
@@ -132,6 +169,13 @@ public interface IStorageService {
     float loadSettingsSplitRatio(float defaultRatio);
 
     void saveSettingsSplitRatio(float ratio);
+
+    void clearSettingValueAcrossOverrides(@NonNull Collection<String> prefKeys, @NonNull String targetValue);
+
+    void clearAllSettingsStorage();
+
+    @NonNull
+    Set<String> collectSettingValuesAcrossOverrides(@NonNull String prefKey);
 
     // =========================================================================
     // 3. AI 接口配置 (Encrypted)
@@ -181,7 +225,6 @@ public interface IStorageService {
 
     void syncCookiesToWebKit(@NonNull String domain,
                              @NonNull List<String> activeCookieHeaders,
-                             @NonNull Set<String> activeCookieNamesLower,
                              @NonNull Collection<String> knownCookieNames);
 
     void expireWebKitCookie(@NonNull String domain, @NonNull String cookieName);
@@ -253,11 +296,45 @@ public interface IStorageService {
 
     int clearTranslationsForWorkIdsSync(@NonNull Collection<String> workIds);
 
+    int clearTranslationsForWorkIdsAndGlobalTextsSync(@NonNull Collection<String> workIds,
+                                                      @Nullable Collection<String> globalSourceTexts);
+
     int clearAllTranslationsSync();
 
     long getTranslationCacheCount();
 
     long getTranslationCacheSizeBytes();
+
+    // =========================================================================
+    // 5.5 SQLite AO3 网络响应统一缓存
+    // =========================================================================
+
+    @Nullable
+    String getNetworkResponse(@NonNull String sessionScope,
+                              @NonNull String canonicalUrl,
+                              int shortTtlMinutes,
+                              int longTtlMinutes);
+
+    void putNetworkResponse(@NonNull String sessionScope,
+                            @NonNull String endpointGroup,
+                            @Nullable String workId,
+                            @NonNull String canonicalUrl,
+                            @NonNull Ao3CacheTier tier,
+                            @NonNull String responseBody,
+                            int maxCacheSizeMb);
+
+    void invalidateNetworkResponseForWorkEndpoint(@NonNull String workId,
+                                                  @NonNull String endpointGroup);
+
+    void clearNetworkResponsesForSession(@NonNull String sessionScope);
+
+    void checkAndTrimNetworkCache(int maxCacheSizeMb);
+
+    int clearAllNetworkCacheSync();
+
+    long getNetworkCacheCount();
+
+    long getNetworkCacheSizeBytes();
 
     // =========================================================================
     // 6. 作品物理文件、SAF 权限与 ML Kit 物理目录管理
@@ -287,13 +364,45 @@ public interface IStorageService {
 
     boolean deleteBookPhysicalFile(@Nullable String bookUri);
 
-    void takePersistableUriPermission(@Nullable Uri uri, int modeFlags);
+    boolean hasPersistedReadUriPermission(@Nullable Uri uri);
+
+    boolean takePersistableUriPermission(@Nullable Uri uri, int modeFlags);
 
     void releasePersistableUriPermission(@Nullable String uriStr);
 
     boolean cleanMlKitLanguagePairDir(@Nullable String pairDirName);
 
     void cleanupOrphanedMlKitModelDirsAsync(@NonNull Set<String> validPairDirNames);
+
+    // =========================================================================
+    // 6.5 自定义字体物理文件管理
+    // =========================================================================
+
+    @Nullable
+    File getFontsDirectory();
+
+    @Nullable
+    File getCustomFontFile(@NonNull String fileName);
+
+    @NonNull
+    File writeCustomFontStreamAtomically(@NonNull String fileName, @NonNull InputStream input) throws IOException;
+
+    boolean deleteCustomFontFile(@NonNull String fileName);
+
+    // =========================================================================
+    // 6.6 自定义阅读背景图片物理文件管理
+    // =========================================================================
+
+    @Nullable
+    File getBackgroundsDirectory();
+
+    @Nullable
+    File getCustomBackgroundFile(@NonNull String fileName);
+
+    @NonNull
+    File writeCustomBackgroundStreamAtomically(@NonNull String fileName, @NonNull InputStream input) throws IOException;
+
+    boolean deleteCustomBackgroundFile(@NonNull String fileName);
 
     // =========================================================================
     // 7. URI 规范化与全链路残留数据清理 / 启动对账

@@ -23,27 +23,27 @@
         android:textSize="10sp"
         android:textStyle="bold"
         android:layout_marginEnd="8dp"
-        tools:text="配对 CP" />
+        tools:text="Relationship" />
 
-    <!-- 补全文本 (匹配字符高亮) -->
+    <!-- 补全文本 (支持超长标签换行完整展示，匹配字符高亮) -->
     <TextView
         android:id="@+id/tv_suggest_text"
         android:layout_width="0dp"
         android:layout_height="wrap_content"
         android:layout_weight="1"
         android:textSize="13sp"
-        android:singleLine="true"
-        android:ellipsize="end"
+        android:lineSpacingExtra="2dp"
         android:textColor="#2D241E"
-        tools:text="配对示例 (角色A/角色B)" />
+        tools:text="Sample Pair (Character A/Character B)" />
 
-    <!-- 右侧作品基数 (如 14.2k 篇) -->
+    <!-- 右侧作品基数/来源提示 (如 14.2k 篇 / 收藏) -->
     <TextView
         android:id="@+id/tv_suggest_count"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
+        android:layout_marginStart="8dp"
         android:textSize="11sp"
         android:textColor="#9E8B7C"
-        tools:text="3,842 篇" />
+        tools:text="3,842 works" />
 
 </LinearLayout>

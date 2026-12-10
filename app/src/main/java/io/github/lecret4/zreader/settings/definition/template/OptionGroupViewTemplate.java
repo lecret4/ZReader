@@ -15,9 +15,9 @@ import androidx.annotation.StringRes;
 import androidx.core.content.ContextCompat;
 
 import io.github.lecret4.zreader.R;
+import io.github.lecret4.zreader.common.ui.AdaptiveOptionTextView;
 import io.github.lecret4.zreader.settings.definition.ViewTemplate;
 import io.github.lecret4.zreader.settings.definition.ViewType;
-import io.github.lecret4.zreader.settings.model.FontFamily;
 import io.github.lecret4.zreader.settings.model.PageAnimation;
 import io.github.lecret4.zreader.theme.ThemeManager;
 import io.github.lecret4.zreader.theme.ThemePalette;
@@ -114,10 +114,6 @@ public class OptionGroupViewTemplate extends ViewTemplate {
         return columns;
     }
 
-    private boolean isFontFamilyGroup() {
-        return optionValues != null && !optionValues.isEmpty() && optionValues.get(0) instanceof FontFamily;
-    }
-
     @Override
     public View createView(Context context) {
         if (context == null) return null;
@@ -194,16 +190,18 @@ public class OptionGroupViewTemplate extends ViewTemplate {
         int effectiveCols = columns > 0 ? columns : Math.max(1, total);
         int rows = (int) Math.ceil((double) total / effectiveCols);
         int gapPx = (int) (6 * density);
-        int heightPx = (int) (40 * density);
-        boolean fontGroup = isFontFamilyGroup();
+        int minHeightPx = (int) (40 * density);
+        int padH = (int) (8 * density);
+        int padV = (int) (4 * density);
 
         for (int r = 0; r < rows; r++) {
             LinearLayout rowLayout = new LinearLayout(context);
             rowLayout.setOrientation(LinearLayout.HORIZONTAL);
             rowLayout.setGravity(Gravity.CENTER_VERTICAL);
+            rowLayout.setMinimumHeight(minHeightPx);
             LinearLayout.LayoutParams rowLp = new LinearLayout.LayoutParams(
                     LinearLayout.LayoutParams.MATCH_PARENT,
-                    heightPx
+                    LinearLayout.LayoutParams.WRAP_CONTENT
             );
             if (r > 0) rowLp.topMargin = gapPx;
             rowLayout.setLayoutParams(rowLp);
@@ -212,24 +210,13 @@ public class OptionGroupViewTemplate extends ViewTemplate {
                 int index = r * effectiveCols + c;
                 if (index < total) {
                     int labelRes = optionLabelResIds.get(index);
-                    TextView btnOption = new TextView(context);
+                    AdaptiveOptionTextView btnOption = new AdaptiveOptionTextView(context);
+                    btnOption.configureAdaptive(9.5f, 13.0f, padH, padV, minHeightPx);
                     if (labelRes != 0) btnOption.setText(labelRes);
-                    btnOption.setTextSize(13f);
-                    btnOption.setGravity(Gravity.CENTER);
                     btnOption.setClickable(true);
                     btnOption.setFocusable(true);
                     btnOption.setHapticFeedbackEnabled(false);
                     btnOption.setTag(index);
-
-                    // 专属字体预览渲染
-                    if (fontGroup && index < optionValues.size() && optionValues.get(index) instanceof FontFamily) {
-                        FontFamily ff = (FontFamily) optionValues.get(index);
-                        if (ff != FontFamily.SYSTEM) {
-                            try {
-                                btnOption.setTypeface(ff.getTypeface());
-                            } catch (Exception ignored) {}
-                        }
-                    }
 
                     LinearLayout.LayoutParams itemParams = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1.0f);
                     if (c > 0) {
@@ -241,6 +228,7 @@ public class OptionGroupViewTemplate extends ViewTemplate {
                     View placeholder = new View(context);
                     placeholder.setTag("placeholder");
                     placeholder.setVisibility(View.INVISIBLE);
+                    placeholder.setMinimumHeight(minHeightPx);
                     LinearLayout.LayoutParams placeParams = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1.0f);
                     if (c > 0) {
                         placeParams.setMarginStart(gapPx);
@@ -292,15 +280,8 @@ public class OptionGroupViewTemplate extends ViewTemplate {
         int targetIndex = -1;
         if (optionValues != null && optionValues.contains(value)) {
             targetIndex = optionValues.indexOf(value);
-        } else if (value instanceof FontFamily) {
-            FontFamily ff = (FontFamily) value;
-            if (ff == FontFamily.SYSTEM) targetIndex = 0;
-            else if (ff == FontFamily.SANS) targetIndex = 1;
-            else if (ff == FontFamily.SERIF) targetIndex = 2;
-            else if (ff == FontFamily.KAITI) targetIndex = 3;
         } else if (value instanceof PageAnimation) {
-            PageAnimation pa = (PageAnimation) value;
-            if (pa == PageAnimation.SCROLL) targetIndex = 0;
+            targetIndex = ((PageAnimation) value).ordinal();
         } else if (value instanceof Number) {
             targetIndex = ((Number) value).intValue();
         } else if (value instanceof String) {

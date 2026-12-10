@@ -88,16 +88,15 @@ public class Ao3TitleBylineNode extends Ao3Node {
     }
 
     @Override
-    public void onBindViewHolder(Ao3ViewHolder rawHolder, SettingManager settings,
-                                 @Nullable SettingContext settingCtx,
-                                 PlainTextRenderEngine.OnChapterActionListener listener,
+    public void onBindViewHolder(Ao3ViewHolder rawHolder,
+                                 @NonNull Ao3TypographyStyler styler,
+                                 @Nullable PlainTextRenderEngine.OnChapterActionListener listener,
                                  boolean hasNextBodyNode,
                                  boolean isTranslationActive) {
         if (!(rawHolder instanceof Ao3TitleBylineViewHolder)) return;
         Ao3TitleBylineViewHolder holder = (Ao3TitleBylineViewHolder) rawHolder;
         holder.clearSpinners();
 
-        Ao3TypographyStyler styler = Ao3TypographyStyler.from(holder.itemView, settings, settingCtx);
         styler.setPaddingDp(holder.itemView, 24, 24);
 
         String origTitle = originalData.getTitle();
@@ -105,13 +104,15 @@ public class Ao3TitleBylineNode extends Ao3Node {
         boolean hasTrans = Ao3Node.Data.hasValidTranslation(transTitle);
         boolean isSkipped = Ao3Node.Data.isSkipped(transTitle);
 
+        boolean titleEnabled = isTranslationActive && styler.titleEnabled;
+        boolean isError = titleEnabled && isError();
         if (holder.tvTitle != null) {
-            boolean titleEnabled = isTranslationActive && TranslationUtils.isPartEnabled(settings, settingCtx, "title");
-            boolean isError = titleEnabled && isTranslationActive && isError();
-            boolean translatingNow = titleEnabled && isTranslationActive && isTranslating() && (transTitle == null);
-            boolean bilingual = (settings != null) && Boolean.TRUE.equals(settings.get(SettingKey.AO3_TITLE_PRESENTATION, Boolean.class, settingCtx, true));
+            boolean translatingNow = titleEnabled && isTranslating() && (transTitle == null);
+            boolean bilingual = styler.titleBilingual;
+            boolean showBilingualTarget = !isError && titleEnabled && hasTrans && !isSkipped && bilingual;
 
             holder.tvTitle.setTextIsSelectable(!translatingNow && !isError);
+            holder.tvTitle.setIncludeFontPadding(false);
             holder.tvTitle.scrollTo(0, 0);
             Ao3ViewHolder.applyCleanTypography(holder.tvTitle);
 
@@ -120,7 +121,7 @@ public class Ao3TitleBylineNode extends Ao3Node {
                 Ao3ViewHolder.setupTapAndSelection(holder.tvTitle, listener);
             } else if (titleEnabled && hasTrans && !isSkipped) {
                 if (bilingual) {
-                    holder.tvTitle.setText(origTitle + "\n" + transTitle);
+                    holder.tvTitle.setText(origTitle);
                     Ao3ViewHolder.setupTapAndSelection(holder.tvTitle, listener);
                 } else {
                     holder.tvTitle.setText(isShowingOriginalTitle ? origTitle : transTitle);
@@ -142,11 +143,10 @@ public class Ao3TitleBylineNode extends Ao3Node {
                 Ao3ViewHolder.setupTapAndSelection(holder.tvTitle, listener);
             }
             styler.applyHeadingTypography(holder.tvTitle, 1.35f);
+            styler.bindBilingualTitleTarget(holder.tvTitleTarget, showBilingualTarget ? transTitle : null, 1.35f, listener);
         }
 
         if (holder.tvError != null) {
-            boolean titleEnabled = isTranslationActive && TranslationUtils.isPartEnabled(settings, settingCtx, "title");
-            boolean isError = titleEnabled && isTranslationActive && isError();
             if (isError) {
                 holder.tvError.setVisibility(View.VISIBLE);
                 holder.tvError.setText(Ao3ErrorWidget.formatConciseError(getErrorInfo()) + "   " + Ao3ErrorWidget.RETRY_ICON);
@@ -184,12 +184,14 @@ public class Ao3TitleBylineNode extends Ao3Node {
 
     public static class Ao3TitleBylineViewHolder extends Ao3ViewHolder {
         public final TextView tvTitle;
+        public final TextView tvTitleTarget;
         public final TextView tvError;
         public final TextView tvByline;
 
         public Ao3TitleBylineViewHolder(@NonNull View itemView) {
             super(itemView);
             tvTitle = itemView.findViewById(R.id.tv_ao3_title);
+            tvTitleTarget = itemView.findViewById(R.id.tv_ao3_title_target);
             tvError = itemView.findViewById(R.id.tv_ao3_title_error);
             tvByline = itemView.findViewById(R.id.tv_ao3_byline);
         }

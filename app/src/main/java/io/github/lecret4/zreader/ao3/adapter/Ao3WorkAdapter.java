@@ -21,8 +21,12 @@ import android.text.style.ReplacementSpan;
 import android.text.style.StyleSpan;
 import android.util.TypedValue;
 import android.view.Gravity;
+import android.view.HapticFeedbackConstants;
 import android.view.LayoutInflater;
+import android.view.MotionEvent;
+import android.view.SoundEffectConstants;
 import android.view.View;
+import android.view.ViewConfiguration;
 import android.view.ViewGroup;
 import android.view.animation.LinearInterpolator;
 import android.widget.FrameLayout;
@@ -39,16 +43,21 @@ import androidx.core.graphics.drawable.DrawableCompat;
 import androidx.recyclerview.widget.RecyclerView;
 
 import io.github.lecret4.zreader.R;
+import io.github.lecret4.zreader.ao3.data.Ao3CardRenderConfig;
 import io.github.lecret4.zreader.ao3.data.Ao3WorkItem;
 import io.github.lecret4.zreader.ao3.model.Ao3Rating;
 import io.github.lecret4.zreader.ao3.model.Ao3SeriesInfo;
 import io.github.lecret4.zreader.ao3.model.Ao3Tag;
+import io.github.lecret4.zreader.ao3.ui.Ao3CardActionHelper;
 import io.github.lecret4.zreader.ao3.ui.Ao3CardShadowDrawable;
 import io.github.lecret4.zreader.ao3.ui.Ao3QuadrantHelper;
 import io.github.lecret4.zreader.ao3.ui.Ao3WorkStatsView;
 import io.github.lecret4.zreader.ao3.ui.DottedUnderlineSpan;
+import io.github.lecret4.zreader.ao3.ui.InteractiveUnderlineSpan;
 import io.github.lecret4.zreader.ao3.ui.LinkTouchListener;
 import io.github.lecret4.zreader.ao3.ui.SolidUnderlineSpan;
+import io.github.lecret4.zreader.ao3.ui.SummaryTouchListener;
+import io.github.lecret4.zreader.settings.definition.SettingDefinitions;
 import io.github.lecret4.zreader.translation.dictionary.StaticDictionary;
 import io.github.lecret4.zreader.common.progress.CardProgressVisualView;
 import io.github.lecret4.zreader.common.progress.ProgressVisualManager;
@@ -59,9 +68,8 @@ import io.github.lecret4.zreader.reader.ao3.node.Ao3SpinnerView;
 import io.github.lecret4.zreader.reader.engine.PlainTextRenderEngine;
 import io.github.lecret4.zreader.settings.SettingManager;
 import io.github.lecret4.zreader.settings.definition.SettingKey;
+import io.github.lecret4.zreader.settings.font.CustomFontManager;
 import io.github.lecret4.zreader.settings.model.SettingContext;
-import io.github.lecret4.zreader.translation.dictionary.StaticDictionary;
-import io.github.lecret4.zreader.settings.model.FontFamily;
 import io.github.lecret4.zreader.theme.ThemePalette;
 import io.github.lecret4.zreader.translation.coordinator.TranslationCoordinator;
 import io.github.lecret4.zreader.translation.model.Language;
@@ -73,6 +81,7 @@ import io.github.lecret4.zreader.util.TranslationUtils;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 
 /**
  * AO3 作品卡片适配器 (Ao3WorkAdapter)
@@ -91,7 +100,13 @@ public class Ao3WorkAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
     public interface OnWorkItemActionListener {
         void onAddShelfClick(Ao3WorkItem work, int position);
         void onReadNowClick(Ao3WorkItem work, int position);
+        default void onReadAndAddShelfClick(@NonNull Ao3WorkItem work, int position) {}
+        default void onAuthorClick(@NonNull Ao3WorkItem work) {}
         default void onSeriesClick(@NonNull Ao3SeriesInfo series) {}
+        default void onFilterAction(@NonNull String targetType,
+                                    @NonNull String targetValue,
+                                    boolean isOverride,
+                                    boolean searchImmediately) {}
         default void onRetryTranslation(@NonNull Ao3WorkItem work) {}
     }
 
@@ -273,68 +288,63 @@ public class Ao3WorkAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
         ThemePalette palette = currentPalette != null ? currentPalette : ThemePalette.getDefault();
         float density = context.getResources().getDisplayMetrics().density;
 
-        // 1. 卡片背景与投影 (直角、1.6dp 描边、与阅读器标签卡片 100% 像素级一致，仅当主题变更时更新)
-        if (holder.appliedPalette != palette) {
-            float strokeWidthPx = 1.6f * density;
-            float shadowPadLeftPx = 3.0f * density;
-            float shadowPadTopPx = 3.0f * density;
-            float shadowPadRightPx = 8.0f * density;
-            float shadowPadBottomPx = 8.0f * density;
+        SettingManager sm = AppServices.getSettingManager();
+        io.github.lecret4.zreader.ao3.data.Ao3CardRenderConfig config =
+                io.github.lecret4.zreader.ao3.data.Ao3CardRenderConfig.get(sm);
 
-            Ao3CardShadowDrawable cardShadowDrawable = new Ao3CardShadowDrawable(
-                    palette.cardBg, palette.divider, palette.primaryBg, palette.isDark,
-                    strokeWidthPx, shadowPadLeftPx, shadowPadTopPx, shadowPadRightPx, shadowPadBottomPx, density
-            );
-            holder.layoutCardInner.setBackground(cardShadowDrawable);
-
-            // 内边距严格包含阴影偏移 + 1.6dp 描边宽度，确保所有子视图（包括底部操作底座）完全收纳于卡片边框内，绝不覆盖或溢出外框描边
-            int cardPadLeft = (int) Math.ceil(shadowPadLeftPx + strokeWidthPx);
-            int cardPadTop = (int) Math.ceil(shadowPadTopPx + strokeWidthPx);
-            int cardPadRight = (int) Math.ceil(shadowPadRightPx + strokeWidthPx);
-            int cardPadBottom = (int) Math.ceil(shadowPadBottomPx + strokeWidthPx);
-            holder.layoutCardInner.setPadding(cardPadLeft, cardPadTop, cardPadRight, cardPadBottom);
+        // 1. 卡片左右边距、上下间距、背景底色不透明度与边框/投影
+        if (holder.appliedPalette != palette
+                || holder.appliedCardBgOpacity != config.cardBgOpacity
+                || holder.appliedHideBorder != config.hideBorder
+                || holder.appliedBorderOpacity != config.borderOpacity
+                || holder.appliedHorizontalMarginDp != config.horizontalMarginDp
+                || holder.appliedVerticalSpacingDp != config.verticalSpacingDp) {
+            applyCardSurface(holder.cardRoot, holder.layoutCardInner, holder.layoutCardContent, palette, density, config);
             holder.appliedPalette = palette;
+            holder.appliedCardBgOpacity = config.cardBgOpacity;
+            holder.appliedHideBorder = config.hideBorder;
+            holder.appliedBorderOpacity = config.borderOpacity;
+            holder.appliedHorizontalMarginDp = config.horizontalMarginDp;
+            holder.appliedVerticalSpacingDp = config.verticalSpacingDp;
         }
 
         // 2. 4 象限微徽章 (固定缩略图)
-        bindQuadrantBox(holder, work, palette, density);
+        bindQuadrantBox(holder, work, palette, density, config);
 
         // 3. 右上角日期 (单章为发布日，多章更新后为最近更新日)
-        SettingManager sm = AppServices.getSettingManager();
-        boolean hideDate = (sm != null) && Boolean.TRUE.equals(sm.get(SettingKey.AO3_CARD_DATE_HIDE, Boolean.class, false));
-        if (hideDate) {
+        if (config.hideDate) {
             holder.tvDate.setVisibility(View.GONE);
         } else {
             holder.tvDate.setVisibility(View.VISIBLE);
             String rawDate = work.getUpdatedDate();
-            String dateFormat = (sm != null) ? sm.get(SettingKey.AO3_CARD_DATE_FORMAT, String.class, "DEFAULT") : "DEFAULT";
-            holder.tvDate.setText(formatAo3Date(rawDate, dateFormat));
+            CustomFontManager.ResolvedFont resolvedFont = CustomFontManager.resolveFont(context, config.cardFontId, config.cardFontWeight);
+            applyCardTextStyle(holder.tvDate, config.dateSize, Typeface.NORMAL, config, resolvedFont, 0.0f);
+            holder.tvDate.setText(formatAo3Date(rawDate, config.dateFormat));
             holder.tvDate.setTextColor(palette.textSecondary);
         }
 
         // 4. 标题与作者
-        bindTitle(holder, work, palette);
-        bindAuthor(holder, work, palette, density);
+        bindTitle(holder, work, palette, config);
+        bindAuthor(holder, work, palette, density, config);
 
         // 5. 同人原典 / 圈子 (单行/多行按单词换行，虚线底纹)
-        bindFandoms(holder, work, palette, density);
+        bindFandoms(holder, work, palette, density, config);
 
         // 6. 标签流 (警告、配对、角色、自由标签；按单词换行，警告加粗，虚线底纹)
-        bindTags(holder, work, palette, density);
+        bindTags(holder, work, palette, density, config);
 
         // 7. 作品简介 (纯净文本排版)
-        bindSummary(holder, work, palette);
+        bindSummary(holder, work, palette, config);
 
         // 7.5 系列信息
-        bindSeries(holder, work, palette, density);
+        bindSeries(holder, work, palette, density, config);
 
         // 8. 底部两行统计元信息 (字号动态同步统一缩放)
-        boolean hideStats = (sm != null) && Boolean.TRUE.equals(sm.get(SettingKey.AO3_CARD_STATS_HIDE, Boolean.class, false));
-        if (hideStats) {
+        if (config.hideStats) {
             holder.statsView.setVisibility(View.GONE);
         } else {
             holder.statsView.setVisibility(View.VISIBLE);
-            holder.statsView.setStats(work, palette.primaryText);
+            holder.statsView.setStats(work, palette.primaryText, config);
         }
 
         // 9. 方案 4: 底部操作栏 (加入书架 / 立即阅读)
@@ -378,19 +388,21 @@ public class Ao3WorkAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
         Ao3WorkItem work = works.get(workIndex);
         ThemePalette palette = currentPalette != null ? currentPalette : ThemePalette.getDefault();
         float density = context.getResources().getDisplayMetrics().density;
+        io.github.lecret4.zreader.ao3.data.Ao3CardRenderConfig config =
+                io.github.lecret4.zreader.ao3.data.Ao3CardRenderConfig.get(AppServices.getSettingManager());
 
         boolean hasContentUpdate = merged.isTitleUpdated()
                 || merged.isSummaryUpdated()
                 || !merged.getUpdatedTagNames().isEmpty();
         if (merged.isTitleUpdated()) {
-            bindTitle(holder, work, palette);
+            bindTitle(holder, work, palette, config);
         }
         if (merged.isSummaryUpdated()) {
-            bindSummary(holder, work, palette);
+            bindSummary(holder, work, palette, config);
         }
         if (!merged.getUpdatedTagNames().isEmpty()) {
-            bindFandoms(holder, work, palette, density);
-            bindTags(holder, work, palette, density);
+            bindFandoms(holder, work, palette, density, config);
+            bindTags(holder, work, palette, density, config);
         }
         if (hasContentUpdate || merged.isShelfStatusUpdated()) {
             bindActions(holder, work, palette, position);
@@ -398,6 +410,149 @@ public class Ao3WorkAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
         if (hasContentUpdate) {
             bindTargetProgress(holder, work, palette);
             disableCardOuterClicks(holder);
+        }
+    }
+
+    public static void applyCardSurface(@Nullable View cardRoot,
+                                        @Nullable View cardInner,
+                                        @Nullable View cardContent,
+                                        @NonNull ThemePalette palette,
+                                        float density,
+                                        @NonNull io.github.lecret4.zreader.ao3.data.Ao3CardRenderConfig config) {
+        if (cardRoot != null) {
+            ViewGroup.LayoutParams lp = cardRoot.getLayoutParams();
+            if (lp instanceof ViewGroup.MarginLayoutParams) {
+                ViewGroup.MarginLayoutParams mlp = (ViewGroup.MarginLayoutParams) lp;
+                int marginPx = Math.round(config.horizontalMarginDp * density);
+                int bottomMarginPx = Math.round(config.verticalSpacingDp * density);
+                if (mlp.leftMargin != marginPx || mlp.rightMargin != marginPx || mlp.bottomMargin != bottomMarginPx) {
+                    mlp.leftMargin = marginPx;
+                    mlp.rightMargin = marginPx;
+                    mlp.bottomMargin = bottomMarginPx;
+                    cardRoot.setLayoutParams(mlp);
+                }
+            }
+        }
+
+        // 卡片正文底色独立绘制在 layout_card_content 上，确保"作品卡片不透明度"不影响底部操作栏
+        if (cardContent != null) {
+            int cardBgWithAlpha = ColorUtils.setAlphaComponent(palette.cardBg, config.getCardBgAlphaByte());
+            cardContent.setBackground(Color.alpha(cardBgWithAlpha) > 0 ? new ColorDrawable(cardBgWithAlpha) : null);
+        }
+
+        if (cardInner == null) return;
+        if (config.hideBorder) {
+            cardInner.setBackground(null);
+            cardInner.setPadding(0, 0, 0, 0);
+            return;
+        }
+        int strokeWidthPx = Math.max(1, Math.round(1.6f * density));
+        int shadowPadLeftPx = Math.round(3.0f * density);
+        int shadowPadTopPx = Math.round(3.0f * density);
+        int shadowPadRightPx = Math.round(8.0f * density);
+        int shadowPadBottomPx = Math.round(8.0f * density);
+        int effectiveBorderColor = config.resolveBorderColor(palette);
+
+        Ao3CardShadowDrawable cardShadowDrawable = Ao3CardShadowDrawable.createWithStrokeColor(
+                Color.TRANSPARENT, effectiveBorderColor, palette.primaryBg, palette.isDark,
+                strokeWidthPx, shadowPadLeftPx, shadowPadTopPx, shadowPadRightPx, shadowPadBottomPx, density
+        );
+        cardInner.setBackground(cardShadowDrawable);
+
+        // 内边距与边框整数像素完全对齐，确保子视图紧贴描边内沿且绝不留缝或溢色
+        int cardPadLeft = shadowPadLeftPx + strokeWidthPx;
+        int cardPadTop = shadowPadTopPx + strokeWidthPx;
+        int cardPadRight = shadowPadRightPx + strokeWidthPx;
+        int cardPadBottom = shadowPadBottomPx + strokeWidthPx;
+        cardInner.setPadding(cardPadLeft, cardPadTop, cardPadRight, cardPadBottom);
+    }
+
+    public static void applyCardTextStyle(@Nullable TextView tv,
+                                          float sizeSp,
+                                          int style,
+                                          @NonNull io.github.lecret4.zreader.ao3.data.Ao3CardRenderConfig config,
+                                          @NonNull CustomFontManager.ResolvedFont resolvedFont,
+                                          float extraLetterSpacing) {
+        if (tv == null) return;
+        tv.setTextSize(TypedValue.COMPLEX_UNIT_SP, Math.max(1.0f, sizeSp));
+        tv.setLetterSpacing(Math.max(0.0f, config.cardLetterSpacing + extraLetterSpacing));
+        CustomFontManager.applyFont(tv, resolvedFont.typeface, style, config.cardFontWeight, resolvedFont.weightAppliedNatively);
+    }
+
+    public static void applyActionsAppearance(@Nullable View layoutWorkActions,
+                                              @Nullable View viewActionsTopDivider,
+                                              @Nullable View viewActionsCenterDivider,
+                                              @Nullable View btnActionShelf,
+                                              @Nullable TextView tvActionShelfText,
+                                              @Nullable View btnActionRead,
+                                              @Nullable TextView tvActionReadText,
+                                              @Nullable ImageView ivActionReadIcon,
+                                              @NonNull ThemePalette palette,
+                                              float density,
+                                              @NonNull io.github.lecret4.zreader.ao3.data.Ao3CardRenderConfig config,
+                                              boolean withRipple) {
+        if (layoutWorkActions == null) return;
+        CustomFontManager.ResolvedFont resolvedFont = CustomFontManager.resolveFont(
+                layoutWorkActions.getContext(), config.cardFontId, config.cardFontWeight);
+        applyCardTextStyle(tvActionShelfText, config.actionsSize, Typeface.NORMAL, config, resolvedFont, 0.0f);
+        applyCardTextStyle(tvActionReadText, config.actionsSize, Typeface.BOLD, config, resolvedFont, 0.0f);
+        int actionBgWithAlpha = ColorUtils.setAlphaComponent(palette.surfaceBg, config.getActionsBgAlphaByte());
+        boolean hideBorder = config.hideBorder;
+        int strokeColor = config.resolveBorderColor(palette);
+        int strokePx = Math.max(1, (int) Math.round(0.5f * density));
+
+        layoutWorkActions.setBackgroundColor(Color.TRANSPARENT);
+
+        if (viewActionsTopDivider != null) {
+            if (hideBorder) {
+                viewActionsTopDivider.setVisibility(View.GONE);
+            } else {
+                viewActionsTopDivider.setVisibility(View.VISIBLE);
+                viewActionsTopDivider.setBackgroundColor(strokeColor);
+                ViewGroup.LayoutParams lp = viewActionsTopDivider.getLayoutParams();
+                if (lp != null && lp.height != strokePx) {
+                    lp.height = strokePx;
+                    viewActionsTopDivider.setLayoutParams(lp);
+                }
+            }
+        }
+        if (viewActionsCenterDivider != null) {
+            if (hideBorder) {
+                viewActionsCenterDivider.setVisibility(View.GONE);
+            } else {
+                viewActionsCenterDivider.setVisibility(View.VISIBLE);
+                viewActionsCenterDivider.setBackgroundColor(strokeColor);
+                ViewGroup.LayoutParams lp = viewActionsCenterDivider.getLayoutParams();
+                if (lp != null && lp.width != strokePx) {
+                    lp.width = strokePx;
+                    viewActionsCenterDivider.setLayoutParams(lp);
+                }
+            }
+        }
+
+        if (btnActionRead != null) {
+            if (withRipple) {
+                int readRippleColor = ColorUtils.setAlphaComponent(palette.accent, 0x36);
+                btnActionRead.setBackground(createActionRipple(actionBgWithAlpha, readRippleColor));
+            } else {
+                btnActionRead.setBackground(Color.alpha(actionBgWithAlpha) > 0 ? new ColorDrawable(actionBgWithAlpha) : null);
+            }
+            if (tvActionReadText != null) {
+                tvActionReadText.setTextColor(palette.accent);
+            }
+            if (ivActionReadIcon != null) {
+                ivActionReadIcon.setImageResource(R.drawable.ic_menu_book);
+                ivActionReadIcon.setImageTintList(ColorStateList.valueOf(palette.accent));
+            }
+        }
+
+        if (btnActionShelf != null) {
+            if (withRipple) {
+                int shelfRippleColor = ColorUtils.setAlphaComponent(palette.isDark ? Color.WHITE : palette.primaryText, palette.isDark ? 0x28 : 0x1E);
+                btnActionShelf.setBackground(createActionRipple(actionBgWithAlpha, shelfRippleColor));
+            } else {
+                btnActionShelf.setBackground(Color.alpha(actionBgWithAlpha) > 0 ? new ColorDrawable(actionBgWithAlpha) : null);
+            }
         }
     }
 
@@ -415,7 +570,7 @@ public class Ao3WorkAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
                 rippleColor
         };
         ColorStateList colorStateList = new ColorStateList(states, colors);
-        ColorDrawable content = new ColorDrawable(normalColor);
+        Drawable content = Color.alpha(normalColor) > 0 ? new ColorDrawable(normalColor) : null;
         ColorDrawable mask = new ColorDrawable(Color.WHITE);
         return new RippleDrawable(colorStateList, content, mask);
     }
@@ -448,51 +603,62 @@ public class Ao3WorkAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
     private void bindActions(WorkViewHolder holder, Ao3WorkItem work, ThemePalette palette, int position) {
         if (holder.layoutWorkActions == null) return;
         float density = context.getResources().getDisplayMetrics().density;
+        io.github.lecret4.zreader.ao3.data.Ao3CardRenderConfig config =
+                io.github.lecret4.zreader.ao3.data.Ao3CardRenderConfig.get(AppServices.getSettingManager());
 
-        // 1. 底座容器与分割线描边驱动：顶部及中间分割线增加描边粗度 (0.5dp 精细细线，与卡片外框同色)
-        holder.layoutWorkActions.setBackgroundColor(palette.surfaceBg);
-        int strokeColor = Ao3CardShadowDrawable.getCardStrokeColor(palette.primaryBg, palette.isDark);
-        int strokePx = Math.max(1, (int) Math.round(0.5f * density));
+        // 1 & 2. 底座、分割线与左右按键背景色（完全独立于作品卡片不透明度）
+        applyActionsAppearance(
+                holder.layoutWorkActions,
+                holder.viewActionsTopDivider,
+                holder.viewActionsCenterDivider,
+                holder.btnActionShelf,
+                holder.tvActionShelfText,
+                holder.btnActionRead,
+                holder.tvActionReadText,
+                holder.ivActionReadIcon,
+                palette,
+                density,
+                config,
+                true
+        );
 
-        if (holder.viewActionsTopDivider != null) {
-            holder.viewActionsTopDivider.setBackgroundColor(strokeColor);
-            ViewGroup.LayoutParams lp = holder.viewActionsTopDivider.getLayoutParams();
-            if (lp != null && lp.height != strokePx) {
-                lp.height = strokePx;
-                holder.viewActionsTopDivider.setLayoutParams(lp);
-            }
-        }
-        if (holder.viewActionsCenterDivider != null) {
-            holder.viewActionsCenterDivider.setBackgroundColor(strokeColor);
-            ViewGroup.LayoutParams lp = holder.viewActionsCenterDivider.getLayoutParams();
-            if (lp != null && lp.width != strokePx) {
-                lp.width = strokePx;
-                holder.viewActionsCenterDivider.setLayoutParams(lp);
-            }
-        }
-
-        // 2. 右半区：立即阅读 (背景颜色与加入书架一致使用 surfaceBg，文字图标采用 accent，带水波纹触摸效果)
         if (holder.btnActionRead != null) {
-            int readRippleColor = ColorUtils.setAlphaComponent(palette.accent, 0x36);
-            holder.btnActionRead.setBackground(createActionRipple(palette.surfaceBg, readRippleColor));
-            if (holder.tvActionReadText != null) {
-                holder.tvActionReadText.setTextColor(palette.accent);
-            }
-            if (holder.ivActionReadIcon != null) {
-                holder.ivActionReadIcon.setImageResource(R.drawable.ic_menu_book);
-                holder.ivActionReadIcon.setImageTintList(ColorStateList.valueOf(palette.accent));
-            }
-            holder.btnActionRead.setOnClickListener(v -> {
-                if (actionListener != null) {
-                    actionListener.onReadNowClick(work, position);
+            holder.btnActionRead.setVisibility(View.VISIBLE);
+            if (work.isSeriesCard()) {
+                if (holder.tvActionReadText != null) {
+                    holder.tvActionReadText.setText(R.string.ao3_action_view_series);
                 }
-            });
+                holder.btnActionRead.setOnClickListener(v -> {
+                    if (actionListener != null) {
+                        actionListener.onSeriesClick(new Ao3SeriesInfo(work.getId(), work.getTitle(), 1));
+                    }
+                });
+            } else {
+                if (holder.tvActionReadText != null) {
+                    holder.tvActionReadText.setText(R.string.action_read_now);
+                }
+                holder.btnActionRead.setOnClickListener(v -> {
+                    if (actionListener != null) {
+                        actionListener.onReadNowClick(work, position);
+                    }
+                });
+            }
+        }
+
+        if (work.isSeriesCard()) {
+            if (holder.btnActionShelf != null) {
+                holder.btnActionShelf.setVisibility(View.GONE);
+                holder.btnActionShelf.setOnClickListener(null);
+            }
+            if (holder.viewActionsCenterDivider != null) {
+                holder.viewActionsCenterDivider.setVisibility(View.GONE);
+            }
+            return;
         }
 
         // 3. 左半区：加入书架 (已彻底删除"加载中"状态，全流程由 CardProgressVisualView 展现)
         if (holder.btnActionShelf != null) {
-            int shelfRippleColor = ColorUtils.setAlphaComponent(palette.isDark ? Color.WHITE : palette.primaryText, palette.isDark ? 0x28 : 0x1E);
-            holder.btnActionShelf.setBackground(createActionRipple(palette.surfaceBg, shelfRippleColor));
+            holder.btnActionShelf.setVisibility(View.VISIBLE);
 
             if (work.isInShelf()) {
                 // 已在书架：【关键要求】√ 号与文字均使用中立低调的 textMuted，绝不使用突兀的绿色
@@ -602,16 +768,316 @@ public class Ao3WorkAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
         holder.layoutCardInner.setOnClickListener(null);
 
         holder.tvDate.setClickable(false);
+        holder.tvDate.setLongClickable(false);
         holder.tvDate.setFocusable(false);
         holder.tvDate.setOnClickListener(null);
+        holder.tvDate.setOnLongClickListener(null);
 
         holder.tvAuthor.setClickable(false);
+        holder.tvAuthor.setLongClickable(false);
         holder.tvAuthor.setFocusable(false);
         holder.tvAuthor.setOnClickListener(null);
+        holder.tvAuthor.setOnLongClickListener(null);
 
         holder.statsView.setClickable(false);
+        holder.statsView.setLongClickable(false);
         holder.statsView.setFocusable(false);
         holder.statsView.setOnClickListener(null);
+        holder.statsView.setOnLongClickListener(null);
+    }
+
+    private static final class FandomSpanPayload {
+        final int index;
+        final String fandom;
+
+        FandomSpanPayload(int index, @NonNull String fandom) {
+            this.index = index;
+            this.fandom = fandom;
+        }
+    }
+
+    private static final class TagSpanPayload {
+        final int index;
+        final Ao3Tag tag;
+
+        TagSpanPayload(int index, @NonNull Ao3Tag tag) {
+            this.index = index;
+            this.tag = tag;
+        }
+    }
+
+    private static final class SeriesSpanPayload {
+        final int index;
+        final Ao3SeriesInfo series;
+
+        SeriesSpanPayload(int index, @NonNull Ao3SeriesInfo series) {
+            this.index = index;
+            this.series = series;
+        }
+    }
+
+    @NonNull
+    private static String resolveEffectiveAction(@NonNull String action, boolean canViewOriginal) {
+        if (SettingDefinitions.AO3_CARD_ACTION_VIEW_ORIGINAL.equalsIgnoreCase(action)
+                || SettingDefinitions.AO3_CARD_ACTION_VIEW_ORIGINAL_PARA.equalsIgnoreCase(action)
+                || SettingDefinitions.AO3_CARD_ACTION_VIEW_ORIGINAL_ALL.equalsIgnoreCase(action)) {
+            return canViewOriginal ? action : SettingDefinitions.AO3_CARD_ACTION_NONE;
+        }
+        return action;
+    }
+
+    private void executePartAction(@NonNull String action,
+                                   @NonNull Ao3WorkItem work,
+                                   @Nullable Object payload,
+                                   @Nullable WorkViewHolder holder,
+                                   @Nullable ThemePalette palette,
+                                   float density,
+                                   @Nullable Ao3CardRenderConfig config) {
+        if (!Ao3CardRenderConfig.isActionActive(action)) {
+            return;
+        }
+        if (SettingDefinitions.AO3_CARD_ACTION_VIEW_ORIGINAL.equalsIgnoreCase(action)) {
+            if (payload instanceof FandomSpanPayload) {
+                work.toggleShowingOriginalFandom(((FandomSpanPayload) payload).index);
+                if (holder != null && palette != null && config != null) {
+                    bindFandoms(holder, work, palette, density, config);
+                }
+            } else if (payload instanceof TagSpanPayload) {
+                work.toggleShowingOriginalTag(((TagSpanPayload) payload).index);
+                if (holder != null && palette != null && config != null) {
+                    bindTags(holder, work, palette, density, config);
+                }
+            } else if (payload instanceof SeriesSpanPayload) {
+                work.toggleShowingOriginalSeries(((SeriesSpanPayload) payload).index);
+                if (holder != null && palette != null && config != null) {
+                    bindSeries(holder, work, palette, density, config);
+                }
+            } else {
+                work.toggleShowingOriginalTitle();
+                if (holder != null && palette != null && config != null) {
+                    bindTitle(holder, work, palette, config);
+                }
+            }
+            return;
+        }
+        if (SettingDefinitions.AO3_CARD_ACTION_VIEW_SERIES.equalsIgnoreCase(action)) {
+            Ao3SeriesInfo series = (payload instanceof SeriesSpanPayload)
+                    ? ((SeriesSpanPayload) payload).series
+                    : (payload instanceof Ao3SeriesInfo ? (Ao3SeriesInfo) payload
+                            : (work.isSeriesCard() ? new Ao3SeriesInfo(work.getId(), work.getTitle(), 1) : null));
+            if (series != null && actionListener != null) {
+                actionListener.onSeriesClick(series);
+            }
+            return;
+        }
+        if (SettingDefinitions.AO3_CARD_ACTION_VIEW_AUTHOR_WORKS.equalsIgnoreCase(action)) {
+            if (actionListener != null) {
+                actionListener.onAuthorClick(work);
+            }
+            return;
+        }
+        if (SettingDefinitions.AO3_CARD_ACTION_READ_NOW.equalsIgnoreCase(action)) {
+            if (actionListener != null) {
+                int pos = holder != null ? holder.getAdapterPosition() : RecyclerView.NO_POSITION;
+                actionListener.onReadNowClick(work, pos);
+            }
+            return;
+        }
+        if (SettingDefinitions.AO3_CARD_ACTION_ADD_TO_SHELF.equalsIgnoreCase(action)) {
+            if (actionListener != null) {
+                int pos = holder != null ? holder.getAdapterPosition() : RecyclerView.NO_POSITION;
+                actionListener.onAddShelfClick(work, pos);
+            }
+            return;
+        }
+        if (SettingDefinitions.AO3_CARD_ACTION_READ_AND_ADD_SHELF.equalsIgnoreCase(action)) {
+            if (actionListener != null) {
+                int pos = holder != null ? holder.getAdapterPosition() : RecyclerView.NO_POSITION;
+                actionListener.onReadAndAddShelfClick(work, pos);
+            }
+            return;
+        }
+        boolean isOverride = SettingDefinitions.AO3_CARD_ACTION_FILTER_OVERRIDE.equalsIgnoreCase(action)
+                || SettingDefinitions.AO3_CARD_ACTION_FILTER_OVERRIDE_SEARCH.equalsIgnoreCase(action);
+        boolean isAppend = SettingDefinitions.AO3_CARD_ACTION_FILTER_APPEND.equalsIgnoreCase(action)
+                || SettingDefinitions.AO3_CARD_ACTION_FILTER_APPEND_SEARCH.equalsIgnoreCase(action);
+        if ((isOverride || isAppend) && actionListener != null) {
+            boolean searchNow = SettingDefinitions.AO3_CARD_ACTION_FILTER_OVERRIDE_SEARCH.equalsIgnoreCase(action)
+                    || SettingDefinitions.AO3_CARD_ACTION_FILTER_APPEND_SEARCH.equalsIgnoreCase(action);
+            if (payload instanceof FandomSpanPayload) {
+                actionListener.onFilterAction(
+                        Ao3CardActionHelper.TARGET_FANDOM,
+                        ((FandomSpanPayload) payload).fandom,
+                        isOverride,
+                        searchNow
+                );
+            } else if (payload instanceof TagSpanPayload) {
+                Ao3Tag tag = ((TagSpanPayload) payload).tag;
+                actionListener.onFilterAction(
+                        Ao3CardActionHelper.mapTagType(tag.getType()),
+                        tag.getName(),
+                        isOverride,
+                        searchNow
+                );
+            } else {
+                String author = work.getAuthor() != null ? work.getAuthor().trim() : "";
+                if (!author.isEmpty()) {
+                    actionListener.onFilterAction(
+                            Ao3CardActionHelper.TARGET_AUTHOR,
+                            author,
+                            isOverride,
+                            searchNow
+                    );
+                }
+            }
+        }
+    }
+
+    private void configureInteractiveSpan(@NonNull InteractiveUnderlineSpan span,
+                                          @NonNull String clickAction,
+                                          @NonNull String longPressAction,
+                                          @Nullable Object payload,
+                                          @Nullable InteractiveUnderlineSpan.OnSpanActionListener clickListener,
+                                          @Nullable InteractiveUnderlineSpan.OnSpanActionListener longClickListener) {
+        boolean hasClick = Ao3CardRenderConfig.isActionActive(clickAction);
+        boolean hasLongPress = Ao3CardRenderConfig.isActionActive(longPressAction);
+        span.setClickable(hasClick);
+        span.setLongClickable(hasLongPress);
+        span.setPayload(payload);
+        span.setOnClickActionListener(hasClick ? clickListener : null);
+        span.setOnLongClickActionListener(hasLongPress ? longClickListener : null);
+    }
+
+    private static void configureInteractiveTextView(@NonNull TextView tv, boolean hasInteractiveSpan) {
+        tv.setOnTouchListener(hasInteractiveSpan ? LinkTouchListener.getInstance() : null);
+        tv.setClickable(false);
+        tv.setLongClickable(false);
+        tv.setFocusable(false);
+    }
+
+    private void configureInteractiveView(@NonNull View target,
+                                            @NonNull String clickAction,
+                                            @NonNull String longPressAction,
+                                            @NonNull Ao3WorkItem work,
+                                            @NonNull WorkViewHolder holder,
+                                            @NonNull Ao3CardRenderConfig config,
+                                            @NonNull ThemePalette palette,
+                                            float density,
+                                            int origMarginTopDp) {
+        boolean hasClick = Ao3CardRenderConfig.isActionActive(clickAction);
+        boolean hasLongPress = Ao3CardRenderConfig.isActionActive(longPressAction);
+        boolean interactive = hasClick || hasLongPress;
+
+        int padH = interactive ? Math.max(1, Math.round(4.0f * density)) : 0;
+        int padV = interactive ? Math.max(1, Math.round(2.5f * density)) : 0;
+        int origTopPx = Math.round(origMarginTopDp * density);
+
+        if (target.getPaddingLeft() != padH || target.getPaddingTop() != padV
+                || target.getPaddingRight() != padH || target.getPaddingBottom() != padV) {
+            target.setPadding(padH, padV, padH, padV);
+        }
+        ViewGroup.LayoutParams lp = target.getLayoutParams();
+        if (lp instanceof ViewGroup.MarginLayoutParams) {
+            ViewGroup.MarginLayoutParams mlp = (ViewGroup.MarginLayoutParams) lp;
+            int targetLeft = -padH;
+            int targetRight = -padH;
+            int targetTop = origTopPx - padV;
+            int targetBottom = -padV;
+            if (mlp.leftMargin != targetLeft || mlp.rightMargin != targetRight
+                    || mlp.topMargin != targetTop || mlp.bottomMargin != targetBottom) {
+                mlp.leftMargin = targetLeft;
+                mlp.rightMargin = targetRight;
+                mlp.topMargin = targetTop;
+                mlp.bottomMargin = targetBottom;
+                target.setLayoutParams(mlp);
+            }
+        }
+
+        if (!interactive) {
+            target.setBackground(null);
+            target.setOnTouchListener(null);
+            target.setOnClickListener(null);
+            target.setOnLongClickListener(null);
+            target.setClickable(false);
+            target.setLongClickable(false);
+            target.setFocusable(false);
+            return;
+        }
+
+        int rippleColor = ColorUtils.setAlphaComponent(palette.accent, palette.isDark ? 0x30 : 0x24);
+        target.setBackground(createRoundedRipple(Color.TRANSPARENT, rippleColor, 4.0f * density));
+
+        if (!hasLongPress) {
+            target.setOnTouchListener(null);
+            target.setOnLongClickListener(null);
+            target.setLongClickable(false);
+            if (hasClick) {
+                target.setOnClickListener(v -> executePartAction(clickAction, work, null, holder, palette, density, config));
+                target.setClickable(true);
+            } else {
+                target.setOnClickListener(null);
+                target.setClickable(false);
+            }
+        } else {
+            target.setOnClickListener(null);
+            target.setOnLongClickListener(null);
+            target.setClickable(true);
+            target.setLongClickable(false);
+            final int touchSlop = ViewConfiguration.get(target.getContext()).getScaledTouchSlop();
+            target.setOnTouchListener(new View.OnTouchListener() {
+                private float downX;
+                private float downY;
+                private boolean longPressed;
+                private final Runnable longPressRunnable = () -> {
+                    longPressed = true;
+                    target.setPressed(false);
+                    target.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS);
+                    executePartAction(longPressAction, work, null, holder, palette, density, config);
+                };
+
+                @Override
+                public boolean onTouch(View v, MotionEvent event) {
+                    switch (event.getActionMasked()) {
+                        case MotionEvent.ACTION_DOWN:
+                            downX = event.getX();
+                            downY = event.getY();
+                            longPressed = false;
+                            v.removeCallbacks(longPressRunnable);
+                            v.drawableHotspotChanged(downX, downY);
+                            v.setPressed(true);
+                            v.postDelayed(longPressRunnable, getCardLongPressTimeoutMs());
+                            return true;
+                        case MotionEvent.ACTION_MOVE:
+                            v.drawableHotspotChanged(event.getX(), event.getY());
+                            if (!longPressed && Math.hypot(event.getX() - downX, event.getY() - downY) > touchSlop) {
+                                v.removeCallbacks(longPressRunnable);
+                                v.setPressed(false);
+                            }
+                            return true;
+                        case MotionEvent.ACTION_UP:
+                            v.removeCallbacks(longPressRunnable);
+                            boolean validUp = !longPressed && v.isPressed();
+                            v.setPressed(false);
+                            if (validUp && hasClick) {
+                                v.playSoundEffect(SoundEffectConstants.CLICK);
+                                executePartAction(clickAction, work, null, holder, palette, density, config);
+                            }
+                            return true;
+                        case MotionEvent.ACTION_CANCEL:
+                            v.removeCallbacks(longPressRunnable);
+                            v.setPressed(false);
+                            return true;
+                        default:
+                            return false;
+                    }
+                }
+            });
+        }
+        target.setFocusable(true);
+    }
+
+    public static long getCardLongPressTimeoutMs() {
+        return ViewConfiguration.getLongPressTimeout() + 200L;
     }
 
     public static String formatAo3Date(String rawDate, String formatOption) {
@@ -645,91 +1111,122 @@ public class Ao3WorkAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
         return rawDate;
     }
 
-    private void bindTitle(WorkViewHolder holder, Ao3WorkItem work, ThemePalette palette) {
-        SettingManager sm = AppServices.getSettingManager();
-        float titleSize = (sm != null) ? sm.get(SettingKey.AO3_CARD_TITLE_SIZE, Float.class, 15.5f) : 15.5f;
-        holder.tvTitle.setTextSize(TypedValue.COMPLEX_UNIT_SP, titleSize);
+    private void bindTitle(WorkViewHolder holder, Ao3WorkItem work, ThemePalette palette,
+                           Ao3CardRenderConfig config) {
+        CustomFontManager.ResolvedFont resolvedFont = CustomFontManager.resolveFont(context, config.cardFontId, config.cardFontWeight);
+        applyCardTextStyle(holder.tvTitle, config.titleSize, Typeface.BOLD, config, resolvedFont, 0.0f);
 
         final String originalTitle = (work.getTitle() != null) ? work.getTitle() : "";
-
-        String presentation = (sm != null) ? sm.get(SettingKey.AO3_CARD_TITLE_PRESENTATION, String.class, "BILINGUAL") : "BILINGUAL";
-        boolean clickToOriginal = (sm != null) ? sm.get(SettingKey.AO3_CARD_TITLE_CLICK_TO_ORIGINAL, Boolean.class, true) : true;
+        String presentation = config.titlePresentation;
+        boolean canToggleOriginal = false;
 
         if (!translationEnabled || "ORIGINAL".equalsIgnoreCase(presentation)) {
             holder.tvTitle.setText(originalTitle);
-            holder.tvTitle.setTextColor(palette.primaryText);
-            holder.tvTitle.setClickable(false);
-            holder.tvTitle.setFocusable(false);
-            holder.tvTitle.setOnClickListener(null);
-            return;
-        }
+        } else {
+            TranslationRepository repo = AppServices.getTranslationRepository();
+            String targetLang = config.targetLang;
+            String transTitle = (work.getTranslationData() != null) ? work.getTranslationData().getTitle() : null;
+            if (transTitle == null && repo != null) {
+                io.github.lecret4.zreader.translation.glossary.GlossaryManager gm =
+                        io.github.lecret4.zreader.translation.glossary.GlossaryManager.getInstance();
+                List<io.github.lecret4.zreader.translation.glossary.GlossaryManager.ApplicableTerm> applicable =
+                        (gm != null) ? gm.resolveApplicableTerms(SettingContext.workInfo()) : java.util.Collections.emptyList();
+                String prompt = config.resolveWorkInfoCachePrompt(applicable, originalTitle);
+                transTitle = repo.getTranslation(originalTitle, work.getId(), targetLang, prompt);
+            }
 
-        TranslationRepository repo = AppServices.getTranslationRepository();
-        String targetLang = sm != null ? sm.get(SettingKey.TRANS_TARGET_LANG, String.class, SettingContext.workInfo(), "zh-CN") : "zh-CN";
-        String transTitle = (work.getTranslationData() != null) ? work.getTranslationData().getTitle() : null;
-        if (transTitle == null && repo != null) {
-            String prompt = TranslationUtils.resolveEffectivePromptForCache(
-                    sm, SettingContext.workInfo(), Language.from(targetLang), originalTitle);
-            transTitle = repo.getTranslation(originalTitle, work.getId(), targetLang, prompt);
-        }
-
-        boolean hasTrans = Ao3WorkItem.Data.hasValidTranslation(transTitle);
-        if (!hasTrans) {
-            holder.tvTitle.setText(originalTitle);
-            holder.tvTitle.setClickable(false);
-            holder.tvTitle.setFocusable(false);
-            holder.tvTitle.setOnClickListener(null);
-        } else if ("BILINGUAL".equalsIgnoreCase(presentation)) {
-            holder.tvTitle.setText(originalTitle + "\n" + transTitle);
-            holder.tvTitle.setClickable(false);
-            holder.tvTitle.setFocusable(false);
-            holder.tvTitle.setOnClickListener(null);
-        } else { // "TRANSLATION"
-            if (clickToOriginal && work.isShowingOriginalPart("title")) {
+            boolean hasTrans = Ao3WorkItem.Data.hasValidTranslation(transTitle);
+            if (!hasTrans) {
                 holder.tvTitle.setText(originalTitle);
             } else {
-                holder.tvTitle.setText(transTitle);
-            }
-            if (clickToOriginal) {
-                holder.tvTitle.setClickable(true);
-                holder.tvTitle.setFocusable(true);
-                holder.tvTitle.setOnClickListener(v -> {
-                    work.toggleShowingOriginalPart("title");
-                    bindTitle(holder, work, palette);
-                });
-            } else {
-                holder.tvTitle.setClickable(false);
-                holder.tvTitle.setFocusable(false);
-                holder.tvTitle.setOnClickListener(null);
+                canToggleOriginal = true;
+                if (work.isShowingOriginalTitle()) {
+                    holder.tvTitle.setText(originalTitle);
+                } else if ("BILINGUAL".equalsIgnoreCase(presentation)) {
+                    holder.tvTitle.setText(originalTitle + "\n" + transTitle);
+                } else { // "TRANSLATION"
+                    holder.tvTitle.setText(transTitle);
+                }
             }
         }
         holder.tvTitle.setTextColor(palette.primaryText);
+        float density = context.getResources().getDisplayMetrics().density;
+        String effectiveClick = resolveTitleEffectiveAction(config.titleClickAction, canToggleOriginal, work.isSeriesCard());
+        String effectiveLongPress = resolveTitleEffectiveAction(config.titleLongPressAction, canToggleOriginal, work.isSeriesCard());
+        configureInteractiveView(
+                holder.tvTitle,
+                effectiveClick,
+                effectiveLongPress,
+                work,
+                holder,
+                config,
+                palette,
+                density,
+                0
+        );
     }
 
-    private void bindAuthor(WorkViewHolder holder, Ao3WorkItem work, ThemePalette palette, float density) {
-        SettingManager sm = AppServices.getSettingManager();
-        float authorSize = (sm != null) ? sm.get(SettingKey.AO3_CARD_AUTHOR_SIZE, Float.class, 12.5f) : 12.5f;
-        boolean hideBy = (sm != null) && Boolean.TRUE.equals(sm.get(SettingKey.AO3_CARD_AUTHOR_HIDE_BY, Boolean.class, false));
-        boolean showRestricted = (sm == null) || !Boolean.FALSE.equals(sm.get(SettingKey.AO3_CARD_AUTHOR_SHOW_RESTRICTED, Boolean.class, true));
-        bindAuthorText(holder.tvAuthor, work.getAuthor(), work.isRestricted(), palette, density, authorSize, hideBy, showRestricted);
+    @NonNull
+    private static String resolveTitleEffectiveAction(@NonNull String action,
+                                                      boolean canToggleOriginal,
+                                                      boolean isSeriesCard) {
+        String effective = resolveEffectiveAction(action, canToggleOriginal);
+        if (!isSeriesCard) {
+            return effective;
+        }
+        if (SettingDefinitions.AO3_CARD_ACTION_READ_NOW.equalsIgnoreCase(effective)
+                || SettingDefinitions.AO3_CARD_ACTION_READ_AND_ADD_SHELF.equalsIgnoreCase(effective)) {
+            return SettingDefinitions.AO3_CARD_ACTION_VIEW_SERIES;
+        }
+        if (SettingDefinitions.AO3_CARD_ACTION_ADD_TO_SHELF.equalsIgnoreCase(effective)) {
+            return SettingDefinitions.AO3_CARD_ACTION_NONE;
+        }
+        return effective;
+    }
+
+    private void bindAuthor(WorkViewHolder holder, Ao3WorkItem work, ThemePalette palette, float density,
+                            Ao3CardRenderConfig config) {
+        CustomFontManager.ResolvedFont resolvedFont = CustomFontManager.resolveFont(context, config.cardFontId, config.cardFontWeight);
+        DottedUnderlineSpan authorSpan = bindAuthorText(
+                holder.tvAuthor, work.getAuthor(), work.isRestricted(), palette, density, config, resolvedFont);
+        boolean hasClick = Ao3CardRenderConfig.isActionActive(config.authorClickAction);
+        boolean hasLongPress = Ao3CardRenderConfig.isActionActive(config.authorLongPressAction);
+        boolean interactive = hasClick || hasLongPress;
+        if (interactive) {
+            InteractiveUnderlineSpan.OnSpanActionListener clickListener = hasClick
+                    ? (widget, span) -> executePartAction(config.authorClickAction, work, span.getPayload(), holder, palette, density, config)
+                    : null;
+            InteractiveUnderlineSpan.OnSpanActionListener longClickListener = hasLongPress
+                    ? (widget, span) -> executePartAction(config.authorLongPressAction, work, span.getPayload(), holder, palette, density, config)
+                    : null;
+            configureInteractiveSpan(
+                    authorSpan,
+                    config.authorClickAction,
+                    config.authorLongPressAction,
+                    work.getAuthor(),
+                    clickListener,
+                    longClickListener
+            );
+        }
+        configureInteractiveTextView(holder.tvAuthor, interactive);
     }
 
     /**
      * 统一渲染作者名称、虚线底纹以及"仅登录用户可见"锁图标（供作品卡片与设置预览卡片共同复用）
      */
-    public static void bindAuthorText(@NonNull TextView tvAuthor,
-                                      @Nullable String rawAuthor,
-                                      boolean isRestricted,
-                                      @NonNull ThemePalette palette,
-                                      float density,
-                                      float authorSizeSp,
-                                      boolean hideBy,
-                                      boolean showRestricted) {
-        tvAuthor.setTextSize(TypedValue.COMPLEX_UNIT_SP, authorSizeSp);
+    @NonNull
+    public static DottedUnderlineSpan bindAuthorText(@NonNull TextView tvAuthor,
+                                                     @Nullable String rawAuthor,
+                                                     boolean isRestricted,
+                                                     @NonNull ThemePalette palette,
+                                                     float density,
+                                                     @NonNull Ao3CardRenderConfig config,
+                                                     @NonNull CustomFontManager.ResolvedFont resolvedFont) {
+        applyCardTextStyle(tvAuthor, config.authorSize, Typeface.NORMAL, config, resolvedFont, 0.0f);
 
         String author = (rawAuthor == null || rawAuthor.trim().isEmpty()) ? "Anonymous" : rawAuthor.trim();
         SpannableStringBuilder authorSb = new SpannableStringBuilder();
-        if (!hideBy) {
+        if (!config.authorHideBy) {
             authorSb.append("by ");
         }
         int aStart = authorSb.length();
@@ -739,10 +1236,11 @@ public class Ao3WorkAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
         float strokeWidthPx = 1.2f * density;
         float dotSpacingPx = 2.4f * density;
         float underlineOffsetPx = 1.0f * density;
-        authorSb.setSpan(new DottedUnderlineSpan(tvAuthor, palette.accent, strokeWidthPx, dotSpacingPx, underlineOffsetPx),
-                aStart, aEnd, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        DottedUnderlineSpan authorSpan = new DottedUnderlineSpan(
+                tvAuthor, palette.accent, strokeWidthPx, dotSpacingPx, underlineOffsetPx);
+        authorSb.setSpan(authorSpan, aStart, aEnd, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
 
-        if (showRestricted && isRestricted) {
+        if (config.authorShowRestricted && isRestricted) {
             Drawable lockDrawable = ContextCompat.getDrawable(tvAuthor.getContext(), R.drawable.ic_lock);
             if (lockDrawable != null) {
                 Drawable tinted = DrawableCompat.wrap(lockDrawable.mutate());
@@ -758,6 +1256,7 @@ public class Ao3WorkAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
 
         tvAuthor.setText(authorSb);
         tvAuthor.setTextColor(palette.textSecondary);
+        return authorSpan;
     }
 
     private static final class BaselineAlignedIconSpan extends ReplacementSpan {
@@ -794,17 +1293,17 @@ public class Ao3WorkAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
         }
     }
 
-    private void bindQuadrantBox(WorkViewHolder holder, Ao3WorkItem work, ThemePalette palette, float density) {
+    private void bindQuadrantBox(WorkViewHolder holder, Ao3WorkItem work, ThemePalette palette, float density,
+                                 io.github.lecret4.zreader.ao3.data.Ao3CardRenderConfig config) {
         if (holder.quadrantBox == null) return;
-        SettingManager sm = AppServices.getSettingManager();
-        boolean hideQuadrant = (sm != null) && Boolean.TRUE.equals(sm.get(SettingKey.AO3_CARD_QUADRANT_HIDE, Boolean.class, false));
+        boolean hideQuadrant = config.hideQuadrant;
         if (hideQuadrant) {
             holder.quadrantBox.setVisibility(View.INVISIBLE);
         } else {
             holder.quadrantBox.setVisibility(View.VISIBLE);
         }
 
-        boolean centerQuadrant = (sm != null) && Boolean.TRUE.equals(sm.get(SettingKey.AO3_CARD_QUADRANT_CENTER, Boolean.class, false));
+        boolean centerQuadrant = config.centerQuadrant;
         if (holder.layoutWorkTopRow instanceof LinearLayout) {
             ((LinearLayout) holder.layoutWorkTopRow).setGravity(centerQuadrant ? Gravity.CENTER_VERTICAL : Gravity.TOP);
         }
@@ -828,29 +1327,35 @@ public class Ao3WorkAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
                 work.getCategory(),
                 work.getWarning(),
                 work.isCompleted(),
-                palette,
+                palette.cardBg,
                 density
         );
     }
 
-    private void bindFandoms(WorkViewHolder holder, Ao3WorkItem work, ThemePalette palette, float density) {
+    private void bindFandoms(WorkViewHolder holder, Ao3WorkItem work, ThemePalette palette, float density,
+                             Ao3CardRenderConfig config) {
         List<String> fandoms = work.getFandoms();
         if (fandoms == null || fandoms.isEmpty()) {
+            configureInteractiveTextView(holder.tvFandoms, false);
             holder.tvFandoms.setVisibility(View.GONE);
             return;
         }
         holder.tvFandoms.setVisibility(View.VISIBLE);
 
-        SettingManager sm = AppServices.getSettingManager();
-        float fandomSize = (sm != null) ? sm.get(SettingKey.AO3_CARD_FANDOM_SIZE, Float.class, 12.5f) : 12.5f;
-        holder.tvFandoms.setTextSize(TypedValue.COMPLEX_UNIT_SP, fandomSize);
+        CustomFontManager.ResolvedFont resolvedFont = CustomFontManager.resolveFont(context, config.cardFontId, config.cardFontWeight);
+        applyCardTextStyle(holder.tvFandoms, config.fandomSize, Typeface.NORMAL, config, resolvedFont, 0.0f);
 
-        String presentation = (sm != null) ? sm.get(SettingKey.AO3_CARD_FANDOM_PRESENTATION, String.class, "ORIGINAL") : "ORIGINAL";
-        boolean clickToOriginal = (sm != null) ? sm.get(SettingKey.AO3_CARD_FANDOM_CLICK_TO_ORIGINAL, Boolean.class, true) : true;
+        String presentation = config.fandomPresentation;
         boolean isOnlyOriginal = !translationEnabled || "ORIGINAL".equalsIgnoreCase(presentation);
         boolean isBilingual = translationEnabled && "BILINGUAL".equalsIgnoreCase(presentation);
 
-        TranslationRepository repo = AppServices.getTranslationRepository();
+        InteractiveUnderlineSpan.OnSpanActionListener clickListener = Ao3CardRenderConfig.isActionActive(config.fandomClickAction)
+                ? (widget, span) -> executePartAction(config.fandomClickAction, work, span.getPayload(), holder, palette, density, config)
+                : null;
+        InteractiveUnderlineSpan.OnSpanActionListener longClickListener = Ao3CardRenderConfig.isActionActive(config.fandomLongPressAction)
+                ? (widget, span) -> executePartAction(config.fandomLongPressAction, work, span.getPayload(), holder, palette, density, config)
+                : null;
+
         float strokeWidthPx = 1.2f * density;
         float dotSpacingPx = 2.4f * density;
         float underlineOffsetPx = 1.0f * density;
@@ -858,8 +1363,7 @@ public class Ao3WorkAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
 
         SpannableStringBuilder ssb = new SpannableStringBuilder();
         int validCount = 0;
-        boolean hasAnyValidTrans = false;
-        boolean showOriginal = work.isShowingOriginalPart("fandoms");
+        boolean anyInteractive = false;
 
         for (int i = 0; i < fandoms.size(); i++) {
             String fandom = fandoms.get(i);
@@ -877,17 +1381,14 @@ public class Ao3WorkAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
             }
 
             boolean hasTrans = Ao3WorkItem.Data.hasValidTranslation(transFandom);
-            if (hasTrans) {
-                hasAnyValidTrans = true;
-            }
+            boolean canToggleOriginal = !isOnlyOriginal && hasTrans;
+            boolean showOriginal = canToggleOriginal && work.isShowingOriginalFandom(i);
 
             String displayText;
-            if (isOnlyOriginal || !hasTrans) {
+            if (!canToggleOriginal || showOriginal) {
                 displayText = fandom;
             } else if (isBilingual) {
                 displayText = fandom + " " + transFandom;
-            } else if (showOriginal) {
-                displayText = fandom;
             } else {
                 displayText = transFandom;
             }
@@ -895,49 +1396,56 @@ public class Ao3WorkAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
             int start = ssb.length();
             ssb.append(displayText);
             int end = ssb.length();
-            ssb.setSpan(new DottedUnderlineSpan(holder.tvFandoms, underlineColor, strokeWidthPx, dotSpacingPx, underlineOffsetPx),
-                    start, end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+            DottedUnderlineSpan span = new DottedUnderlineSpan(
+                    holder.tvFandoms, underlineColor, strokeWidthPx, dotSpacingPx, underlineOffsetPx);
+            String effClick = resolveEffectiveAction(config.fandomClickAction, canToggleOriginal);
+            String effLongPress = resolveEffectiveAction(config.fandomLongPressAction, canToggleOriginal);
+            if (Ao3CardRenderConfig.isActionActive(effClick) || Ao3CardRenderConfig.isActionActive(effLongPress)) {
+                configureInteractiveSpan(
+                        span,
+                        effClick,
+                        effLongPress,
+                        new FandomSpanPayload(i, fandom),
+                        clickListener,
+                        longClickListener
+                );
+                anyInteractive = true;
+            }
+            ssb.setSpan(span, start, end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
             validCount++;
         }
 
         holder.tvFandoms.setText(ssb);
         holder.tvFandoms.setTextColor(palette.textSecondary);
-
-        if (!isOnlyOriginal && !isBilingual && clickToOriginal && hasAnyValidTrans) {
-            holder.tvFandoms.setClickable(true);
-            holder.tvFandoms.setFocusable(true);
-            holder.tvFandoms.setOnClickListener(v -> {
-                work.toggleShowingOriginalPart("fandoms");
-                bindFandoms(holder, work, palette, density);
-            });
-        } else {
-            holder.tvFandoms.setClickable(false);
-            holder.tvFandoms.setFocusable(false);
-            holder.tvFandoms.setOnClickListener(null);
-        }
+        configureInteractiveTextView(holder.tvFandoms, validCount > 0 && anyInteractive);
     }
 
-    private void bindTags(WorkViewHolder holder, Ao3WorkItem work, ThemePalette palette, float density) {
+    private void bindTags(WorkViewHolder holder, Ao3WorkItem work, ThemePalette palette, float density,
+                          Ao3CardRenderConfig config) {
         List<Ao3Tag> tags = work.getTags();
         if (tags == null || tags.isEmpty()) {
+            configureInteractiveTextView(holder.tvTags, false);
             holder.tvTags.setVisibility(View.GONE);
             return;
         }
 
-        SettingManager sm = AppServices.getSettingManager();
-        float tagsSize = (sm != null) ? sm.get(SettingKey.AO3_CARD_TAGS_SIZE, Float.class, 12.5f) : 12.5f;
-        holder.tvTags.setTextSize(TypedValue.COMPLEX_UNIT_SP, tagsSize);
+        CustomFontManager.ResolvedFont resolvedFont = CustomFontManager.resolveFont(context, config.cardFontId, config.cardFontWeight);
+        applyCardTextStyle(holder.tvTags, config.tagsSize, Typeface.NORMAL, config, resolvedFont, 0.0f);
 
-        boolean clickToOriginal = (sm != null) ? sm.get(SettingKey.AO3_CARD_TAGS_CLICK_TO_ORIGINAL, Boolean.class, true) : true;
+        boolean warningHide = config.warningHide;
+        boolean warningBold = config.warningBold;
+        String warningPres = config.warningPresentation;
+        String relPres = config.relationshipPresentation;
+        String charPres = config.characterPresentation;
+        String freePres = config.freeformPresentation;
 
-        boolean warningHide = (sm != null) && Boolean.TRUE.equals(sm.get(SettingKey.AO3_CARD_TAGS_WARNING_HIDE, Boolean.class, false));
-        boolean warningBold = (sm != null) ? sm.get(SettingKey.AO3_CARD_TAGS_WARNING_BOLD, Boolean.class, true) : true;
-        String warningPres = (sm != null) ? sm.get(SettingKey.AO3_CARD_TAGS_WARNING_PRESENTATION, String.class, "ORIGINAL") : "ORIGINAL";
-        String relPres = (sm != null) ? sm.get(SettingKey.AO3_CARD_TAGS_RELATIONSHIP_PRESENTATION, String.class, "ORIGINAL") : "ORIGINAL";
-        String charPres = (sm != null) ? sm.get(SettingKey.AO3_CARD_TAGS_CHARACTER_PRESENTATION, String.class, "ORIGINAL") : "ORIGINAL";
-        String freePres = (sm != null) ? sm.get(SettingKey.AO3_CARD_TAGS_FREEFORM_PRESENTATION, String.class, "ORIGINAL") : "ORIGINAL";
+        InteractiveUnderlineSpan.OnSpanActionListener clickListener = Ao3CardRenderConfig.isActionActive(config.tagsClickAction)
+                ? (widget, span) -> executePartAction(config.tagsClickAction, work, span.getPayload(), holder, palette, density, config)
+                : null;
+        InteractiveUnderlineSpan.OnSpanActionListener longClickListener = Ao3CardRenderConfig.isActionActive(config.tagsLongPressAction)
+                ? (widget, span) -> executePartAction(config.tagsLongPressAction, work, span.getPayload(), holder, palette, density, config)
+                : null;
 
-        TranslationRepository repo = AppServices.getTranslationRepository();
         float strokeWidthPx = 1.2f * density;
         float dotSpacingPx = 2.4f * density;
         float underlineOffsetPx = 1.0f * density;
@@ -945,8 +1453,7 @@ public class Ao3WorkAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
 
         SpannableStringBuilder ssb = new SpannableStringBuilder();
         int validCount = 0;
-        boolean hasAnyToggleableTag = false;
-        boolean showOriginal = work.isShowingOriginalPart("tags");
+        boolean anyInteractive = false;
 
         for (int i = 0; i < tags.size(); i++) {
             Ao3Tag tag = tags.get(i);
@@ -981,25 +1488,21 @@ public class Ao3WorkAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
                     if (tr != null) transTag = tr.getName();
                 }
                 if (transTag == null && tag.getType() == Ao3Tag.Type.WARNING) {
-                    String targetLang = (sm != null) ? sm.get(SettingKey.TRANS_TARGET_LANG, String.class, SettingContext.workInfo(), "zh-CN") : "zh-CN";
-                    transTag = StaticDictionary.translateWarning(tag.getName(), targetLang, holder.itemView.getContext());
+                    transTag = StaticDictionary.translateWarning(tag.getName(), config.targetLang, holder.itemView.getContext());
                 }
             }
 
             boolean hasTrans = Ao3WorkItem.Data.hasValidTranslation(transTag);
+            boolean canToggleOriginal = !isOnlyOriginal && hasTrans;
+            boolean showOriginal = canToggleOriginal && work.isShowingOriginalTag(i);
 
             String displayText;
-            if (isOnlyOriginal || !hasTrans) {
+            if (!canToggleOriginal || showOriginal) {
                 displayText = tag.getName();
             } else if (isBilingual) {
                 displayText = tag.getName() + " " + transTag;
             } else {
-                hasAnyToggleableTag = true;
-                if (showOriginal) {
-                    displayText = tag.getName();
-                } else {
-                    displayText = transTag;
-                }
+                displayText = transTag;
             }
 
             int start = ssb.length();
@@ -1010,70 +1513,76 @@ public class Ao3WorkAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
                 ssb.setSpan(new StyleSpan(Typeface.BOLD), start, end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
             }
 
-            ssb.setSpan(new DottedUnderlineSpan(holder.tvTags, underlineColor, strokeWidthPx, dotSpacingPx, underlineOffsetPx),
-                    start, end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+            DottedUnderlineSpan span = new DottedUnderlineSpan(
+                    holder.tvTags, underlineColor, strokeWidthPx, dotSpacingPx, underlineOffsetPx);
+            String effClick = resolveEffectiveAction(config.tagsClickAction, canToggleOriginal);
+            String effLongPress = resolveEffectiveAction(config.tagsLongPressAction, canToggleOriginal);
+            if (Ao3CardRenderConfig.isActionActive(effClick) || Ao3CardRenderConfig.isActionActive(effLongPress)) {
+                configureInteractiveSpan(
+                        span,
+                        effClick,
+                        effLongPress,
+                        new TagSpanPayload(i, tag),
+                        clickListener,
+                        longClickListener
+                );
+                anyInteractive = true;
+            }
+            ssb.setSpan(span, start, end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
             validCount++;
         }
 
         if (validCount == 0) {
+            configureInteractiveTextView(holder.tvTags, false);
             holder.tvTags.setVisibility(View.GONE);
             return;
         }
         holder.tvTags.setVisibility(View.VISIBLE);
         holder.tvTags.setText(ssb);
         holder.tvTags.setTextColor(palette.textSecondary);
-
-        if (hasAnyToggleableTag && clickToOriginal) {
-            holder.tvTags.setClickable(true);
-            holder.tvTags.setFocusable(true);
-            holder.tvTags.setOnClickListener(v -> {
-                work.toggleShowingOriginalPart("tags");
-                bindTags(holder, work, palette, density);
-            });
-        } else {
-            holder.tvTags.setClickable(false);
-            holder.tvTags.setFocusable(false);
-            holder.tvTags.setOnClickListener(null);
-        }
+        configureInteractiveTextView(holder.tvTags, anyInteractive);
     }
 
-    private void bindSummary(WorkViewHolder holder, Ao3WorkItem work, ThemePalette palette) {
+    private void bindSummary(WorkViewHolder holder, Ao3WorkItem work, ThemePalette palette,
+                             Ao3CardRenderConfig config) {
         SimpleStyleCodec.SegmentedLines origSummarySeg = work.getOriginalData().getSummarySegments();
         if (origSummarySeg.isEmpty()) {
+            holder.tvSummary.setOnTouchListener(null);
             holder.layoutSummaryContainer.setVisibility(View.GONE);
             return;
         }
         holder.layoutSummaryContainer.setVisibility(View.VISIBLE);
 
-        SettingManager sm = AppServices.getSettingManager();
-        float summarySize = (sm != null) ? sm.get(SettingKey.AO3_CARD_SUMMARY_SIZE, Float.class, 13.0f) : 13.0f;
-        float letterSpacing = (sm != null) ? sm.get(SettingKey.AO3_CARD_SUMMARY_LETTER_SPACING, Float.class, 0.0f) : 0.0f;
-        float lineSpacingDp = (sm != null) ? sm.get(SettingKey.AO3_CARD_SUMMARY_LINE_SPACING, Float.class, 3.0f) : 3.0f;
-        float paraSpacingDp = (sm != null) ? sm.get(SettingKey.AO3_CARD_SUMMARY_PARAGRAPH_SPACING, Float.class, 6.0f) : 6.0f;
-        float origTransSpacingDp = (sm != null) ? sm.get(SettingKey.AO3_CARD_SUMMARY_ORIG_TRANS_SPACING, Float.class, 4.0f) : 4.0f;
-        FontFamily fontFamily = (sm != null) ? sm.get(SettingKey.AO3_CARD_SUMMARY_FONT_FAMILY, FontFamily.class, FontFamily.SYSTEM) : FontFamily.SYSTEM;
+        float lineSpacingDp = config.summaryLineSpacingDp;
+        float paraSpacingDp = config.summaryParaSpacingDp;
+        float origTransSpacingDp = config.summaryOrigTransSpacingDp;
+        CustomFontManager.ResolvedFont resolvedFont = CustomFontManager.resolveFont(context, config.cardFontId, config.cardFontWeight);
 
         float density = context.getResources().getDisplayMetrics().density;
         holder.tvSummary.setIncludeFontPadding(false);
-        holder.tvSummary.setTextSize(TypedValue.COMPLEX_UNIT_SP, summarySize);
-        holder.tvSummary.setLetterSpacing(letterSpacing);
         holder.tvSummary.setLineSpacing(lineSpacingDp * density, 1.0f);
-        holder.tvSummary.setTypeface(fontFamily != null ? fontFamily.getTypeface() : Typeface.DEFAULT);
+        applyCardTextStyle(holder.tvSummary, config.summarySize, Typeface.NORMAL, config, resolvedFont, config.summaryLetterSpacing);
 
-        String presentation = (sm != null) ? sm.get(SettingKey.AO3_CARD_SUMMARY_PRESENTATION, String.class, "ORIGINAL") : "ORIGINAL";
-        boolean clickToOriginal = (sm != null) ? sm.get(SettingKey.AO3_CARD_SUMMARY_CLICK_TO_ORIGINAL, Boolean.class, true) : true;
-
+        String presentation = config.summaryPresentation;
         List<String> transSummaryLines = (work.getTranslationData() != null) ? work.getTranslationData().getSummaryLines() : null;
         boolean hasTrans = translationEnabled && Ao3WorkItem.Data.hasValidTranslations(transSummaryLines);
         String effectivePresentation = (!hasTrans || !translationEnabled) ? "ORIGINAL" : presentation;
-        boolean showOriginalOnly = clickToOriginal && work.isShowingOriginalPart("summary");
+        boolean canToggleOriginal = !"ORIGINAL".equalsIgnoreCase(effectivePresentation);
 
-        int summaryRetainedMask = SimpleStyleCodec.resolveCardSummaryRetainedMask(sm);
+        String effClick = resolveEffectiveAction(config.summaryClickAction, canToggleOriginal);
+        String effLongPress = resolveEffectiveAction(config.summaryLongPressAction, canToggleOriginal);
+        boolean hasClick = Ao3CardRenderConfig.isActionActive(effClick);
+        boolean hasLongPress = Ao3CardRenderConfig.isActionActive(effLongPress);
+        boolean attachParaSpans = SettingDefinitions.AO3_CARD_ACTION_VIEW_ORIGINAL_PARA.equalsIgnoreCase(effClick)
+                || SettingDefinitions.AO3_CARD_ACTION_VIEW_ORIGINAL_PARA.equalsIgnoreCase(effLongPress);
+
+        int summaryRetainedMask = config.summaryRetainedMask;
         CharSequence summarySpannable = TranslationUtils.buildSummarySpannable(
                 origSummarySeg,
                 transSummaryLines,
                 effectivePresentation,
-                showOriginalOnly,
+                canToggleOriginal ? work.getShowingOriginalSummaryParas() : null,
+                attachParaSpans,
                 paraSpacingDp,
                 origTransSpacingDp,
                 density,
@@ -1084,52 +1593,78 @@ public class Ao3WorkAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
         holder.tvSummary.setTextColor(palette.primaryText);
         if (holder.tvSummaryTrans != null) holder.tvSummaryTrans.setVisibility(View.GONE);
 
-        if (translationEnabled && hasTrans && "TRANSLATION".equalsIgnoreCase(presentation) && clickToOriginal) {
-            holder.layoutSummaryContainer.setClickable(true);
-            holder.layoutSummaryContainer.setFocusable(true);
-            holder.layoutSummaryContainer.setOnClickListener(v -> {
-                work.toggleShowingOriginalPart("summary");
-                bindSummary(holder, work, palette);
-            });
+        // 去掉 PART_SUMMARY 的触摸视觉效果：外层容器始终保持无背景与不可点击状态
+        holder.layoutSummaryContainer.setBackground(null);
+        holder.layoutSummaryContainer.setClickable(false);
+        holder.layoutSummaryContainer.setLongClickable(false);
+        holder.layoutSummaryContainer.setFocusable(false);
+        holder.layoutSummaryContainer.setOnClickListener(null);
+        holder.layoutSummaryContainer.setOnLongClickListener(null);
+
+        if (hasClick || hasLongPress) {
+            final int totalParas = origSummarySeg.lines.size();
+            holder.tvSummary.setOnTouchListener(new SummaryTouchListener(hasClick, hasLongPress, (isLongPress, paraIndex) -> {
+                String action = isLongPress ? effLongPress : effClick;
+                if (SettingDefinitions.AO3_CARD_ACTION_VIEW_ORIGINAL_ALL.equalsIgnoreCase(action)) {
+                    work.toggleAllSummaryOriginal(totalParas, transSummaryLines);
+                    bindSummary(holder, work, palette, config);
+                } else if (SettingDefinitions.AO3_CARD_ACTION_VIEW_ORIGINAL_PARA.equalsIgnoreCase(action)) {
+                    if (paraIndex >= 0 && paraIndex < totalParas) {
+                        work.toggleShowingOriginalSummaryPara(paraIndex);
+                        bindSummary(holder, work, palette, config);
+                    }
+                }
+            }));
         } else {
-            holder.layoutSummaryContainer.setClickable(false);
-            holder.layoutSummaryContainer.setFocusable(false);
-            holder.layoutSummaryContainer.setOnClickListener(null);
+            holder.tvSummary.setOnTouchListener(null);
         }
+        holder.tvSummary.setClickable(false);
+        holder.tvSummary.setLongClickable(false);
+        holder.tvSummary.setFocusable(false);
     }
 
-    private void bindSeries(WorkViewHolder holder, Ao3WorkItem work, ThemePalette palette, float density) {
+    private void bindSeries(WorkViewHolder holder, Ao3WorkItem work, ThemePalette palette, float density,
+                            Ao3CardRenderConfig config) {
         if (holder.layoutSeriesContainer == null || holder.tvSeries == null) return;
         if (!work.hasSeries()) {
+            configureInteractiveTextView(holder.tvSeries, false);
             holder.layoutSeriesContainer.setVisibility(View.GONE);
             return;
         }
 
-        SettingManager sm = AppServices.getSettingManager();
-        boolean hideSeries = (sm != null) && Boolean.TRUE.equals(sm.get(SettingKey.AO3_CARD_SERIES_HIDE, Boolean.class, false));
-        if (hideSeries) {
+        if (config.hideSeries) {
+            configureInteractiveTextView(holder.tvSeries, false);
             holder.layoutSeriesContainer.setVisibility(View.GONE);
             return;
         }
 
         holder.layoutSeriesContainer.setVisibility(View.VISIBLE);
+        CustomFontManager.ResolvedFont resolvedFont = CustomFontManager.resolveFont(context, config.cardFontId, config.cardFontWeight);
+        applyCardTextStyle(holder.tvSeries, config.seriesSize, Typeface.NORMAL, config, resolvedFont, 0.0f);
 
-        String presentation = (sm != null) ? sm.get(SettingKey.AO3_CARD_SERIES_PRESENTATION, String.class, "TRANSLATION") : "TRANSLATION";
-        boolean clickable = (sm != null) ? sm.get(SettingKey.AO3_CARD_SERIES_CLICKABLE, Boolean.class, true) : true;
+        String presentation = config.seriesPresentation;
+        InteractiveUnderlineSpan.OnSpanActionListener clickListener = Ao3CardRenderConfig.isActionActive(config.seriesClickAction)
+                ? (widget, span) -> executePartAction(config.seriesClickAction, work, span.getPayload(), holder, palette, density, config)
+                : null;
+        InteractiveUnderlineSpan.OnSpanActionListener longClickListener = Ao3CardRenderConfig.isActionActive(config.seriesLongPressAction)
+                ? (widget, span) -> executePartAction(config.seriesLongPressAction, work, span.getPayload(), holder, palette, density, config)
+                : null;
 
         List<Ao3SeriesInfo> seriesList = work.getSeriesList();
         SpannableStringBuilder ssb = new SpannableStringBuilder();
 
         TranslationRepository repo = AppServices.getTranslationRepository();
-        String targetLang = sm != null ? sm.get(SettingKey.TRANS_TARGET_LANG, String.class, SettingContext.workInfo(), "zh-CN") : "zh-CN";
+        String targetLang = config.targetLang;
+        List<io.github.lecret4.zreader.translation.glossary.GlossaryManager.ApplicableTerm> applicableTerms = null;
 
         float strokeWidthPx = 1.0f * density;
         float underlineOffsetPx = 1.0f * density;
+        boolean anyInteractive = false;
 
         for (int i = 0; i < seriesList.size(); i++) {
             if (i > 0) ssb.append("\n");
             Ao3SeriesInfo s = seriesList.get(i);
-            final Ao3SeriesInfo targetSeries = s;
+            final SeriesSpanPayload spanPayload = new SeriesSpanPayload(i, s);
             String origTitle = s.getSeriesTitle();
             int part = s.getPart();
             String origPrefix = "Part " + part + " of ";
@@ -1143,15 +1678,33 @@ public class Ao3WorkAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
                 }
             }
             if (transTitle == null && repo != null) {
-                String prompt = TranslationUtils.resolveEffectivePromptForCache(
-                        sm, SettingContext.workInfo(), Language.from(targetLang), origTitle);
+                if (applicableTerms == null) {
+                    io.github.lecret4.zreader.translation.glossary.GlossaryManager gm =
+                            io.github.lecret4.zreader.translation.glossary.GlossaryManager.getInstance();
+                    applicableTerms = (gm != null)
+                            ? gm.resolveApplicableTerms(SettingContext.workInfo())
+                            : java.util.Collections.emptyList();
+                }
+                String prompt = config.resolveWorkInfoCachePrompt(applicableTerms, origTitle);
                 transTitle = repo.getTranslation(origTitle, work.getId(), targetLang, prompt);
             }
 
             boolean hasTrans = translationEnabled && Ao3WorkItem.Data.hasValidTranslation(transTitle);
+            boolean canToggleOriginal = translationEnabled && !"ORIGINAL".equalsIgnoreCase(presentation)
+                    && ("TITLE_TRANSLATION".equalsIgnoreCase(presentation)
+                    ? !origPrefix.equals(transPrefix)
+                    : (hasTrans || !origPrefix.equals(transPrefix)));
+            boolean showOriginal = canToggleOriginal && work.isShowingOriginalSeries(i);
 
-            if ("ORIGINAL".equalsIgnoreCase(presentation)) {
-                // 仅原文
+            String effClick = resolveEffectiveAction(config.seriesClickAction, canToggleOriginal);
+            String effLongPress = resolveEffectiveAction(config.seriesLongPressAction, canToggleOriginal);
+            boolean itemInteractive = Ao3CardRenderConfig.isActionActive(effClick)
+                    || Ao3CardRenderConfig.isActionActive(effLongPress);
+            if (itemInteractive) {
+                anyInteractive = true;
+            }
+
+            if (showOriginal || "ORIGINAL".equalsIgnoreCase(presentation) || !translationEnabled) {
                 int pStart = ssb.length();
                 ssb.append(origPrefix);
                 int pEnd = ssb.length();
@@ -1162,13 +1715,9 @@ public class Ao3WorkAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
                 int tEnd = ssb.length();
                 ssb.setSpan(new ForegroundColorSpan(palette.accent), tStart, tEnd, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
                 SolidUnderlineSpan span = new SolidUnderlineSpan(holder.tvSeries, palette.accent, strokeWidthPx, underlineOffsetPx);
-                span.setClickable(clickable);
-                if (clickable && actionListener != null) {
-                    span.setClickListener(v -> actionListener.onSeriesClick(targetSeries));
-                }
+                configureInteractiveSpan(span, effClick, effLongPress, spanPayload, clickListener, longClickListener);
                 ssb.setSpan(span, tStart, tEnd, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
             } else if ("TITLE_TRANSLATION".equalsIgnoreCase(presentation)) {
-                // 仅译文(标题): 只有 "Part N of " 会被翻译，系列名称不会被翻译
                 int pStart = ssb.length();
                 ssb.append(transPrefix);
                 int pEnd = ssb.length();
@@ -1179,13 +1728,9 @@ public class Ao3WorkAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
                 int tEnd = ssb.length();
                 ssb.setSpan(new ForegroundColorSpan(palette.accent), tStart, tEnd, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
                 SolidUnderlineSpan span = new SolidUnderlineSpan(holder.tvSeries, palette.accent, strokeWidthPx, underlineOffsetPx);
-                span.setClickable(clickable);
-                if (clickable && actionListener != null) {
-                    span.setClickListener(v -> actionListener.onSeriesClick(targetSeries));
-                }
+                configureInteractiveSpan(span, effClick, effLongPress, spanPayload, clickListener, longClickListener);
                 ssb.setSpan(span, tStart, tEnd, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
             } else if ("BILINGUAL".equalsIgnoreCase(presentation)) {
-                // 双语对照: 原文行与译文行
                 int pStart1 = ssb.length();
                 ssb.append(origPrefix);
                 int pEnd1 = ssb.length();
@@ -1196,10 +1741,7 @@ public class Ao3WorkAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
                 int tEnd1 = ssb.length();
                 ssb.setSpan(new ForegroundColorSpan(palette.accent), tStart1, tEnd1, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
                 SolidUnderlineSpan span1 = new SolidUnderlineSpan(holder.tvSeries, palette.accent, strokeWidthPx, underlineOffsetPx);
-                span1.setClickable(clickable);
-                if (clickable && actionListener != null) {
-                    span1.setClickListener(v -> actionListener.onSeriesClick(targetSeries));
-                }
+                configureInteractiveSpan(span1, effClick, effLongPress, spanPayload, clickListener, longClickListener);
                 ssb.setSpan(span1, tStart1, tEnd1, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
 
                 ssb.append("\n");
@@ -1214,10 +1756,7 @@ public class Ao3WorkAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
                 int tEnd2 = ssb.length();
                 ssb.setSpan(new ForegroundColorSpan(palette.accent), tStart2, tEnd2, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
                 SolidUnderlineSpan span2 = new SolidUnderlineSpan(holder.tvSeries, palette.accent, strokeWidthPx, underlineOffsetPx);
-                span2.setClickable(clickable);
-                if (clickable && actionListener != null) {
-                    span2.setClickListener(v -> actionListener.onSeriesClick(targetSeries));
-                }
+                configureInteractiveSpan(span2, effClick, effLongPress, spanPayload, clickListener, longClickListener);
                 ssb.setSpan(span2, tStart2, tEnd2, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
             } else {
                 // 仅译文 (TRANSLATION)
@@ -1232,25 +1771,20 @@ public class Ao3WorkAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
                 int tEnd = ssb.length();
                 ssb.setSpan(new ForegroundColorSpan(palette.accent), tStart, tEnd, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
                 SolidUnderlineSpan span = new SolidUnderlineSpan(holder.tvSeries, palette.accent, strokeWidthPx, underlineOffsetPx);
-                span.setClickable(clickable);
-                if (clickable && actionListener != null) {
-                    span.setClickListener(v -> actionListener.onSeriesClick(targetSeries));
-                }
+                configureInteractiveSpan(span, effClick, effLongPress, spanPayload, clickListener, longClickListener);
                 ssb.setSpan(span, tStart, tEnd, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
             }
         }
 
         holder.tvSeries.setText(ssb);
 
-        // 仅系列名称支持超链接触摸效果与点击跳转，容器不拦截且无水波纹
+        // 仅系列名称支持超链接触摸效果与点击/长按事件，容器不拦截且无水波纹
         holder.layoutSeriesContainer.setBackground(null);
         holder.layoutSeriesContainer.setClickable(false);
         holder.layoutSeriesContainer.setFocusable(false);
         holder.layoutSeriesContainer.setOnClickListener(null);
 
-        holder.tvSeries.setOnTouchListener(LinkTouchListener.getInstance());
-        holder.tvSeries.setClickable(false);
-        holder.tvSeries.setFocusable(false);
+        configureInteractiveTextView(holder.tvSeries, anyInteractive);
     }
 
     /**
@@ -1341,6 +1875,7 @@ public class Ao3WorkAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
     public static class WorkViewHolder extends RecyclerView.ViewHolder {
         View cardRoot;
         View layoutCardInner;
+        View layoutCardContent;
         View layoutWorkTopRow;
         View quadrantBox;
         TextView tvRating;
@@ -1369,11 +1904,17 @@ public class Ao3WorkAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
         ImageView ivActionReadIcon;
         TextView tvActionReadText;
         ThemePalette appliedPalette;
+        int appliedCardBgOpacity = -1;
+        boolean appliedHideBorder = false;
+        int appliedBorderOpacity = -1;
+        int appliedHorizontalMarginDp = -1;
+        int appliedVerticalSpacingDp = -1;
 
         public WorkViewHolder(@NonNull View itemView) {
             super(itemView);
             cardRoot = itemView.findViewById(R.id.card_ao3_work);
             layoutCardInner = itemView.findViewById(R.id.layout_card_inner);
+            layoutCardContent = itemView.findViewById(R.id.layout_card_content);
             layoutWorkTopRow = itemView.findViewById(R.id.layout_work_top_row);
             quadrantBox = itemView.findViewById(R.id.ao3_status_quadrant_box);
             tvRating = itemView.findViewById(R.id.tv_quadrant_rating);

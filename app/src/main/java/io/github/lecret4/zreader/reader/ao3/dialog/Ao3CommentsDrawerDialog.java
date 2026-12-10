@@ -571,12 +571,12 @@ public class Ao3CommentsDrawerDialog extends ZReaderBottomSheetDialog implements
             vDragHandle.setBackground(Ao3ChapterFeedbackNode.buildRoundedRectBg(palette.divider, 0, 999, 0, styler.density));
         }
         if (tvTitle != null) {
-            tvTitle.setTypeface(styler.tf, Typeface.BOLD);
+            styler.applyTypeface(tvTitle, Typeface.BOLD);
             tvTitle.setLetterSpacing(styler.letterSpacing);
             tvTitle.setTextColor(palette.textHeavy);
         }
         if (tvPageTag != null) {
-            tvPageTag.setTypeface(styler.tf, Typeface.NORMAL);
+            styler.applyTypeface(tvPageTag, Typeface.NORMAL);
             tvPageTag.setLetterSpacing(styler.letterSpacing);
             tvPageTag.setTextColor(palette.textLight);
         }
@@ -593,7 +593,7 @@ public class Ao3CommentsDrawerDialog extends ZReaderBottomSheetDialog implements
             layoutLoading.setPadding(styler.padH, styler.dpToPx(16), styler.padH, styler.dpToPx(16));
         }
         if (tvLoadingHint != null) {
-            tvLoadingHint.setTypeface(styler.tf, Typeface.NORMAL);
+            styler.applyTypeface(tvLoadingHint, Typeface.NORMAL);
             tvLoadingHint.setLetterSpacing(styler.letterSpacing);
             tvLoadingHint.setTextColor(palette.textSub);
         }
@@ -603,17 +603,17 @@ public class Ao3CommentsDrawerDialog extends ZReaderBottomSheetDialog implements
         }
         if (ivErrorIcon != null) ivErrorIcon.setColorFilter(palette.errorInfo);
         if (tvErrorTitle != null) {
-            tvErrorTitle.setTypeface(styler.tf, Typeface.BOLD);
+            styler.applyTypeface(tvErrorTitle, Typeface.BOLD);
             tvErrorTitle.setLetterSpacing(styler.letterSpacing);
             tvErrorTitle.setTextColor(palette.textHeavy);
         }
         if (tvErrorMsg != null) {
-            tvErrorMsg.setTypeface(styler.tf, Typeface.NORMAL);
+            styler.applyTypeface(tvErrorMsg, Typeface.NORMAL);
             tvErrorMsg.setLetterSpacing(styler.letterSpacing);
             tvErrorMsg.setTextColor(palette.textSub);
         }
         if (btnErrorRetry != null) {
-            btnErrorRetry.setTypeface(styler.tf, Typeface.NORMAL);
+            styler.applyTypeface(btnErrorRetry, Typeface.NORMAL);
             btnErrorRetry.setLetterSpacing(styler.letterSpacing);
             btnErrorRetry.setTextColor(palette.textHeavy);
             btnErrorRetry.setBackground(Ao3ChapterFeedbackNode.buildRoundedRectBg(Color.TRANSPARENT, palette.divider, 999, 1, styler.density));
@@ -625,12 +625,12 @@ public class Ao3CommentsDrawerDialog extends ZReaderBottomSheetDialog implements
         }
         if (ivEmptyIcon != null) ivEmptyIcon.setColorFilter(palette.textLight);
         if (tvEmptyMsg != null) {
-            tvEmptyMsg.setTypeface(styler.tf, Typeface.BOLD);
+            styler.applyTypeface(tvEmptyMsg, Typeface.BOLD);
             tvEmptyMsg.setLetterSpacing(styler.letterSpacing);
             tvEmptyMsg.setTextColor(palette.textHeavy);
         }
         if (tvEmptyDesc != null) {
-            tvEmptyDesc.setTypeface(styler.tf, Typeface.NORMAL);
+            styler.applyTypeface(tvEmptyDesc, Typeface.NORMAL);
             tvEmptyDesc.setLetterSpacing(styler.letterSpacing);
             tvEmptyDesc.setTextColor(palette.textLight);
         }

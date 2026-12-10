@@ -234,13 +234,18 @@ public class TranslationCoordinator {
 
     @NonNull
     private String resolveWorkId(@NonNull TranslatableUnit unit) {
+        return resolveWorkId(unit, this.settingContext);
+    }
+
+    @NonNull
+    private String resolveWorkId(@NonNull TranslatableUnit unit, @NonNull SettingContext ctx) {
         if (!unit.getWorkId().isEmpty()) {
             return unit.getWorkId();
         }
-        if (fallbackWorkId != null && !fallbackWorkId.isEmpty()) {
+        if (ctx == this.settingContext && fallbackWorkId != null && !fallbackWorkId.isEmpty()) {
             return fallbackWorkId;
         }
-        String bookUri = settingContext.getBookUri();
+        String bookUri = ctx.getBookUri();
         return bookUri != null ? bookUri : "";
     }
 
@@ -375,6 +380,202 @@ public class TranslationCoordinator {
         enqueueBatchInternal(units, priority, minPos, maxPos);
     }
 
+    /**
+     * 仅从本地翻译缓存预水合指定单元列表（不触发状态回调、不入队远端翻译、不写入 BatchUpdateBuffer）。
+     * 适用于首屏/锚点卡片在 Adapter 绑定前完成缓存装配，避免先渲染原文再闪切译文。
+     */
+    public void hydrateCachedUnits(@Nullable List<? extends TranslatableUnit> units,
+                                   @Nullable SettingContext targetContext) {
+        hydrateOrWarmUnits(units, targetContext, true);
+    }
+
+    /**
+     * 仅预热指定单元列表在 TranslationRepository L1 内存缓存中的译文条目，不修改单元自身状态。
+     * 适用于后台线程提前预热持久化对象，避免与 UI 线程共享实例产生并发读写竞争。
+     */
+    public void warmCacheForUnits(@Nullable List<? extends TranslatableUnit> units,
+                                  @Nullable SettingContext targetContext) {
+        hydrateOrWarmUnits(units, targetContext, false);
+    }
+
+    private void hydrateOrWarmUnits(@Nullable List<? extends TranslatableUnit> units,
+                                    @Nullable SettingContext targetContext,
+                                    boolean applyToUnits) {
+        if (units == null || units.isEmpty()) {
+            return;
+        }
+        SettingContext ctx = (targetContext != null) ? targetContext : SettingContext.global();
+        SettingManager sm = getSettingsManager();
+        TranslationRepository repo = getRepository();
+        if (!applyToUnits && (repo == null || repo.isBackingStoreKnownEmpty())) {
+            return;
+        }
+        String targetLang = TranslationUtils.resolveEffectiveTargetLanguageCode(sm, ctx);
+        Language targetLanguage = Language.from(targetLang);
+
+        List<TranslatableUnit> candidates = new ArrayList<>(units.size());
+        for (TranslatableUnit unit : units) {
+            if (unit == null || unit.getOriginalData() == null) {
+                continue;
+            }
+            if (unit.isTranslated() || !unit.isTranslationEnabled(sm, ctx)) {
+                continue;
+            }
+            if (applyToUnits) {
+                if (unit.getTranslationData() == null) {
+                    unit.setTranslationData(unit.createTranslationSkeleton(targetLang));
+                }
+                Translatable originalData = unit.getOriginalData();
+                if (originalData.isFixedInfoTranslated() && originalData.isPayloadEmpty()) {
+                    unit.setTranslationStatus(TranslationStatus.TRANSLATED);
+                    continue;
+                }
+            }
+            candidates.add(unit);
+        }
+        if (candidates.isEmpty()) {
+            return;
+        }
+
+        applyCachedTranslationsBatch(candidates, ctx, sm, repo, targetLang, targetLanguage, applyToUnits, false);
+    }
+
+    private void applyCachedTranslationsBatch(@NonNull List<TranslatableUnit> units,
+                                              @NonNull SettingContext ctx,
+                                              @Nullable SettingManager sm,
+                                              @Nullable TranslationRepository repo,
+                                              @NonNull String targetLang,
+                                              @NonNull Language targetLanguage,
+                                              boolean applyToUnits,
+                                              boolean notifyOnFullHit) {
+        if (units.isEmpty()) {
+            return;
+        }
+
+        class PendingSlot {
+            final int unitIdx;
+            final int slotIndex;
+            final String rawText;
+
+            PendingSlot(int unitIdx, int slotIndex, String rawText) {
+                this.unitIdx = unitIdx;
+                this.slotIndex = slotIndex;
+                this.rawText = rawText;
+            }
+        }
+
+        List<List<String>> cachedLists = new ArrayList<>(units.size());
+        boolean[] anyHit = new boolean[units.size()];
+
+        Map<String, List<PendingSlot>> queryByGroup = new LinkedHashMap<>();
+        Map<String, String> groupWorkIds = new HashMap<>();
+        Map<String, String> groupPrompts = new HashMap<>();
+        Map<String, java.util.Set<String>> groupDistinctTexts = new HashMap<>();
+
+        for (int uIdx = 0; uIdx < units.size(); uIdx++) {
+            TranslatableUnit unit = units.get(uIdx);
+            Translatable originalData = unit.getOriginalData();
+            Translatable translationData = unit.getTranslationData();
+            if (originalData == null || (applyToUnits && translationData == null)) {
+                cachedLists.add(null);
+                continue;
+            }
+
+            List<String> rawItems = originalData.getTranslatableTexts(translationData, targetLanguage, ctx);
+            if (rawItems == null || rawItems.isEmpty()) {
+                cachedLists.add(null);
+                continue;
+            }
+
+            List<String> cachedList = applyToUnits
+                    ? new ArrayList<>(Collections.nCopies(rawItems.size(), (String) null))
+                    : null;
+            cachedLists.add(cachedList);
+            String workId = resolveWorkId(unit, ctx);
+
+            for (int i = 0; i < rawItems.size(); i++) {
+                String raw = rawItems.get(i);
+                if (raw == null) {
+                    continue;
+                }
+                if (!TranslationValuator.hasTranslationValue(raw, targetLanguage)) {
+                    if (applyToUnits) {
+                        translationData.applyTranslation(i, Translatable.SKIPPED);
+                    }
+                    continue;
+                }
+                if (repo != null) {
+                    String slotWorkId = unit.getWorkIdForSlot(i, workId);
+                    String slotPrompt = TranslationUtils.resolveEffectivePromptForCache(
+                            sm, ctx, targetLanguage, raw);
+                    String groupKey = slotWorkId + "\0" + (slotPrompt != null ? slotPrompt : "");
+                    if (!groupWorkIds.containsKey(groupKey)) {
+                        groupWorkIds.put(groupKey, slotWorkId);
+                        groupPrompts.put(groupKey, slotPrompt);
+                        groupDistinctTexts.put(groupKey, new java.util.LinkedHashSet<>());
+                    }
+                    groupDistinctTexts.get(groupKey).add(raw);
+                    queryByGroup.computeIfAbsent(groupKey, k -> new ArrayList<>())
+                            .add(new PendingSlot(uIdx, i, raw));
+                }
+            }
+        }
+
+        if (repo != null && !queryByGroup.isEmpty()) {
+            for (Map.Entry<String, List<PendingSlot>> entry : queryByGroup.entrySet()) {
+                String groupKey = entry.getKey();
+                List<String> queryTexts = new ArrayList<>(groupDistinctTexts.get(groupKey));
+                if (queryTexts.isEmpty()) {
+                    continue;
+                }
+                Map<String, String> hitMap = repo.getTranslationsBatch(
+                        queryTexts, groupWorkIds.get(groupKey), targetLang, groupPrompts.get(groupKey));
+                if (applyToUnits && !hitMap.isEmpty()) {
+                    for (PendingSlot slot : entry.getValue()) {
+                        String cached = hitMap.get(slot.rawText);
+                        if (cached != null && !cached.trim().isEmpty()) {
+                            cachedLists.get(slot.unitIdx).set(slot.slotIndex, cached.trim());
+                            anyHit[slot.unitIdx] = true;
+                        }
+                    }
+                }
+            }
+        }
+
+        if (!applyToUnits) {
+            return;
+        }
+
+        for (int uIdx = 0; uIdx < units.size(); uIdx++) {
+            TranslatableUnit unit = units.get(uIdx);
+            Translatable translationData = unit.getTranslationData();
+            if (translationData == null) {
+                continue;
+            }
+            List<String> cachedList = cachedLists.get(uIdx);
+            if (anyHit[uIdx] && cachedList != null) {
+                translationData.applyTranslations(cachedList);
+                if (unit instanceof Ao3Node && ((Ao3Node) unit).getNodeType() == Ao3NodeType.PARAGRAPH) {
+                    for (String hitText : cachedList) {
+                        if (hitText != null && !hitText.trim().isEmpty()) {
+                            recordParagraphContextTranslation(unit, hitText, false);
+                            break;
+                        }
+                    }
+                }
+            }
+
+            if (unit.isFullyTranslated(targetLanguage, ctx)) {
+                unit.setTranslationStatus(TranslationStatus.TRANSLATED);
+                if (notifyOnFullHit) {
+                    notifyUnitStatusChanged(unit);
+                    String workId = resolveWorkId(unit, ctx);
+                    batchBuffer.enqueue(BatchUpdateBuffer.DeliveredItem.forUnit(unit, workId));
+                }
+            }
+        }
+    }
+
     private synchronized void enqueueBatchInternal(@Nullable List<? extends TranslatableUnit> units,
                                                    long priority,
                                                    int minPos,
@@ -401,6 +602,7 @@ public class TranslationCoordinator {
         }
 
         // Stage 2: 针对纯固定信息且无内容荷载的节点（如分隔线等），直接设为 TRANSLATED 并交付
+        List<TranslatableUnit> unitsForCacheLookup = new ArrayList<>(validUnits.size());
         for (TranslatableUnit unit : validUnits) {
             Translatable originalData = unit.getOriginalData();
             if (originalData != null && originalData.isFixedInfoTranslated() && originalData.isPayloadEmpty()) {
@@ -408,90 +610,15 @@ public class TranslationCoordinator {
                 notifyUnitStatusChanged(unit);
                 String workId = resolveWorkId(unit);
                 batchBuffer.enqueue(BatchUpdateBuffer.DeliveredItem.forUnit(unit, workId));
+            } else {
+                unitsForCacheLookup.add(unit);
             }
         }
 
         // Stage 3: 本地缓存批量查询与空值价值判定 (Cache & Valuator Filtering)
-        TranslationRepository repo = getRepository();
-        for (TranslatableUnit unit : validUnits) {
-            Translatable originalData = unit.getOriginalData();
-            Translatable translationData = unit.getTranslationData();
-            if (originalData == null || translationData == null) continue;
-
-            String workId = resolveWorkId(unit);
-
-            List<String> rawItems = originalData.getTranslatableTexts(translationData, targetLanguage, settingContext);
-            if (rawItems != null && !rawItems.isEmpty()) {
-                List<String> cachedList = new ArrayList<>(Collections.nCopies(rawItems.size(), (String) null));
-                Map<String, List<Integer>> queryByGroup = new LinkedHashMap<>();
-                Map<String, String> groupWorkIds = new HashMap<>();
-                Map<String, String> groupPrompts = new HashMap<>();
-
-                for (int i = 0; i < rawItems.size(); i++) {
-                    String raw = rawItems.get(i);
-                    if (raw == null) {
-                        continue;
-                    }
-                    if (!TranslationValuator.hasTranslationValue(raw, targetLanguage)) {
-                        translationData.applyTranslation(i, Translatable.SKIPPED);
-                        continue;
-                    }
-                    if (repo != null) {
-                        String slotWorkId = unit.getWorkIdForSlot(i, workId);
-                        String slotPrompt = TranslationUtils.resolveEffectivePromptForCache(
-                                getSettingsManager(), settingContext, targetLanguage, raw);
-                        String groupKey = slotWorkId + "\0" + (slotPrompt != null ? slotPrompt : "");
-                        if (!groupWorkIds.containsKey(groupKey)) {
-                            groupWorkIds.put(groupKey, slotWorkId);
-                            groupPrompts.put(groupKey, slotPrompt);
-                        }
-                        queryByGroup.computeIfAbsent(groupKey, k -> new ArrayList<>()).add(i);
-                    }
-                }
-
-                boolean anyHit = false;
-                if (repo != null && !queryByGroup.isEmpty()) {
-                    for (Map.Entry<String, List<Integer>> entry : queryByGroup.entrySet()) {
-                        String groupKey = entry.getKey();
-                        String slotWorkId = groupWorkIds.get(groupKey);
-                        String slotPrompt = groupPrompts.get(groupKey);
-                        List<Integer> indices = entry.getValue();
-                        List<String> groupTexts = new ArrayList<>(indices.size());
-                        for (int idx : indices) {
-                            groupTexts.add(rawItems.get(idx));
-                        }
-                        Map<String, String> hitMap = repo.getTranslationsBatch(groupTexts, slotWorkId, targetLang, slotPrompt);
-                        if (!hitMap.isEmpty()) {
-                            for (int idx : indices) {
-                                String cached = hitMap.get(rawItems.get(idx));
-                                if (cached != null && !cached.trim().isEmpty()) {
-                                    cachedList.set(idx, cached.trim());
-                                    anyHit = true;
-                                }
-                            }
-                        }
-                    }
-                }
-
-                if (anyHit) {
-                    translationData.applyTranslations(cachedList);
-                    if (unit instanceof Ao3Node && ((Ao3Node) unit).getNodeType() == Ao3NodeType.PARAGRAPH) {
-                        for (String hitText : cachedList) {
-                            if (hitText != null && !hitText.trim().isEmpty()) {
-                                recordParagraphContextTranslation(unit, hitText, false);
-                                break;
-                            }
-                        }
-                    }
-                }
-            }
-
-            if (unit.isFullyTranslated(targetLanguage, settingContext)) {
-                unit.setTranslationStatus(TranslationStatus.TRANSLATED);
-                notifyUnitStatusChanged(unit);
-                batchBuffer.enqueue(BatchUpdateBuffer.DeliveredItem.forUnit(unit, workId));
-            }
-        }
+        applyCachedTranslationsBatch(
+                unitsForCacheLookup, settingContext, getSettingsManager(), getRepository(),
+                targetLang, targetLanguage, true, true);
 
         boolean isImmediate = (priority >= PRIORITY_IMMEDIATE);
 
@@ -787,7 +914,7 @@ public class TranslationCoordinator {
                                 R.string.trans_err_batch_count_mismatch,
                                 textsToTranslate.size(),
                                 results.size());
-                        String errMsg = mismatchText.resolveOrNullContext(AppServices.getAppContext());
+                        String errMsg = mismatchText.resolveOrNullContext(AppServices.getLocalizedAppContext());
                         io.github.lecret4.zreader.log.ErrorLogManager.getInstance().recordTranslationAggregationFailure(
                                 UiText.res(R.string.error_src_batch_validation),
                                 mismatchText,
@@ -847,7 +974,7 @@ public class TranslationCoordinator {
                                             UiText.res(R.string.trans_err_partial_incomplete));
                                 }
                                 u.setErrorInfo(UiText.res(R.string.trans_err_partial_incomplete)
-                                        .resolveOrNullContext(AppServices.getAppContext()));
+                                        .resolveOrNullContext(AppServices.getLocalizedAppContext()));
                                 u.setTranslationStatus(TranslationStatus.ERROR);
                             }
                             notifyUnitStatusChanged(u);
@@ -1395,6 +1522,9 @@ public class TranslationCoordinator {
             int maxChars,
             @Nullable SettingManager sm) {
         if (rangeStart > rangeEnd) return;
+        boolean commentsPartEnabled = TranslationUtils.isPartEnabled(sm, settingContext, "comments");
+        if (!commentsPartEnabled) return;
+
         List<Ao3CommentUnit> currentSlice = new ArrayList<>();
         int currentChars = 0;
         int sliceMinPos = -1;
@@ -1405,8 +1535,7 @@ public class TranslationCoordinator {
             boolean eligible = unit != null
                     && !unit.isFullyTranslated(settingContext)
                     && !unit.isTranslating()
-                    && !unit.isError()
-                    && unit.isTranslationEnabled(sm, settingContext);
+                    && !unit.isError();
             if (!eligible) {
                 if (!currentSlice.isEmpty()) {
                     enqueueBatch(currentSlice, sliceMinPos, sliceMaxPos, firstPos, lastPos);
@@ -1614,9 +1743,9 @@ public class TranslationCoordinator {
             }
         }
 
-        String preHeader = resolveContextHeader(R.string.prompt_context_pre_header, "[前文]:");
-        String postHeader = resolveContextHeader(R.string.prompt_context_post_header, "[后文]:");
-        String mergedHeader = resolveContextHeader(R.string.prompt_context_merged_header, "[上下文]:");
+        String preHeader = resolveContextHeader(R.string.prompt_context_pre_header, "[Previous Context]:");
+        String postHeader = resolveContextHeader(R.string.prompt_context_post_header, "[Following Context]:");
+        String mergedHeader = resolveContextHeader(R.string.prompt_context_merged_header, "[Context]:");
 
         boolean mergeWithTarget = (postWindow > TranslationConstants.MEDIUM_POST_MERGE_THRESHOLD)
                 && !postSnippets.isEmpty();
@@ -1676,7 +1805,7 @@ public class TranslationCoordinator {
                     cacheScope
             );
             if (preText == null || preText.trim().isEmpty()) return null;
-            String preHeader = resolveContextHeader(R.string.prompt_context_pre_header, "[前文]:");
+            String preHeader = resolveContextHeader(R.string.prompt_context_pre_header, "[Previous Context]:");
             return preHeader + "\n" + preText.trim();
         }
 
@@ -1689,7 +1818,7 @@ public class TranslationCoordinator {
                 postScope
         );
         if (mergedText == null || mergedText.trim().isEmpty()) return null;
-        String mergedHeader = resolveContextHeader(R.string.prompt_context_merged_header, "[上下文]:");
+        String mergedHeader = resolveContextHeader(R.string.prompt_context_merged_header, "[Context]:");
         return mergedHeader + "\n" + mergedText.trim();
     }
 
@@ -1864,12 +1993,12 @@ public class TranslationCoordinator {
                 body.append(cleanPost);
             }
             if (body.length() == 0) return null;
-            String mergedHeader = resolveContextHeader(R.string.prompt_context_merged_header, "[上下文]:");
+            String mergedHeader = resolveContextHeader(R.string.prompt_context_merged_header, "[Context]:");
             return mergedHeader + "\n" + body.toString();
         }
 
         if (body.length() == 0) return null;
-        String preHeader = resolveContextHeader(R.string.prompt_context_pre_header, "[前文]:");
+        String preHeader = resolveContextHeader(R.string.prompt_context_pre_header, "[Previous Context]:");
         return preHeader + "\n" + body.toString();
     }
 
@@ -2052,7 +2181,7 @@ public class TranslationCoordinator {
 
     @NonNull
     private String resolveContextHeader(@androidx.annotation.StringRes int resId, @NonNull String fallback) {
-        android.content.Context ctx = AppServices.getAppContext();
+        android.content.Context ctx = AppServices.getLocalizedAppContext();
         if (ctx != null) {
             try {
                 String value = ctx.getString(resId);
@@ -2135,8 +2264,7 @@ public class TranslationCoordinator {
     }
 
     private String getParaTargetLang() {
-        SettingManager sm = getSettingsManager();
-        return sm != null ? sm.get(SettingKey.TRANS_TARGET_LANG, String.class, settingContext, "zh-CN") : "zh-CN";
+        return TranslationUtils.resolveEffectiveTargetLanguageCode(getSettingsManager(), settingContext);
     }
 
     public String resolvePrompt() {

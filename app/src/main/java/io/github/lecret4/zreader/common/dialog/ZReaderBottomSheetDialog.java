@@ -244,6 +244,7 @@ public class ZReaderBottomSheetDialog extends BottomSheetDialog implements Thema
     protected void onStart() {
         super.onStart();
         applyDialogNavigationBar(resolveActivePalette());
+        io.github.lecret4.zreader.common.ui.AppBrightnessHelper.applyToWindow(getContext(), getWindow());
     }
 
     @Override

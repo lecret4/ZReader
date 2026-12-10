@@ -407,7 +407,7 @@ public class GoogleMlKitTranslationService implements ITranslationService {
     public void testAvailability(@Nullable SettingContext settingCtx, TranslationCallback<TestResult> callback) {
         long startTime = System.currentTimeMillis();
         SettingManager settings = AppServices.getSettingManager();
-        String targetStr = (settings != null) ? settings.get(SettingKey.TRANS_TARGET_LANG, String.class, settingCtx, "zh-CN") : "zh-CN";
+        String targetStr = TranslationUtils.resolveEffectiveTargetLanguageCode(settings, settingCtx);
         String targetLang = mapToMlKitLanguage(targetStr);
         String sourceLang = TranslateLanguage.ENGLISH;
 
@@ -458,7 +458,7 @@ public class GoogleMlKitTranslationService implements ITranslationService {
             } else {
                 missingNamesUi = UiText.res(R.string.mlkit_lang_single, tName);
             }
-            String missingNames = missingNamesUi.resolveOrNullContext(AppServices.getAppContext());
+            String missingNames = missingNamesUi.resolveOrNullContext(AppServices.getLocalizedAppContext());
             String errorMessage = resolveStr(R.string.mlkit_err_missing_model, missingNames);
             postError(callback, errorMessage, new MissingLanguageModelException(errorMessage));
 
@@ -627,7 +627,7 @@ public class GoogleMlKitTranslationService implements ITranslationService {
     }
 
     private static String resolveStr(@androidx.annotation.StringRes int resId, Object... args) {
-        return UiText.res(resId, args).resolveOrNullContext(AppServices.getAppContext());
+        return UiText.res(resId, args).resolveOrNullContext(AppServices.getLocalizedAppContext());
     }
 
     private <T> void postSuccess(TranslationCallback<T> callback, T result) {

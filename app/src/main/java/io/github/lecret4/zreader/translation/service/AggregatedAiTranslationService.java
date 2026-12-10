@@ -82,7 +82,8 @@ public class AggregatedAiTranslationService implements ITranslationService {
                 new TranslationCallback<String>() {
                     @Override
                     public void onSuccess(String result) {
-                        callback.onSuccess(SimpleStyleCodec.wrapWholeStyles(result, extraction.wholeStyleMask));
+                        callback.onSuccess(finalizeSlotTranslation(
+                                extraction.strippedText, result, extraction.wholeStyleMask));
                     }
 
                     @Override
@@ -222,8 +223,10 @@ public class AggregatedAiTranslationService implements ITranslationService {
                             List<String> parsed = audit.toOrderedListOrThrow();
                             List<String> restored = new ArrayList<>(len);
                             for (int i = 0; i < len; i++) {
-                                restored.add(SimpleStyleCodec.wrapWholeStyles(
-                                        parsed.get(i), allExtractions.get(offset + i).wholeStyleMask));
+                                restored.add(finalizeSlotTranslation(
+                                        sliceStripped.get(i),
+                                        parsed.get(i),
+                                        allExtractions.get(offset + i).wholeStyleMask));
                             }
                             if (len < allStripped.size()) {
                                 notifyChunkSuccess(rootCallback, offset, restored);
@@ -245,8 +248,10 @@ public class AggregatedAiTranslationService implements ITranslationService {
                             for (int i = 0; i < len; i++) {
                                 String itemVal = audit.getItems().get(i);
                                 if (itemVal != null) {
-                                    partialRestored[i] = SimpleStyleCodec.wrapWholeStyles(
-                                            itemVal, allExtractions.get(offset + i).wholeStyleMask);
+                                    partialRestored[i] = finalizeSlotTranslation(
+                                            sliceStripped.get(i),
+                                            itemVal,
+                                            allExtractions.get(offset + i).wholeStyleMask);
                                 }
                             }
                             emitContiguousResolvedRuns(rootCallback, offset, partialRestored);
@@ -390,8 +395,8 @@ public class AggregatedAiTranslationService implements ITranslationService {
                 new TranslationCallback<String>() {
                     @Override
                     public void onSuccess(String result) {
-                        String restored = SimpleStyleCodec.wrapWholeStyles(
-                                result != null ? result : "", extraction.wholeStyleMask);
+                        String restored = finalizeSlotTranslation(
+                                strippedText, result, extraction.wholeStyleMask);
                         List<String> list = Collections.singletonList(restored);
                         if (totalCount > 1) {
                             notifyChunkSuccess(rootCallback, globalIndex, list);
@@ -405,6 +410,14 @@ public class AggregatedAiTranslationService implements ITranslationService {
                     }
                 }
         );
+    }
+
+    @NonNull
+    private static String finalizeSlotTranslation(@NonNull String strippedSource,
+                                                  @Nullable String rawTranslation,
+                                                  int wholeStyleMask) {
+        String repaired = SimpleStyleCodec.repairAiTranslationTags(strippedSource, rawTranslation);
+        return SimpleStyleCodec.wrapWholeStyles(repaired, wholeStyleMask);
     }
 
     @Nullable

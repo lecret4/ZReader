@@ -1,227 +1,236 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- 书架页分类下拉与标题：显示全部书籍时的默认分类名称 -->
-    <string name="v3_all_books">全部书籍</string>
+    <!-- Shelf category dropdown & title: All Books -->
+    <string name="v3_all_books">All Books</string>
 
-    <!-- 书架页列表空状态：当前书架分类下没有任何书籍时的提示文案 -->
-    <string name="v3_shelf_empty">该书架分类下暂无书籍</string>
+    <!-- Shelf empty state -->
+    <string name="v3_shelf_empty">No books in this shelf yet</string>
 
-    <!-- 书架管理：新建书架弹窗标题与创建入口文案 -->
-    <string name="v3_new_shelf">新建书架</string>
+    <!-- Shelf management: New Shelf -->
+    <string name="v3_new_shelf">New Shelf</string>
 
-    <!-- 书架管理：新建书架弹窗中的输入框提示语 -->
-    <string name="v3_input_shelf_name_hint">请输入新书架名称：</string>
+    <!-- Shelf management: New Shelf input hint -->
+    <string name="v3_input_shelf_name_hint">Enter new shelf name:</string>
 
-    <!-- 书架右上角菜单/操作：导入本地小说按钮文案 -->
-    <string name="v3_action_import_book">导入本地小说</string>
+    <!-- Shelf menu/action: Import Local Work -->
+    <string name="v3_action_import_book">Import Local Work</string>
 
-    <!-- 书架主页：顶栏书籍数量初始占位 -->
-    <string name="shelf_book_count_initial">共 0 本小说</string>
+    <!-- Shelf home: initial book count placeholder -->
+    <string name="shelf_book_count_initial">0 works</string>
 
-    <!-- 书架主页：导入/更多操作按钮的无障碍描述 -->
-    <string name="shelf_import_more_cd">导入/更多</string>
+    <!-- Shelf home: import/more button accessibility description -->
+    <string name="shelf_import_more_cd">Import / More</string>
 
-    <!-- 书架搜索栏：输入框提示文案 -->
-    <string name="shelf_search_hint">搜索书名...</string>
+    <!-- Shelf search bar hint -->
+    <string name="shelf_search_hint">Search titles...</string>
 
-    <!-- 加入书架弹窗：标识目标书架为当前书架的标签 -->
-    <string name="shelf_current_badge">当前书架</string>
+    <!-- Add to shelf dialog: current shelf badge -->
+    <string name="shelf_current_badge">Current</string>
 
-    <!-- 加入书架弹窗：单书架约束底部提示 -->
-    <string name="shelf_single_shelf_rule_hint">* 每篇作品最多只能收纳于单个书架中</string>
+    <!-- Add to shelf dialog: single-shelf constraint hint -->
+    <string name="shelf_single_shelf_rule_hint">* Each work can belong to only one shelf</string>
 
-    <!-- 加入书架弹窗：确认加入按钮文案 -->
-    <string name="shelf_confirm_add">确定加入</string>
+    <!-- Add to shelf dialog: confirm add button -->
+    <string name="shelf_confirm_add">Add</string>
 
-    <!-- 书籍长按菜单弹窗：检查更新操作说明 -->
-    <string name="book_action_check_update_desc">从 AO3 检查本作品是否有新章节或内容修订</string>
+    <!-- Book action sheet: Check Update description -->
+    <string name="book_action_check_update_desc">Check AO3 for new chapters or content updates</string>
 
-    <!-- 书籍长按菜单弹窗：重命名书籍操作说明 -->
-    <string name="book_action_rename_desc">修改书籍在书架中的显示名称（影响本地文件名）</string>
+    <!-- Book action sheet: Rename description -->
+    <string name="book_action_rename_desc">Change the display title on the shelf (also renames local file)</string>
 
-    <!-- 书籍长按菜单弹窗：移动至其它书架操作说明 -->
-    <string name="book_action_move_desc">将本书从当前书架移动至指定书架</string>
+    <!-- Book action sheet: Move description -->
+    <string name="book_action_move_desc">Move this work from the current shelf to another</string>
 
-    <!-- 书籍长按菜单弹窗：从书架移除操作说明 -->
-    <string name="book_action_remove_desc">从当前书架移出（本地原文件不受影响）</string>
+    <!-- Book action sheet: Remove description -->
+    <string name="book_action_remove_desc">Remove from this shelf (keeps local file)</string>
 
-    <!-- 书籍长按菜单弹窗：彻底删除操作说明 -->
-    <string name="book_action_delete_desc">从书架移除，并彻底删除本地磁盘文件</string>
+    <!-- Book action sheet: Delete permanently description -->
+    <string name="book_action_delete_desc">Remove from shelf and permanently delete local file</string>
 
-    <!-- 默认书架名称 -->
-    <string name="shelf_default_name">默认</string>
+    <!-- Default shelf name -->
+    <string name="shelf_default_name">Default</string>
 
-    <!-- 书架名称回退文本 -->
-    <string name="shelf_fallback_name">书架</string>
+    <!-- Shelf name fallback -->
+    <string name="shelf_fallback_name">Shelf</string>
 
-    <!-- 书架主页顶部书籍总数格式化文本 -->
-    <string name="shelf_count_works_format">共 %d 本小说</string>
+    <!-- Shelf home top bar work count -->
+    <plurals name="shelf_count_works">
+        <item quantity="one">%d work</item>
+        <item quantity="other">%d works</item>
+    </plurals>
 
-    <!-- 书架分类下拉菜单项格式（书架名 + 数量） -->
+    <!-- Shelf dropdown item format (name + count) -->
     <string name="shelf_dropdown_item_format">%1$s (%2$d)</string>
 
-    <!-- 移动书籍选择弹窗：书架藏书数量后缀 -->
-    <string name="shelf_book_count_suffix_format">%d本</string>
+    <!-- Move book dialog: shelf work count suffix -->
+    <plurals name="shelf_book_count_suffix">
+        <item quantity="one">%d work</item>
+        <item quantity="other">%d works</item>
+    </plurals>
 
-    <!-- 新建书架弹窗确认按钮 -->
-    <string name="shelf_create_btn">创建</string>
+    <!-- New shelf dialog confirm button -->
+    <string name="shelf_create_btn">Create</string>
 
-    <!-- 书架命名校检：名称为空提示 -->
-    <string name="shelf_name_empty_toast">书架名称不能为空</string>
+    <!-- Shelf name validation: empty -->
+    <string name="shelf_name_empty_toast">Shelf name cannot be empty</string>
 
-    <!-- 新建书架：同名冲突提示 -->
-    <string name="shelf_name_duplicate_hint_toast">已存在同名书架「%s」，请使用其他名称</string>
+    <!-- New shelf: duplicate name hint -->
+    <string name="shelf_name_duplicate_hint_toast">Shelf \"%s\" already exists. Please use another name.</string>
 
-    <!-- 重命名书架：同名冲突提示 -->
-    <string name="shelf_name_duplicate_toast">已存在同名书架「%s」</string>
+    <!-- Rename shelf: duplicate name -->
+    <string name="shelf_name_duplicate_toast">Shelf \"%s\" already exists</string>
 
-    <!-- 新建书架成功提示 -->
-    <string name="shelf_created_toast">书架「%s」创建成功</string>
+    <!-- New shelf created -->
+    <string name="shelf_created_toast">Shelf \"%s\" created</string>
 
-    <!-- 新建书架失败提示 -->
-    <string name="shelf_create_failed_toast">创建书架失败</string>
+    <!-- New shelf creation failed -->
+    <string name="shelf_create_failed_toast">Failed to create shelf</string>
 
-    <!-- 书架右上角更多菜单：重命名当前书架 -->
-    <string name="shelf_menu_rename_current">重命名当前书架</string>
+    <!-- Shelf overflow menu: Rename current shelf -->
+    <string name="shelf_menu_rename_current">Rename Current Shelf</string>
 
-    <!-- 书架右上角更多菜单：删除当前书架 -->
-    <string name="shelf_menu_delete_current">删除当前书架</string>
+    <!-- Shelf overflow menu: Delete current shelf -->
+    <string name="shelf_menu_delete_current">Delete Current Shelf</string>
 
-    <!-- 重命名书架弹窗标题 -->
-    <string name="shelf_rename_dialog_title">重命名书架</string>
+    <!-- Rename shelf dialog title -->
+    <string name="shelf_rename_dialog_title">Rename Shelf</string>
 
-    <!-- 书架重命名成功提示 -->
-    <string name="shelf_renamed_toast">书架已重命名为「%s」</string>
+    <!-- Shelf renamed toast -->
+    <string name="shelf_renamed_toast">Shelf renamed to \"%s\"</string>
 
-    <!-- 删除书架确认弹窗标题 -->
-    <string name="shelf_delete_dialog_title">删除书架</string>
+    <!-- Delete shelf dialog title -->
+    <string name="shelf_delete_dialog_title">Delete Shelf</string>
 
-    <!-- 删除书架确认弹窗内容（强调不删除本地原文件） -->
-    <string name="shelf_delete_dialog_msg">确定要删除书架「%s」吗？\n（注：删除书架不会影响本地原文件）</string>
+    <!-- Delete shelf dialog message -->
+    <string name="shelf_delete_dialog_msg">Delete shelf \"%s\"?\n(Note: Local files will not be deleted.)</string>
 
-    <!-- 删除书架成功提示 -->
-    <string name="shelf_deleted_toast">书架「%s」已删除</string>
+    <!-- Shelf deleted toast -->
+    <string name="shelf_deleted_toast">Shelf \"%s\" deleted</string>
 
-    <!-- 书籍长按/足迹弹窗副标题：所属书架格式 -->
-    <string name="book_belong_shelf_format">所属书架：%s</string>
+    <!-- Book action/footprint subtitle: current shelf -->
+    <string name="book_belong_shelf_format">Shelf: %s</string>
 
-    <!-- 从书架移除书籍成功提示 -->
-    <string name="book_removed_from_shelf_toast">已从「%1$s」移除《%2$s》</string>
+    <!-- Removed from shelf toast -->
+    <string name="book_removed_from_shelf_toast">Removed \"%2$s\" from \"%1$s\"</string>
 
-    <!-- 重命名书籍弹窗标题 -->
-    <string name="book_rename_dialog_title">重命名书籍</string>
+    <!-- Rename book dialog title -->
+    <string name="book_rename_dialog_title">Rename Book</string>
 
-    <!-- 重命名书籍校验：名称为空提示 -->
-    <string name="book_name_empty_toast">书籍名称不能为空</string>
+    <!-- Rename book validation: empty -->
+    <string name="book_name_empty_toast">Book name cannot be empty</string>
 
-    <!-- 重命名书籍成功提示 -->
-    <string name="book_renamed_toast">已将书籍重命名为《%s》</string>
+    <!-- Book renamed toast -->
+    <string name="book_renamed_toast">Renamed to \"%s\"</string>
 
-    <!-- 重命名书籍失败提示 -->
-    <string name="book_rename_failed_toast">重命名失败</string>
+    <!-- Book rename failed toast -->
+    <string name="book_rename_failed_toast">Rename failed</string>
 
-    <!-- 移动书籍提示：暂无其它目标书架 -->
-    <string name="book_move_no_other_shelf_toast">暂无其它书架可供移动，请先在主页创建新书架</string>
+    <!-- Move book: no other shelves -->
+    <string name="book_move_no_other_shelf_toast">No other shelves available. Create one on the Shelf tab first.</string>
 
-    <!-- 移动书籍成功提示 -->
-    <string name="book_moved_toast">已将《%1$s》移动至「%2$s」</string>
+    <!-- Book moved toast -->
+    <string name="book_moved_toast">Moved \"%1$s\" to \"%2$s\"</string>
 
-    <!-- 移动书籍失败提示 -->
-    <string name="book_move_failed_toast">移动失败</string>
+    <!-- Book move failed toast -->
+    <string name="book_move_failed_toast">Move failed</string>
 
-    <!-- 彻底删除书籍二次确认弹窗标题 -->
-    <string name="book_delete_dialog_title">删除书籍</string>
+    <!-- Permanent delete book dialog title -->
+    <string name="book_delete_dialog_title">Delete Book</string>
 
-    <!-- 彻底删除书籍二次确认弹窗内容 -->
-    <string name="book_delete_dialog_msg">确定要彻底删除《%s》吗？\n\n该操作将从书架移除本书，并永久删除本地文件，且无法撤销。</string>
+    <!-- Permanent delete work dialog message -->
+    <string name="book_delete_dialog_msg">Permanently delete \"%s\"?\n\nThis removes this work from the shelf and deletes the local file permanently. This cannot be undone.</string>
 
-    <!-- 彻底删除书籍确认按钮 -->
-    <string name="book_delete_confirm_btn">彻底删除</string>
+    <!-- Permanent delete book confirm button -->
+    <string name="book_delete_confirm_btn">Delete Permanently</string>
 
-    <!-- 彻底删除书籍成功提示 -->
-    <string name="book_deleted_toast">已删除《%s》及本地文件</string>
+    <!-- Permanent delete book success toast -->
+    <string name="book_deleted_toast">Deleted \"%s\" and its local file</string>
 
-    <!-- 彻底删除书籍失败提示 -->
-    <string name="book_delete_failed_toast">删除失败</string>
+    <!-- Permanent delete book failed toast -->
+    <string name="book_delete_failed_toast">Delete failed</string>
 
-    <!-- 加入/移动书架底部弹窗：移动模式标题 -->
-    <string name="shelf_move_sheet_title">移动至书架</string>
+    <!-- Add/Move shelf bottom sheet: Move mode title -->
+    <string name="shelf_move_sheet_title">Move to Shelf</string>
 
-    <!-- 加入/移动书架底部弹窗：移动模式副标题 -->
-    <string name="shelf_move_sheet_subtitle">《%1$s》当前位于「%2$s」，可移动至其它书架：</string>
+    <!-- Add/Move shelf bottom sheet: Move mode subtitle -->
+    <string name="shelf_move_sheet_subtitle">\"%1$s\" is currently in \"%2$s\". Choose another shelf:</string>
 
-    <!-- 加入/移动书架底部弹窗：加入模式副标题 -->
-    <string name="shelf_add_sheet_subtitle">选择将《%s》收纳至以下书架：</string>
+    <!-- Add/Move shelf bottom sheet: Add mode subtitle -->
+    <string name="shelf_add_sheet_subtitle">Add \"%s\" to a shelf:</string>
 
-    <!-- 加入/移动书架底部弹窗：多书架移动规则提示 -->
-    <string name="shelf_rule_hint_can_move">* 每篇作品仅可放于单个书架中，选择其它书架将移动它</string>
+    <!-- Add/Move shelf bottom sheet: multi-shelf move rule -->
+    <string name="shelf_rule_hint_can_move">* Each work can belong to only one shelf; selecting another shelf will move it</string>
 
-    <!-- 加入/移动书架底部弹窗：仅单个书架限制提示 -->
-    <string name="shelf_rule_hint_only_one">* 当前仅有一个书架，无法为该作品额外添加其它书架</string>
+    <!-- Add/Move shelf bottom sheet: single-shelf limit -->
+    <string name="shelf_rule_hint_only_one">* Only one shelf exists; cannot add to another shelf</string>
 
-    <!-- 加入/移动书架底部弹窗：无可用书架空提示 -->
-    <string name="shelf_empty_hint">暂无书架，请先在主页创建书架后再添加</string>
+    <!-- Add/Move shelf bottom sheet: empty shelves hint -->
+    <string name="shelf_empty_hint">No shelves found. Please create a shelf on the home tab first.</string>
 
-    <!-- 加入/移动书架底部弹窗：确认移动到所选书架按钮 -->
-    <string name="shelf_confirm_move">移动到该书架</string>
+    <!-- Add/Move shelf bottom sheet: confirm move button -->
+    <string name="shelf_confirm_move">Move Here</string>
 
-    <!-- 加入/移动书架校验：未选择目标书架 -->
-    <string name="shelf_select_target_toast">请选择目标书架</string>
+    <!-- Add/Move shelf validation: no shelf selected -->
+    <string name="shelf_select_target_toast">Please select a target shelf</string>
 
-    <!-- 加入/移动书架校验：目标书架不存在 -->
-    <string name="shelf_target_not_found_toast">目标书架不存在</string>
+    <!-- Add/Move shelf validation: target shelf missing -->
+    <string name="shelf_target_not_found_toast">Target shelf not found</string>
 
-    <!-- 加入书架成功提示 -->
-    <string name="book_added_to_shelf_toast">已将《%1$s》加入书架「%2$s」</string>
+    <!-- Added to shelf toast -->
+    <string name="book_added_to_shelf_toast">Added \"%1$s\" to \"%2$s\"</string>
 
-    <!-- 书籍已在指定书架中提示 -->
-    <string name="book_already_in_shelf_named_toast">《%1$s》已在书架「%2$s」中</string>
+    <!-- Book already in specified shelf -->
+    <string name="book_already_in_shelf_named_toast">\"%1$s\" is already in \"%2$s\"</string>
 
-    <!-- 书籍已在其它书架中提示（单书架互斥） -->
-    <string name="book_already_in_other_shelf_toast">《%1$s》已在书架「%2$s」中，不能同时加入多个书架</string>
+    <!-- Book already in another shelf -->
+    <string name="book_already_in_other_shelf_toast">\"%1$s\" is already in \"%2$s\" and cannot belong to multiple shelves</string>
 
-    <!-- 书籍已在书架中通用提示 -->
-    <string name="book_already_in_shelf_toast">《%s》已在书架中</string>
+    <!-- Book already in shelf -->
+    <string name="book_already_in_shelf_toast">\"%s\" is already on a shelf</string>
 
-    <!-- 加入书架失败通用提示 -->
-    <string name="book_add_failed_toast">加入书架失败</string>
+    <!-- Add to shelf failed -->
+    <string name="book_add_failed_toast">Failed to add to shelf</string>
 
-    <!-- 加入书架失败带原因提示 -->
-    <string name="book_add_failed_reason_toast">加入书架失败: %s</string>
+    <!-- URI permission expired -->
+    <string name="book_uri_permission_expired_toast">File permission expired or inaccessible. Please pick the file again.</string>
 
-    <!-- 下载作品失败带原因提示 -->
-    <string name="book_download_failed_reason_toast">下载失败: %s</string>
+    <!-- Add to shelf failed with reason -->
+    <string name="book_add_failed_reason_toast">Failed to add to shelf: %s</string>
 
-    <!-- 进度条全局任务标题：下载 AO3 作品入架 -->
-    <string name="progress_title_download_to_shelf">下载入架: %s</string>
+    <!-- Download work failed with reason -->
+    <string name="book_download_failed_reason_toast">Download failed: %s</string>
 
-    <!-- 进度条任务完成摘要：已成功加入书架 -->
-    <string name="progress_end_added_to_shelf">已成功加入书架</string>
+    <!-- Progress title: Download AO3 work to shelf -->
+    <string name="progress_title_download_to_shelf">Saving to Shelf: %s</string>
 
-    <!-- 进度条全局任务标题：下载并准备阅读 AO3 作品 -->
-    <string name="progress_title_prepare_reading">准备阅读: %s</string>
+    <!-- Progress completion summary -->
+    <string name="progress_end_added_to_shelf">Added to shelf</string>
 
-    <!-- 进度条任务完成摘要：作品准备完毕 -->
-    <string name="progress_end_work_ready">作品准备完毕</string>
+    <!-- Progress title: Download & prepare reading -->
+    <string name="progress_title_prepare_reading">Preparing: %s</string>
 
-    <!-- 进度条任务失败标题：准备阅读失败 -->
-    <string name="progress_err_prepare_reading_failed">准备阅读失败</string>
+    <!-- Progress completion summary: ready -->
+    <string name="progress_end_work_ready">Ready to read</string>
 
-    <!-- 错误日志来源标签：加入书架 -->
-    <string name="error_src_add_to_shelf">加入书架</string>
+    <!-- Progress failure title -->
+    <string name="progress_err_prepare_reading_failed">Failed to prepare work</string>
 
-    <!-- 错误日志原因：本地已有文件加入书架失败 -->
-    <string name="error_msg_add_local_work_failed">本地已有文件加入书架失败</string>
+    <!-- Error log source: Add to shelf -->
+    <string name="error_src_add_to_shelf">Add to Shelf</string>
 
-    <!-- 错误日志来源标签：书架管理 -->
-    <string name="error_src_shelf_manager">书架管理</string>
+    <!-- Error log reason: local work add failed -->
+    <string name="error_msg_add_local_work_failed">Failed to add existing local file to shelf</string>
 
-    <!-- 书籍列表条目：已读百分比文案 -->
-    <string name="shelf_progress_read_percent">已读 %d%%</string>
+    <!-- Error log source: Shelf Manager -->
+    <string name="error_src_shelf_manager">Shelf Manager</string>
 
-    <!-- 书籍列表条目：未开始阅读状态 -->
-    <string name="shelf_progress_not_started">未开始阅读</string>
+    <!-- Book item: read percentage -->
+    <string name="shelf_progress_read_percent">Read %d%%</string>
 
-    <!-- 书籍/足迹标签：未加入任何书架 -->
-    <string name="shelf_tag_unshelved">未入架</string>
+    <!-- Book item: not started -->
+    <string name="shelf_progress_not_started">Unread</string>
+
+    <!-- Book/footprint tag: unshelved -->
+    <string name="shelf_tag_unshelved">Unshelved</string>
 </resources>

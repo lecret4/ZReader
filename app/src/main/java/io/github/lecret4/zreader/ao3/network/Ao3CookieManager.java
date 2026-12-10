@@ -12,6 +12,8 @@ import io.github.lecret4.zreader.storage.IStorageService;
 import io.github.lecret4.zreader.storage.StorageManager;
 import io.github.lecret4.zreader.storage.pref.PreferencesStore;
 
+import org.json.JSONObject;
+
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
@@ -171,24 +173,7 @@ public class Ao3CookieManager implements CookieJar {
             HttpUrl httpUrl = HttpUrl.parse(url);
             String domain = httpUrl != null ? httpUrl.host() : AO3_DOMAIN;
             Map<String, List<Cookie>> store = activeStore();
-            List<Cookie> list = store.computeIfAbsent(domain, k -> new ArrayList<>());
-
-            for (Map.Entry<String, String> entry : parsedCookies.entrySet()) {
-                String name = entry.getKey();
-                String value = entry.getValue();
-                if (name == null || name.isEmpty()) continue;
-
-                list.removeIf(old -> old.name().equalsIgnoreCase(name));
-                if (value != null && !value.isEmpty()) {
-                    Cookie cookie = new Cookie.Builder()
-                            .domain(domain)
-                            .path("/")
-                            .name(name)
-                            .value(value)
-                            .build();
-                    list.add(cookie);
-                }
-            }
+            mergeCookiesIntoStore(store, domain, parsedCookies);
 
             saveStoreToStorage(store, temporaryGuestMode);
             safeLogD(TAG, "Successfully synced cookies from WebKit for domain: " + domain);
@@ -198,32 +183,173 @@ public class Ao3CookieManager implements CookieJar {
     }
 
     /**
+     * 打开内置登录页前预置 WebKit Cookie：仅同步非认证 Cookie（如 cf_clearance），
+     * 并主动清除 WebKit 中残留的旧会话/游客凭据，防止与新登录会话冲突产生重复 Cookie。
+     */
+    public synchronized void prepareWebKitForLogin() {
+        try {
+            Map<String, List<Cookie>> active = activeStore();
+            List<String> nonAuthHeaders = new ArrayList<>();
+            for (List<Cookie> cookies : active.values()) {
+                if (cookies != null) {
+                    for (Cookie c : cookies) {
+                        if (!isAuthCookieName(c.name())) {
+                            nonAuthHeaders.add(c.toString());
+                        }
+                    }
+                }
+            }
+            Set<String> knownNames = collectAllKnownCookieNames();
+            storage.syncCookiesToWebKit(AO3_DOMAIN, nonAuthHeaders, knownNames);
+        } catch (Throwable e) {
+            safeLogE(TAG, "Error preparing WebKit for login", e);
+        }
+    }
+
+    /**
+     * 登录成功确认后，从 WebKit 读取并提交已登录凭据到主存储区（强制退出临时游客态）。
+     * 返回主存储区是否已成功捕获有效的 _otwarchive_session。
+     */
+    public synchronized boolean commitLoginCookiesFromWebKit(@NonNull Collection<String> urls) {
+        try {
+            if (temporaryGuestMode) {
+                temporaryGuestMode = false;
+                try {
+                    storage.saveAo3TempGuestMode(false, true);
+                } catch (Throwable e) {
+                    safeLogE(TAG, "Failed clearing temp guest mode during login commit", e);
+                }
+            }
+
+            Map<String, String> merged = new LinkedHashMap<>();
+            Map<String, String> canonicalNames = new LinkedHashMap<>();
+            for (String url : urls) {
+                if (url == null || url.trim().isEmpty()) continue;
+                Map<String, String> parsed = storage.readCookiesFromWebKit(url);
+                for (Map.Entry<String, String> entry : parsed.entrySet()) {
+                    String name = entry.getKey();
+                    String value = entry.getValue();
+                    if (name == null || name.trim().isEmpty() || value == null || value.trim().isEmpty()) {
+                        continue;
+                    }
+                    String lower = name.trim().toLowerCase(Locale.ROOT);
+                    String existingKey = canonicalNames.get(lower);
+                    if (existingKey != null && !existingKey.equals(name)) {
+                        merged.remove(existingKey);
+                    }
+                    canonicalNames.put(lower, name.trim());
+                    merged.put(name.trim(), value.trim());
+                }
+            }
+
+            if (!merged.isEmpty()) {
+                for (String name : merged.keySet()) {
+                    removeCookieByNameFromStore(memoryStore, name);
+                }
+                mergeCookiesIntoStore(memoryStore, AO3_DOMAIN, merged);
+                saveStoreToStorage(memoryStore, false);
+                safeLogD(TAG, "Committed authenticated cookies from WebKit: count=" + merged.size());
+            }
+        } catch (Throwable e) {
+            safeLogE(TAG, "Error committing login cookies from WebKit", e);
+        }
+        return hasStoredSessionCookie();
+    }
+
+    /**
      * 将当前激活存储区（登录态或临时游客态）的 Cookie 同步到 WebKit CookieManager，并清理非激活存储区残留凭据
      */
     public synchronized void syncToWebKit() {
         try {
             Map<String, List<Cookie>> active = activeStore();
-            Set<String> activeNames = new HashSet<>();
             List<String> activeHeaders = new ArrayList<>();
             for (List<Cookie> cookies : active.values()) {
                 if (cookies != null) {
                     for (Cookie c : cookies) {
-                        if (c.name() != null && !c.name().trim().isEmpty()) {
-                            activeNames.add(c.name().trim().toLowerCase(Locale.ROOT));
-                        }
                         activeHeaders.add(c.toString());
                     }
                 }
             }
 
-            Set<String> knownNames = new HashSet<>();
-            collectCookieNames(memoryStore, knownNames);
-            collectCookieNames(guestMemoryStore, knownNames);
-
-            storage.syncCookiesToWebKit(AO3_DOMAIN, activeHeaders, activeNames, knownNames);
+            Set<String> knownNames = collectAllKnownCookieNames();
+            storage.syncCookiesToWebKit(AO3_DOMAIN, activeHeaders, knownNames);
         } catch (Throwable e) {
             safeLogE(TAG, "Error syncing to WebKit", e);
         }
+    }
+
+    private static void mergeCookiesIntoStore(@NonNull Map<String, List<Cookie>> store,
+                                              @NonNull String domain,
+                                              @NonNull Map<String, String> parsedCookies) {
+        List<Cookie> list = store.computeIfAbsent(domain, k -> new ArrayList<>());
+        for (Map.Entry<String, String> entry : parsedCookies.entrySet()) {
+            String name = entry.getKey();
+            String value = entry.getValue();
+            if (name == null || name.isEmpty()) continue;
+
+            list.removeIf(old -> old.name().equalsIgnoreCase(name));
+            if (value != null && !value.isEmpty()) {
+                Cookie cookie = buildCookieFromWebKit(domain, name, value);
+                list.add(cookie);
+            }
+        }
+    }
+
+    private static void removeCookieByNameFromStore(@NonNull Map<String, List<Cookie>> store,
+                                                    @NonNull String name) {
+        for (List<Cookie> list : store.values()) {
+            if (list != null) {
+                list.removeIf(old -> old.name().equalsIgnoreCase(name));
+            }
+        }
+    }
+
+    @NonNull
+    private static Cookie buildCookieFromWebKit(@NonNull String domain,
+                                                @NonNull String name,
+                                                @NonNull String value) {
+        Cookie.Builder builder = new Cookie.Builder()
+                .path("/")
+                .name(name)
+                .value(value);
+        if (isDomainCookieName(name)) {
+            builder.domain(domain);
+        } else {
+            builder.hostOnlyDomain(domain);
+        }
+        return builder.build();
+    }
+
+    private static boolean isAuthCookieName(@Nullable String name) {
+        if (name == null) return false;
+        String lower = name.trim().toLowerCase(Locale.ROOT);
+        return "_otwarchive_session".equals(lower)
+                || "remember_user_token".equals(lower)
+                || "user_credentials".equals(lower);
+    }
+
+    private static boolean isDomainCookieName(@Nullable String name) {
+        if (name == null) return false;
+        String lower = name.trim().toLowerCase(Locale.ROOT);
+        return "cf_clearance".equals(lower)
+                || "__cf_bm".equals(lower)
+                || "__cflb".equals(lower)
+                || "_cfuvid".equals(lower);
+    }
+
+    @NonNull
+    private Set<String> collectAllKnownCookieNames() {
+        Set<String> knownNames = new HashSet<>();
+        knownNames.add("_otwarchive_session");
+        knownNames.add("remember_user_token");
+        knownNames.add("user_credentials");
+        knownNames.add("cf_clearance");
+        knownNames.add("__cf_bm");
+        knownNames.add("view_adult");
+        knownNames.add("accepted_tos");
+        collectCookieNames(memoryStore, knownNames);
+        collectCookieNames(guestMemoryStore, knownNames);
+        return knownNames;
     }
 
     /**
@@ -348,12 +474,26 @@ public class Ao3CookieManager implements CookieJar {
     }
 
     private void saveStoreToStorage(@NonNull Map<String, List<Cookie>> store, boolean isGuestStore) {
+        long now = System.currentTimeMillis();
         Set<String> set = new HashSet<>();
         for (List<Cookie> list : store.values()) {
             if (list != null) {
                 for (Cookie c : list) {
-                    // 格式：domain###path###name###value
-                    set.add(c.domain() + "###" + c.path() + "###" + c.name() + "###" + c.value());
+                    try {
+                        JSONObject obj = new JSONObject();
+                        obj.put("domain", c.domain());
+                        obj.put("path", c.path());
+                        obj.put("name", c.name());
+                        obj.put("value", c.value());
+                        obj.put("hostOnly", c.hostOnly());
+                        obj.put("secure", c.secure());
+                        obj.put("httpOnly", c.httpOnly());
+                        if (c.persistent() && c.expiresAt() > now) {
+                            obj.put("expiresAt", c.expiresAt());
+                        }
+                        set.add(obj.toString());
+                    } catch (Exception ignored) {
+                    }
                 }
             }
         }
@@ -361,20 +501,46 @@ public class Ao3CookieManager implements CookieJar {
     }
 
     private void decodeCookiesIntoStore(@NonNull Map<String, List<Cookie>> targetStore, @NonNull Set<String> set) {
+        long now = System.currentTimeMillis();
         for (String raw : set) {
-            String[] parts = raw.split("###", 4);
-            if (parts.length == 4) {
-                try {
-                    Cookie c = new Cookie.Builder()
-                            .domain(parts[0])
-                            .path(parts[1])
-                            .name(parts[2])
-                            .value(parts[3])
-                            .build();
-
-                    targetStore.computeIfAbsent(parts[0], k -> new ArrayList<>()).add(c);
-                } catch (Exception ignored) {
+            if (raw == null || raw.trim().isEmpty()) {
+                continue;
+            }
+            try {
+                JSONObject obj = new JSONObject(raw);
+                String domain = obj.optString("domain", "");
+                String path = obj.optString("path", "/");
+                String name = obj.optString("name", "");
+                String value = obj.optString("value", "");
+                if (domain.isEmpty() || name.isEmpty() || value.isEmpty()) {
+                    continue;
                 }
+                boolean hostOnly = obj.optBoolean("hostOnly", !isDomainCookieName(name));
+                boolean secure = obj.optBoolean("secure", false);
+                boolean httpOnly = obj.optBoolean("httpOnly", false);
+                long expiresAt = obj.optLong("expiresAt", -1L);
+
+                Cookie.Builder builder = new Cookie.Builder()
+                        .path(path)
+                        .name(name)
+                        .value(value);
+                if (hostOnly) {
+                    builder.hostOnlyDomain(domain);
+                } else {
+                    builder.domain(domain);
+                }
+                if (secure) {
+                    builder.secure();
+                }
+                if (httpOnly) {
+                    builder.httpOnly();
+                }
+                if (expiresAt > now) {
+                    builder.expiresAt(expiresAt);
+                }
+                Cookie c = builder.build();
+                targetStore.computeIfAbsent(domain, k -> new ArrayList<>()).add(c);
+            } catch (Exception ignored) {
             }
         }
     }
@@ -411,17 +577,7 @@ public class Ao3CookieManager implements CookieJar {
      * 清空全部已保存的 AO3 Cookie（包含主存储区、临时游客存储区、cf_clearance 以及 WebView 站点 Cookie）
      */
     public synchronized void clear() {
-        Set<String> namesToExpire = new HashSet<>();
-        namesToExpire.add("_otwarchive_session");
-        namesToExpire.add("remember_user_token");
-        namesToExpire.add("user_credentials");
-        namesToExpire.add("cf_clearance");
-        namesToExpire.add("__cf_bm");
-        namesToExpire.add("view_adult");
-        namesToExpire.add("accepted_tos");
-
-        collectCookieNames(memoryStore, namesToExpire);
-        collectCookieNames(guestMemoryStore, namesToExpire);
+        Set<String> namesToExpire = collectAllKnownCookieNames();
 
         memoryStore.clear();
         guestMemoryStore.clear();

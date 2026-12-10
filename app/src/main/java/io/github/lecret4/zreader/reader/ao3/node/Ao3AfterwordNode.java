@@ -113,9 +113,9 @@ public class Ao3AfterwordNode extends Ao3Node {
     }
 
     @Override
-    public void onBindViewHolder(Ao3ViewHolder rawHolder, SettingManager settings,
-                                 @Nullable SettingContext settingCtx,
-                                 PlainTextRenderEngine.OnChapterActionListener listener,
+    public void onBindViewHolder(Ao3ViewHolder rawHolder,
+                                 @NonNull Ao3TypographyStyler styler,
+                                 @Nullable PlainTextRenderEngine.OnChapterActionListener listener,
                                  boolean hasNextBodyNode,
                                  boolean isTranslationActive) {
         if (!(rawHolder instanceof Ao3AfterwordViewHolder)) return;
@@ -127,7 +127,6 @@ public class Ao3AfterwordNode extends Ao3Node {
             ((android.view.ViewGroup) holder.itemView).setClipToPadding(false);
         }
 
-        Ao3TypographyStyler styler = Ao3TypographyStyler.from(holder.itemView, settings, settingCtx);
         styler.setPaddingDp(holder.itemView, 32, 52);
 
         String header = (translationData != null && isTranslationActive) ? translationData.getHeader() : originalData.getHeader();
@@ -202,7 +201,7 @@ public class Ao3AfterwordNode extends Ao3Node {
         holder.btnCheckUpdate.setEnabled(!isChecking);
 
         if (holder.tvUpdateLabel != null) {
-            holder.tvUpdateLabel.setTypeface(styler.tf, isUpdateAvailable ? Typeface.BOLD : Typeface.NORMAL);
+            styler.applyTypeface(holder.tvUpdateLabel, isUpdateAvailable ? Typeface.BOLD : Typeface.NORMAL);
             holder.tvUpdateLabel.setLetterSpacing(styler.letterSpacing);
             holder.tvUpdateLabel.setTextColor(fgColor);
             switch (updateCheckState) {
@@ -251,7 +250,7 @@ public class Ao3AfterwordNode extends Ao3Node {
                 if (updateCheckState == UpdateCheckState.UPDATE_AVAILABLE) {
                     statusColor = palette.accentPrimary;
                 } else if (updateCheckState == UpdateCheckState.ERROR) {
-                    statusColor = palette.accentWarm;
+                    statusColor = palette.errorInfo;
                 } else {
                     statusColor = palette.textLight;
                 }

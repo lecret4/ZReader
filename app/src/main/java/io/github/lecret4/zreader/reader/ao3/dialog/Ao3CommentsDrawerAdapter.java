@@ -308,9 +308,9 @@ public class Ao3CommentsDrawerAdapter extends RecyclerView.Adapter<RecyclerView.
 
         // 1) 作者名称：增大 1 点字体大小，无下划线，无胶囊背景
         TextView tvAuthor = new TextView(context);
-        tvAuthor.setTypeface(styler.tf, Typeface.BOLD);
-        tvAuthor.setLetterSpacing(styler.letterSpacing);
         tvAuthor.setTextSize(TypedValue.COMPLEX_UNIT_SP, metaFontSizeSp + 1f);
+        styler.applyTypeface(tvAuthor, Typeface.BOLD);
+        tvAuthor.setLetterSpacing(styler.letterSpacing);
         tvAuthor.setTextColor(palette.textHeavy);
         String authorName = comment.getAuthor();
         tvAuthor.setText((authorName != null && !authorName.isEmpty()) ? authorName : "Anonymous");
@@ -320,8 +320,8 @@ public class Ao3CommentsDrawerAdapter extends RecyclerView.Adapter<RecyclerView.
         // 2) (作者) 胶囊徽章
         if (comment.isAuthorOfWork()) {
             TextView tvBadge = new TextView(context);
-            tvBadge.setTypeface(styler.tf, Typeface.BOLD);
             tvBadge.setTextSize(TypedValue.COMPLEX_UNIT_SP, Math.max(10f, metaFontSizeSp * 0.82f));
+            styler.applyTypeface(tvBadge, Typeface.BOLD);
             tvBadge.setTextColor(palette.accentPrimary);
             tvBadge.setText(R.string.ao3_comment_badge_author);
             tvBadge.setPadding(styler.dpToPx(6), styler.dpToPx(1), styler.dpToPx(6), styler.dpToPx(1));
@@ -330,8 +330,8 @@ public class Ao3CommentsDrawerAdapter extends RecyclerView.Adapter<RecyclerView.
             leftWrap.addView(tvBadge);
         } else if (comment.isGuest()) {
             TextView tvGuest = new TextView(context);
-            tvGuest.setTypeface(styler.tf, Typeface.NORMAL);
             tvGuest.setTextSize(TypedValue.COMPLEX_UNIT_SP, Math.max(10f, metaFontSizeSp * 0.82f));
+            styler.applyTypeface(tvGuest, Typeface.NORMAL);
             tvGuest.setTextColor(palette.textLight);
             tvGuest.setText(R.string.ao3_comment_badge_guest);
             Ao3ViewHolder.applyCleanTypography(tvGuest);
@@ -352,8 +352,8 @@ public class Ao3CommentsDrawerAdapter extends RecyclerView.Adapter<RecyclerView.
 
             if (parentAuthor != null && !parentAuthor.isEmpty()) {
                 TextView tvReply = new TextView(context);
-                tvReply.setTypeface(styler.tf, Typeface.NORMAL);
                 tvReply.setTextSize(TypedValue.COMPLEX_UNIT_SP, Math.max(11f, metaFontSizeSp * 0.88f));
+                styler.applyTypeface(tvReply, Typeface.NORMAL);
                 tvReply.setTextColor(palette.textSub);
                 tvReply.setText(context.getString(R.string.ao3_comment_reply_prefix, parentAuthor));
                 Ao3ViewHolder.applyCleanTypography(tvReply);
@@ -365,8 +365,8 @@ public class Ao3CommentsDrawerAdapter extends RecyclerView.Adapter<RecyclerView.
 
         // 4) 右侧简洁时间戳
         TextView tvTime = new TextView(context);
-        tvTime.setTypeface(styler.tf, Typeface.NORMAL);
         tvTime.setTextSize(TypedValue.COMPLEX_UNIT_SP, Math.max(10.5f, metaFontSizeSp * 0.84f));
+        styler.applyTypeface(tvTime, Typeface.NORMAL);
         tvTime.setTextColor(palette.textLight);
         tvTime.setGravity(Gravity.END | Gravity.TOP);
         tvTime.setSingleLine(true);
@@ -388,10 +388,9 @@ public class Ao3CommentsDrawerAdapter extends RecyclerView.Adapter<RecyclerView.
                                      @NonNull Ao3CommentUnit unit,
                                      int position) {
         ReaderThemePalette palette = styler.palette;
-        boolean commentsEnabled = isTranslationActive && TranslationUtils.isPartEnabled(settings, settingCtx, "comments");
-        boolean bilingual = settings != null && Boolean.TRUE.equals(
-                settings.get(SettingKey.AO3_COMMENTS_PRESENTATION, Boolean.class, settingCtx, false));
-        int retainedMask = SimpleStyleCodec.resolveReaderRetainedMask(settings, settingCtx);
+        boolean commentsEnabled = isTranslationActive && styler.commentsEnabled;
+        boolean bilingual = styler.commentsBilingual;
+        int retainedMask = styler.retainedStyleMask;
 
         Ao3CommentUnit.CommentData origData = unit.getOriginalData();
         Ao3CommentUnit.CommentData transData = unit.getTranslationData();
@@ -430,7 +429,7 @@ public class Ao3CommentsDrawerAdapter extends RecyclerView.Adapter<RecyclerView.
 
         // 2. 双语对照模式：恒为“段落对照”，每段下方交错展示译文段落，若在翻译中则展示转圈加载图标
         if (commentsEnabled && bilingual) {
-            int pairInnerGapPx = Math.max(styler.dpToPx(4), Math.round(styler.paraSpacing * styler.density * 0.45f));
+            int pairInnerGapPx = styler.origTransGapPx;
             for (int p = 0; p < paraCount; p++) {
                 CharSequence origP = origRichParas.get(p);
                 String transP = (transData != null && p < transData.paragraphs.size())
@@ -621,7 +620,7 @@ public class Ao3CommentsDrawerAdapter extends RecyclerView.Adapter<RecyclerView.
         // Prev
         boolean hasPrev = currentPage > 1;
         holder.btnPagePrev.setEnabled(hasPrev);
-        holder.btnPagePrev.setTypeface(styler.tf, Typeface.NORMAL);
+        styler.applyTypeface(holder.btnPagePrev, Typeface.NORMAL);
         holder.btnPagePrev.setLetterSpacing(styler.letterSpacing);
         holder.btnPagePrev.setTextColor(hasPrev ? palette.textHeavy : palette.textLight);
         holder.btnPagePrev.setAlpha(hasPrev ? 1.0f : 0.45f);
@@ -641,7 +640,7 @@ public class Ao3CommentsDrawerAdapter extends RecyclerView.Adapter<RecyclerView.
         // Next
         boolean hasNext = currentPage < totalPages;
         holder.btnPageNext.setEnabled(hasNext);
-        holder.btnPageNext.setTypeface(styler.tf, Typeface.NORMAL);
+        styler.applyTypeface(holder.btnPageNext, Typeface.NORMAL);
         holder.btnPageNext.setLetterSpacing(styler.letterSpacing);
         holder.btnPageNext.setTextColor(hasNext ? palette.textHeavy : palette.textLight);
         holder.btnPageNext.setAlpha(hasNext ? 1.0f : 0.45f);
@@ -687,19 +686,19 @@ public class Ao3CommentsDrawerAdapter extends RecyclerView.Adapter<RecyclerView.
         }
 
         // Summary
-        holder.tvPaginationSummary.setTypeface(styler.tf, Typeface.NORMAL);
+        styler.applyTypeface(holder.tvPaginationSummary, Typeface.NORMAL);
         holder.tvPaginationSummary.setTextColor(palette.textSub);
         int displayTotal = Math.max(totalCommentsCount, items.size());
         holder.tvPaginationSummary.setText(context.getString(
                 R.string.ao3_comments_drawer_pagination_summary, currentPage, totalPages, displayTotal));
 
         // Jumper
-        holder.tvJumpPrefix.setTypeface(styler.tf, Typeface.NORMAL);
+        styler.applyTypeface(holder.tvJumpPrefix, Typeface.NORMAL);
         holder.tvJumpPrefix.setTextColor(palette.textSub);
-        holder.tvJumpSuffix.setTypeface(styler.tf, Typeface.NORMAL);
+        styler.applyTypeface(holder.tvJumpSuffix, Typeface.NORMAL);
         holder.tvJumpSuffix.setTextColor(palette.textSub);
 
-        holder.etJumpPage.setTypeface(styler.tf, Typeface.NORMAL);
+        styler.applyTypeface(holder.etJumpPage, Typeface.NORMAL);
         holder.etJumpPage.setLetterSpacing(styler.letterSpacing);
         holder.etJumpPage.setTextColor(palette.textHeavy);
         holder.etJumpPage.setHintTextColor(palette.textLight);
@@ -715,7 +714,7 @@ public class Ao3CommentsDrawerAdapter extends RecyclerView.Adapter<RecyclerView.
             return false;
         });
 
-        holder.btnJumpAction.setTypeface(styler.tf, Typeface.BOLD);
+        styler.applyTypeface(holder.btnJumpAction, Typeface.BOLD);
         holder.btnJumpAction.setLetterSpacing(styler.letterSpacing);
         holder.btnJumpAction.setTextColor(palette.textHeavy);
         holder.btnJumpAction.setBackground(Ao3ChapterFeedbackNode.buildRoundedRectBg(

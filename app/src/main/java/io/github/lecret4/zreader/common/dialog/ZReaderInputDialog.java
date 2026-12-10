@@ -251,6 +251,7 @@ public final class ZReaderInputDialog {
             if (window != null) {
                 window.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
                 window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_VISIBLE);
+                io.github.lecret4.zreader.common.ui.AppBrightnessHelper.applyToWindow(context, window);
             }
 
             // 5. 按键状态与颜色

@@ -11,6 +11,8 @@ import java.io.FileInputStream;
 import java.io.FileOutputStream;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
+import java.util.concurrent.Callable;
+import java.util.concurrent.ExecutionException;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
@@ -29,12 +31,14 @@ public class JsonFileStore {
 
     private final File baseDir;
     private final ExecutorService writeExecutor;
+    private volatile Thread workerThread;
 
     public JsonFileStore(@NonNull File baseDir) {
         this.baseDir = baseDir;
         this.writeExecutor = Executors.newSingleThreadExecutor(r -> {
             Thread t = new Thread(r, "ZReader-JsonFileStore");
             t.setDaemon(true);
+            workerThread = t;
             return t;
         });
     }
@@ -82,7 +86,8 @@ public class JsonFileStore {
     }
 
     public boolean writeUtf8Sync(@NonNull String fileName, @NonNull String content) {
-        return writeFileUtf8Atomically(resolveFile(fileName), content);
+        final File target = resolveFile(fileName);
+        return runSyncOnWriter(() -> writeFileUtf8Atomically(target, content));
     }
 
     public void writeUtf8Async(@NonNull String fileName, @NonNull String content) {
@@ -95,6 +100,9 @@ public class JsonFileStore {
     }
 
     public void flushSync() {
+        if (Thread.currentThread() == workerThread) {
+            return;
+        }
         try {
             Future<?> future = writeExecutor.submit(() -> {
             });
@@ -105,13 +113,45 @@ public class JsonFileStore {
     }
 
     public boolean deleteFileSync(@NonNull String fileName) {
-        File file = resolveFile(fileName);
-        File tempFile = new File(baseDir, fileName + ".tmp");
-        boolean deletedMain = !file.exists() || file.delete();
-        if (tempFile.exists()) {
-            tempFile.delete();
+        return runSyncOnWriter(() -> {
+            File file = resolveFile(fileName);
+            File tempFile = new File(baseDir, fileName + ".tmp");
+            boolean deletedMain = !file.exists() || file.delete();
+            if (tempFile.exists()) {
+                tempFile.delete();
+            }
+            return deletedMain;
+        });
+    }
+
+    /**
+     * 将同步写/删也串行排队到后台写线程，防止同步写入与在途异步写入竞争同一 *.tmp 或被旧异步快照回写覆盖。
+     */
+    private boolean runSyncOnWriter(@NonNull Callable<Boolean> task) {
+        if (Thread.currentThread() == workerThread) {
+            try {
+                return Boolean.TRUE.equals(task.call());
+            } catch (RuntimeException e) {
+                throw e;
+            } catch (Exception e) {
+                return false;
+            }
         }
-        return deletedMain;
+        try {
+            return Boolean.TRUE.equals(writeExecutor.submit(task).get());
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            return false;
+        } catch (ExecutionException e) {
+            Throwable cause = e.getCause();
+            if (cause instanceof RuntimeException) {
+                throw (RuntimeException) cause;
+            }
+            if (cause instanceof Error) {
+                throw (Error) cause;
+            }
+            return false;
+        }
     }
 
     /**

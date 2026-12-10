@@ -23,6 +23,7 @@ import androidx.core.content.ContextCompat;
 import com.google.android.material.button.MaterialButton;
 import com.google.android.material.button.MaterialButtonToggleGroup;
 import io.github.lecret4.zreader.R;
+import io.github.lecret4.zreader.common.ui.AdaptiveOptionTextView;
 import io.github.lecret4.zreader.settings.definition.ViewTemplate;
 import io.github.lecret4.zreader.settings.definition.ViewType;
 import io.github.lecret4.zreader.theme.ThemeBinder;
@@ -253,6 +254,7 @@ public class ToggleGroupViewTemplate extends ViewTemplate {
                 .options(labels, keys)
                 .singleSelection(false)
                 .labelProvider(provider)
+                .adaptTextWidth(true)
                 .build();
     }
 
@@ -429,13 +431,15 @@ public class ToggleGroupViewTemplate extends ViewTemplate {
 
             int startIdx = r * chunkSize;
             int endIdx = Math.min(startIdx + chunkSize, total);
+            int padH = (int) (8 * density);
+            float textSizeSp = (maxItemsPerRow > 3 ? 12f : 13f);
 
             float[] rowWeights = new float[endIdx - startIdx];
             if (adaptTextWidth) {
                 android.graphics.Paint measurePaint = new android.graphics.Paint();
-                float textSizeSp = (maxItemsPerRow > 3 ? 12f : 13f);
                 measurePaint.setTextSize(TypedValue.applyDimension(
                         TypedValue.COMPLEX_UNIT_SP, textSizeSp, context.getResources().getDisplayMetrics()));
+                float padTotalPx = 2f * padH;
 
                 for (int i = startIdx; i < endIdx; i++) {
                     String label = resolveOptionLabel(context, i);
@@ -454,7 +458,7 @@ public class ToggleGroupViewTemplate extends ViewTemplate {
                     } catch (Throwable t) {
                         w = label != null ? label.length() * 10f : 10f;
                     }
-                    rowWeights[i - startIdx] = Math.max(w, 1.0f);
+                    rowWeights[i - startIdx] = Math.max(w + padTotalPx, 1.0f);
                 }
             }
 
@@ -467,10 +471,12 @@ public class ToggleGroupViewTemplate extends ViewTemplate {
                 btn.setTag(i);
                 btn.setCheckable(true);
                 btn.setTransformationMethod(null); // 保留富文本 Span 与原始大小写
-                btn.setTextSize(maxItemsPerRow > 3 ? 12f : 13f);
-                btn.setPadding(0, 0, 0, 0);
+                btn.setPadding(padH, 0, padH, 0);
+                btn.setMinWidth(0);
+                btn.setMinimumWidth(0);
                 btn.setInsetTop(0);
                 btn.setInsetBottom(0);
+                AdaptiveOptionTextView.applySingleLineAutoSize(btn, 9.0f, textSizeSp);
 
                 CharSequence text = (labelProvider != null) ? labelProvider.getLabel(i, key, label, false) : label;
                 btn.setText(text);

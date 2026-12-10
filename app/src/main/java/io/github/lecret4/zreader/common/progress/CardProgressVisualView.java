@@ -272,7 +272,7 @@ public class CardProgressVisualView extends FrameLayout implements Themable, Pro
     @NonNull
     @Override
     public ThemeScope getThemeScope() {
-        return ThemeScope.app();
+        return ThemeScope.ao3Browse();
     }
 
     @Override
@@ -287,7 +287,7 @@ public class CardProgressVisualView extends FrameLayout implements Themable, Pro
         }
         try {
             if (getContext() != null) {
-                return ThemeManager.getInstance(getContext()).resolveAppPalette();
+                return ThemeManager.getInstance(getContext()).resolveAo3BrowsePalette();
             }
         } catch (Throwable ignored) {}
         return ThemePalette.getDefault();

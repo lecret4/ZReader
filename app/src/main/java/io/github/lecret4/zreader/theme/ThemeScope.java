@@ -17,6 +17,7 @@ public final class ThemeScope {
 
     public enum Type {
         APP,
+        AO3_BROWSE,
         READER_GLOBAL,
         READER_SHELF,
         READER_BOOK
@@ -36,6 +37,10 @@ public final class ThemeScope {
 
     public static ThemeScope app() {
         return new ThemeScope(Type.APP, null, null);
+    }
+
+    public static ThemeScope ao3Browse() {
+        return new ThemeScope(Type.AO3_BROWSE, null, null);
     }
 
     public static ThemeScope readerGlobal() {
@@ -73,7 +78,11 @@ public final class ThemeScope {
             return changedScope.type == Type.APP;
         }
 
-        if (changedScope.type == Type.APP) {
+        if (this.type == Type.AO3_BROWSE) {
+            return changedScope.type == Type.AO3_BROWSE || changedScope.type == Type.APP;
+        }
+
+        if (changedScope.type == Type.APP || changedScope.type == Type.AO3_BROWSE) {
             return false;
         }
 

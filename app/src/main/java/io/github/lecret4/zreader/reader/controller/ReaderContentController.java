@@ -1,6 +1,7 @@
 package io.github.lecret4.zreader.reader.controller;
 
 import android.content.Context;
+import android.graphics.Color;
 import android.graphics.Rect;
 import android.view.View;
 import android.widget.ProgressBar;
@@ -10,6 +11,7 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
+import androidx.viewpager2.widget.ViewPager2;
 
 import io.github.lecret4.zreader.R;
 import io.github.lecret4.zreader.reader.adapter.ReaderChapterAdapter;
@@ -27,8 +29,12 @@ import io.github.lecret4.zreader.reader.engine.Ao3RenderEngine;
 import io.github.lecret4.zreader.reader.engine.PlainTextRenderEngine;
 import io.github.lecret4.zreader.reader.helper.ReaderAnchorModel;
 import io.github.lecret4.zreader.reader.helper.ReaderScrollAnchorStabilizer;
+import io.github.lecret4.zreader.reader.paged.ReaderPage;
+import io.github.lecret4.zreader.reader.paged.ReaderPageAnchor;
+import io.github.lecret4.zreader.reader.paged.ReaderPagedController;
 import io.github.lecret4.zreader.settings.definition.SettingKey;
 import io.github.lecret4.zreader.settings.SettingManager;
+import io.github.lecret4.zreader.settings.model.PageAnimation;
 import io.github.lecret4.zreader.settings.model.SettingContext;
 import io.github.lecret4.zreader.theme.ReaderThemePalette;
 import io.github.lecret4.zreader.translation.coordinator.TranslationCoordinator;
@@ -39,6 +45,7 @@ import io.github.lecret4.zreader.util.AppServices;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
 
 /**
  * 阅读正文展示与滚动控制器 (ReaderContentController)
@@ -58,10 +65,15 @@ public class ReaderContentController {
         void onCheckAo3WorkUpdateRequested(@NonNull Ao3WorkModel workModel, @NonNull Ao3AfterwordNode node);
         default void onContentLayoutCompleted() {}
         default void onUserScrolled() {}
+        default boolean isOverlayOrDrawerOpen() { return false; }
     }
 
     private final Context context;
     private final RecyclerView recyclerView;
+    @Nullable
+    private final ViewPager2 viewPager;
+    @Nullable
+    private final ReaderPagedController pagedController;
     private final LinearLayoutManager layoutManager;
     private final ProgressBar loadingProgress;
     private final OnContentActionListener listener;
@@ -69,9 +81,15 @@ public class ReaderContentController {
     private PlainTextRenderEngine renderEngine;
     private Document document;
     private TranslatedDocumentWrapper documentWrapper;
+    @Nullable
+    private TranslationCoordinator translationCoordinator;
     private SettingManager settingsManager;
     @NonNull
     private SettingContext settingCtx = SettingContext.global();
+    @NonNull
+    private PageAnimation currentPageAnimation = PageAnimation.SCROLL;
+    @Nullable
+    private ReaderPageAnchor lastCapturedPagedAnchor = null;
     private int currentChapterIndex = 0;
     private int dragChapterIndex = -1;
     private boolean isUserDraggingSeekBar = false;
@@ -85,7 +103,53 @@ public class ReaderContentController {
         this.listener = listener;
 
         this.recyclerView = root.findViewById(R.id.reader_recycler_view);
+        this.viewPager = root.findViewById(R.id.reader_view_pager);
         this.loadingProgress = root.findViewById(R.id.reader_loading_progress);
+        this.pagedController = (this.viewPager != null)
+                ? new ReaderPagedController(this.viewPager, new ReaderPagedController.HostCallback() {
+            @Override
+            public void onReadingAreaClicked() {
+                if (ReaderContentController.this.listener != null) {
+                    ReaderContentController.this.listener.onReadingAreaClicked();
+                }
+            }
+
+            @Override
+            public boolean isOverlayOrDrawerOpen() {
+                return ReaderContentController.this.listener != null
+                        && ReaderContentController.this.listener.isOverlayOrDrawerOpen();
+            }
+
+            @Override
+            public void onProgressChanged(int percent, int chapterIndex, @Nullable String chapterTitle) {
+                currentChapterIndex = chapterIndex;
+                if (ReaderContentController.this.listener != null) {
+                    ReaderContentController.this.listener.onScrollProgressChanged(percent, chapterIndex, chapterTitle);
+                }
+            }
+
+            @Override
+            public void onPageSettled() {
+                if (ReaderContentController.this.listener != null) {
+                    ReaderContentController.this.listener.onScrollIdle();
+                }
+            }
+
+            @Override
+            public void onUserPaged() {
+                if (ReaderContentController.this.listener != null) {
+                    ReaderContentController.this.listener.onUserScrolled();
+                }
+            }
+
+            @Override
+            public void onContentLayoutCompleted() {
+                if (ReaderContentController.this.listener != null) {
+                    ReaderContentController.this.listener.onContentLayoutCompleted();
+                }
+            }
+        })
+                : null;
 
         this.layoutManager = new LinearLayoutManager(context) {
             @Override
@@ -117,7 +181,7 @@ public class ReaderContentController {
     }
 
     private void handleLayoutCompletedNotify() {
-        if (document == null || this.recyclerView == null || this.layoutManager == null) {
+        if (isHorizontalPaged() || document == null || this.recyclerView == null || this.layoutManager == null) {
             return;
         }
         if (this.recyclerView.isComputingLayout() || this.recyclerView.isInLayout()) {
@@ -131,7 +195,7 @@ public class ReaderContentController {
     }
 
     private void handlePendingPreload() {
-        if (document == null || this.recyclerView == null || this.layoutManager == null) {
+        if (isHorizontalPaged() || document == null || this.recyclerView == null || this.layoutManager == null) {
             return;
         }
         if (this.recyclerView.isComputingLayout() || this.recyclerView.isInLayout()) {
@@ -151,6 +215,7 @@ public class ReaderContentController {
             @Override
             public void onScrollStateChanged(@NonNull RecyclerView rv, int newState) {
                 super.onScrollStateChanged(rv, newState);
+                if (isHorizontalPaged()) return;
                 if (newState == RecyclerView.SCROLL_STATE_IDLE && listener != null) {
                     listener.onScrollIdle();
                 }
@@ -159,6 +224,7 @@ public class ReaderContentController {
             @Override
             public void onScrolled(@NonNull RecyclerView rv, int dx, int dy) {
                 super.onScrolled(rv, dx, dy);
+                if (isHorizontalPaged()) return;
 
                 int topOffset = 0;
                 View visibleChild = rv.findChildViewUnder(rv.getWidth() / 2f, topOffset + 15);
@@ -278,6 +344,8 @@ public class ReaderContentController {
 
     public void bindDocument(Document doc, boolean isHtml, TranslationCoordinator transManager, String bookId, List<ReaderBlock> preGeneratedBlocks) {
         this.document = doc;
+        this.translationCoordinator = transManager;
+        this.lastCapturedPagedAnchor = null;
         if (bookId != null && !bookId.isEmpty() && !bookId.equals(this.settingCtx.getBookUri())) {
             this.settingCtx = SettingContext.forReader(this.settingCtx.getShelfId(), bookId);
         }
@@ -287,8 +355,7 @@ public class ReaderContentController {
 
         List<ReaderBlock> blocks = preGeneratedBlocks;
         if (blocks == null && doc != null) {
-            int blockSize = (settingsManager != null) ? settingsManager.get(SettingKey.VIEW_BLOCK_SIZE, Integer.class, settingCtx, 10000) : 10000;
-            blocks = doc.generateBlocks(blockSize);
+            blocks = doc.generateBlocks(Document.DEFAULT_BLOCK_SIZE);
         }
         if (blocks == null) {
             blocks = new ArrayList<>();
@@ -565,6 +632,31 @@ public class ReaderContentController {
         recyclerView.removeCallbacks(pendingPreloadRunnable);
         recyclerView.setAdapter(renderEngine);
         currentChapterIndex = 0;
+
+        currentPageAnimation = resolveConfiguredPageAnimation();
+        if (pagedController != null) {
+            pagedController.bind(document, renderEngine, transManager);
+            if (currentPageAnimation.isHorizontalPaged()) {
+                recyclerView.setVisibility(View.GONE);
+                pagedController.setActive(true, currentPageAnimation);
+                pagedController.restoreFromAnchor(null);
+            } else {
+                pagedController.setActive(false, PageAnimation.SCROLL);
+                recyclerView.setVisibility(View.VISIBLE);
+            }
+        }
+    }
+
+    public boolean isHorizontalPaged() {
+        return pagedController != null && currentPageAnimation.isHorizontalPaged();
+    }
+
+    @NonNull
+    private PageAnimation resolveConfiguredPageAnimation() {
+        SettingManager sm = (settingsManager != null) ? settingsManager : AppServices.getSettingManager();
+        if (sm == null) return PageAnimation.SCROLL;
+        PageAnimation anim = sm.get(SettingKey.PAGE_ANIMATION, PageAnimation.class, settingCtx, PageAnimation.SCROLL);
+        return (anim != null) ? anim : PageAnimation.SCROLL;
     }
 
     public void clearPendingCallbacks() {
@@ -575,10 +667,19 @@ public class ReaderContentController {
                 recyclerView.removeCallbacks(pendingSeekRunnable);
             }
         }
+        if (pagedController != null) {
+            pagedController.clearPendingCallbacks();
+        }
     }
 
     public void restoreProgress(ReadingProgress progress, List<ReaderBlock> blocks) {
-        if (progress == null || document == null || layoutManager == null) return;
+        if (progress == null || document == null) return;
+
+        if (isHorizontalPaged()) {
+            pagedController.restoreProgress(progress, blocks);
+            return;
+        }
+        if (layoutManager == null) return;
 
         if (renderEngine instanceof Ao3RenderEngine) {
             Ao3RenderEngine ao3Engine = (Ao3RenderEngine) renderEngine;
@@ -587,7 +688,12 @@ public class ReaderContentController {
             ao3Engine.initDisplayByChapter(chIdx, nodeIdx);
             int targetPos = ao3Engine.findNodePosition(chIdx, nodeIdx);
             currentChapterIndex = chIdx;
-            layoutManager.scrollToPositionWithOffset(targetPos, progress.getOffsetY());
+            if (progress.getCharOffset() > 0 && progress.getOffsetY() == 0) {
+                int padTop = (recyclerView != null) ? recyclerView.getPaddingTop() : 0;
+                scrollVerticalToGlobalOffset(progress.getCharOffset(), -padTop);
+            } else {
+                layoutManager.scrollToPositionWithOffset(targetPos, progress.getOffsetY());
+            }
             return;
         }
 
@@ -595,11 +701,20 @@ public class ReaderContentController {
         int targetBlock = Math.max(0, Math.min(progress.getNodeIndex(), blocks.size() - 1));
         ReaderBlock block = blocks.get(targetBlock);
         currentChapterIndex = document.findChapterIndexByOffset(block.getStartOffset());
-        layoutManager.scrollToPositionWithOffset(targetBlock, progress.getOffsetY());
+        if (progress.getCharOffset() > 0 && progress.getOffsetY() == 0) {
+            int padTop = (recyclerView != null) ? recyclerView.getPaddingTop() : 0;
+            scrollVerticalToGlobalOffset(progress.getCharOffset(), -padTop);
+        } else {
+            layoutManager.scrollToPositionWithOffset(targetBlock, progress.getOffsetY());
+        }
     }
 
     public void scrollToChapter(int chapterIndex, int topOffset) {
         if (document == null || renderEngine == null) return;
+        if (isHorizontalPaged()) {
+            pagedController.scrollToChapter(chapterIndex);
+            return;
+        }
         Chapter chapter = document.getChapter(chapterIndex);
         if (chapter == null) return;
 
@@ -668,15 +783,25 @@ public class ReaderContentController {
     public void onProgressDragStarted() {
         isUserDraggingSeekBar = true;
         dragChapterIndex = currentChapterIndex;
+        if (pagedController != null) {
+            pagedController.onProgressDragStarted();
+        }
     }
 
     public void onProgressDragStopped() {
         isUserDraggingSeekBar = false;
         dragChapterIndex = -1;
+        if (pagedController != null) {
+            pagedController.onProgressDragStopped();
+        }
     }
 
     public void seekToChapterProgress(int percent, int topOffset) {
         if (document == null || renderEngine == null || document.getChapterCount() == 0) return;
+        if (isHorizontalPaged()) {
+            pagedController.seekToChapterProgress(percent);
+            return;
+        }
         int targetChapterIndex = (dragChapterIndex >= 0) ? dragChapterIndex : currentChapterIndex;
         targetChapterIndex = Math.max(0, Math.min(targetChapterIndex, document.getChapterCount() - 1));
         Chapter chapter = document.getChapter(targetChapterIndex);
@@ -856,6 +981,10 @@ public class ReaderContentController {
     }
 
     public void scrollPageDown() {
+        if (isHorizontalPaged()) {
+            pagedController.turnToNextPage();
+            return;
+        }
         if (recyclerView != null) {
             int distance = (int) (recyclerView.getHeight() * 0.85f);
             if (distance <= 0) distance = 800;
@@ -864,6 +993,10 @@ public class ReaderContentController {
     }
 
     public void scrollPageUp() {
+        if (isHorizontalPaged()) {
+            pagedController.turnToPreviousPage();
+            return;
+        }
         if (recyclerView != null) {
             int distance = (int) (recyclerView.getHeight() * 0.85f);
             if (distance <= 0) distance = 800;
@@ -886,6 +1019,19 @@ public class ReaderContentController {
         if (settingsManager == null) {
             settingsManager = AppServices.getSettingManager();
         }
+        PageAnimation desiredAnim = resolveConfiguredPageAnimation();
+        boolean wasPaged = currentPageAnimation.isHorizontalPaged();
+        boolean nowPaged = (pagedController != null) && desiredAnim.isHorizontalPaged();
+
+        ReaderPageAnchor switchAnchor = null;
+        long switchGlobalOffset = 0L;
+        if (wasPaged && !nowPaged && pagedController != null) {
+            switchAnchor = pagedController.captureAnchor();
+            switchGlobalOffset = pagedController.getCurrentGlobalOffset();
+        } else if (!wasPaged && nowPaged) {
+            switchAnchor = capturePageAnchorFromScroll();
+        }
+
         if (renderEngine != null) {
             renderEngine.setSettings(settingsManager, settingCtx);
         }
@@ -893,12 +1039,63 @@ public class ReaderContentController {
             documentWrapper.setIncludePrevTranslation(settingsManager.get(SettingKey.TRANS_PARA_INCLUDE_PREV, Boolean.class, settingCtx, true));
             documentWrapper.setHistoryLimit(settingsManager.get(SettingKey.TRANS_PARA_PREV_LIMIT, Integer.class, settingCtx, 50));
         }
+
+        currentPageAnimation = desiredAnim;
+        if (pagedController == null) {
+            return;
+        }
+
+        if (!wasPaged && nowPaged) {
+            if (recyclerView != null) {
+                recyclerView.stopScroll();
+                recyclerView.setVisibility(View.GONE);
+            }
+            pagedController.setActive(true, desiredAnim);
+            pagedController.restoreFromAnchor(switchAnchor);
+        } else if (wasPaged && !nowPaged) {
+            pagedController.setActive(false, PageAnimation.SCROLL);
+            if (recyclerView != null) {
+                recyclerView.setVisibility(View.VISIBLE);
+            }
+            if (renderEngine != null) {
+                renderEngine.notifyDataSetChanged();
+            }
+            if (switchAnchor != null && renderEngine instanceof Ao3RenderEngine) {
+                ((Ao3RenderEngine) renderEngine).initDisplayByChapter(switchAnchor.primaryIndex, switchAnchor.secondaryIndex);
+            }
+            if (switchGlobalOffset > 0L) {
+                int padTop = (recyclerView != null) ? recyclerView.getPaddingTop() : 0;
+                scrollVerticalToGlobalOffset(switchGlobalOffset, -padTop);
+            } else if (switchAnchor != null && layoutManager != null && renderEngine instanceof Ao3RenderEngine) {
+                int pos = ((Ao3RenderEngine) renderEngine).findNodePosition(switchAnchor.primaryIndex, switchAnchor.secondaryIndex);
+                int padTop = (recyclerView != null) ? recyclerView.getPaddingTop() : 0;
+                layoutManager.scrollToPositionWithOffset(Math.max(0, pos), -padTop);
+            }
+        } else if (nowPaged) {
+            pagedController.setActive(true, desiredAnim);
+            pagedController.applySettings();
+        }
     }
 
-    public void applyTheme(ReaderThemePalette palette) {
+    public void applyTheme(ReaderThemePalette palette,
+                           boolean hasBackgroundImage,
+                           @Nullable android.graphics.Bitmap backgroundBitmap,
+                           int backgroundOverlayColor) {
         if (palette == null) return;
         if (recyclerView != null) {
-            recyclerView.setBackgroundColor(palette.paperBase);
+            recyclerView.setBackgroundColor(hasBackgroundImage ? Color.TRANSPARENT : palette.paperBase);
+        }
+        if (pagedController != null) {
+            pagedController.applyTheme(palette, hasBackgroundImage, backgroundBitmap, backgroundOverlayColor);
+        }
+    }
+
+    public void setContentVerticalPadding(int padTop, int padBottom) {
+        if (recyclerView != null) {
+            recyclerView.setPadding(recyclerView.getPaddingLeft(), padTop, recyclerView.getPaddingRight(), padBottom);
+        }
+        if (pagedController != null) {
+            pagedController.setContentVerticalPadding(padTop, padBottom);
         }
     }
 
@@ -906,11 +1103,17 @@ public class ReaderContentController {
         if (renderEngine != null) {
             renderEngine.setBlocks(blocks);
         }
+        if (isHorizontalPaged()) {
+            pagedController.applySettings();
+        }
     }
 
     public void notifyNodeChanged(Ao3Node node) {
         if (renderEngine != null) {
             renderEngine.notifyNodeChanged(node);
+        }
+        if (isHorizontalPaged() && !(renderEngine instanceof Ao3RenderEngine) && node != null) {
+            pagedController.refreshMutatedNodes(java.util.Collections.singleton(node));
         }
     }
 
@@ -920,6 +1123,9 @@ public class ReaderContentController {
         } else if (renderEngine != null) {
             renderEngine.notifyDataSetChanged();
         }
+        if (isHorizontalPaged()) {
+            pagedController.applySettings();
+        }
     }
 
     public void clearTranslations() {
@@ -927,6 +1133,9 @@ public class ReaderContentController {
             ((Ao3RenderEngine) renderEngine).clearTranslations();
         } else if (renderEngine != null) {
             renderEngine.notifyDataSetChanged();
+        }
+        if (isHorizontalPaged()) {
+            pagedController.applySettings();
         }
     }
 
@@ -936,17 +1145,52 @@ public class ReaderContentController {
         } else if (renderEngine != null) {
             renderEngine.notifyDataSetChanged();
         }
+        if (isHorizontalPaged()) {
+            pagedController.applySettings();
+        }
     }
 
     public ReaderAnchorModel captureAnchor() {
+        if (isHorizontalPaged()) {
+            ReaderPageAnchor pageAnchor = pagedController.captureAnchor();
+            this.lastCapturedPagedAnchor = pageAnchor;
+            if (pageAnchor == null) {
+                return ReaderAnchorModel.invalid();
+            }
+            int posOrBlock = pageAnchor.primaryIndex;
+            if (renderEngine instanceof Ao3RenderEngine) {
+                posOrBlock = Math.max(0, ((Ao3RenderEngine) renderEngine).findNodePosition(
+                        pageAnchor.primaryIndex, pageAnchor.secondaryIndex));
+            }
+            return new ReaderAnchorModel(posOrBlock, pageAnchor.secondaryIndex, 0, pageAnchor.charOffset, 0, true);
+        }
         return anchorStabilizer.captureAnchor(recyclerView, renderEngine, layoutManager);
     }
 
     public void restoreAnchor(ReaderAnchorModel anchor, Runnable onComplete) {
+        if (isHorizontalPaged()) {
+            ReaderPageAnchor target = lastCapturedPagedAnchor;
+            lastCapturedPagedAnchor = null;
+            if (target == null && anchor != null && anchor.isValid()) {
+                target = convertScrollAnchorToPageAnchor(anchor);
+            }
+            pagedController.restoreFromAnchor(target);
+            if (onComplete != null && viewPager != null) {
+                viewPager.post(onComplete);
+            }
+            return;
+        }
         anchorStabilizer.restoreAnchorAfterModeToggle(recyclerView, renderEngine, layoutManager, anchor, onComplete);
     }
 
     public void notifyDataSetChanged() {
+        if (isHorizontalPaged()) {
+            if (renderEngine != null && !(renderEngine instanceof Ao3RenderEngine)) {
+                renderEngine.notifyDataSetChanged();
+            }
+            pagedController.applySettings();
+            return;
+        }
         if (recyclerView != null && recyclerView.isComputingLayout()) {
             recyclerView.post(() -> {
                 if (renderEngine != null) {
@@ -959,6 +1203,9 @@ public class ReaderContentController {
     }
 
     public ReadingProgress computeReadingProgress(String uriStr, String title) {
+        if (isHorizontalPaged()) {
+            return pagedController.computeReadingProgress(uriStr);
+        }
         if (document == null || layoutManager == null || renderEngine == null || recyclerView == null) return null;
 
         ReaderAnchorModel anchor = captureAnchor();
@@ -1044,5 +1291,209 @@ public class ReaderContentController {
         if (renderEngine instanceof Ao3RenderEngine) {
             ((Ao3RenderEngine) renderEngine).setAo3WorkId(ao3WorkId);
         }
+    }
+
+    public long getCurrentReadingOffset() {
+        if (isHorizontalPaged()) {
+            return pagedController.getCurrentGlobalOffset();
+        }
+        if (layoutManager != null && renderEngine != null) {
+            int firstVis = layoutManager.findFirstVisibleItemPosition();
+            if (firstVis >= 0 && firstVis < renderEngine.getItemCount()) {
+                return renderEngine.getOffsetForPosition(firstVis);
+            }
+        }
+        return 0L;
+    }
+
+    public void enqueueVisibleTranslation(@Nullable TranslationCoordinator coordinator) {
+        if (coordinator == null || !coordinator.isTranslationActive()) {
+            return;
+        }
+        if (isHorizontalPaged()) {
+            pagedController.enqueueVisibleTranslation(coordinator);
+            return;
+        }
+        if (recyclerView == null || layoutManager == null) {
+            return;
+        }
+        if (layoutManager.getChildCount() == 0 || layoutManager.findFirstVisibleItemPosition() == RecyclerView.NO_POSITION) {
+            return;
+        }
+        coordinator.checkAndEnqueueVisibleReader(
+                recyclerView,
+                layoutManager,
+                renderEngine != null ? renderEngine.getItemCount() : 0
+        );
+    }
+
+    public void refreshNodesIfVisible(@NonNull Set<Ao3Node> invalidatedNodes) {
+        if (invalidatedNodes.isEmpty()) {
+            return;
+        }
+        if (isHorizontalPaged()) {
+            pagedController.refreshMutatedNodes(invalidatedNodes);
+            return;
+        }
+        if (layoutManager == null || layoutManager.getChildCount() == 0) {
+            return;
+        }
+        int firstVis = layoutManager.findFirstVisibleItemPosition();
+        int lastVis = layoutManager.findLastVisibleItemPosition();
+        if (firstVis == RecyclerView.NO_POSITION || lastVis == RecyclerView.NO_POSITION) {
+            return;
+        }
+        if (renderEngine instanceof Ao3RenderEngine) {
+            Ao3RenderEngine ao3Engine = (Ao3RenderEngine) renderEngine;
+            int count = ao3Engine.getItemCount();
+            if (count <= 0) return;
+            int visStart = Math.max(0, firstVis - 4);
+            int visEnd = Math.min(count - 1, lastVis + 4);
+            for (int pos = visStart; pos <= visEnd; pos++) {
+                Ao3Node node = ao3Engine.getNode(pos);
+                if (node != null && invalidatedNodes.contains(node)) {
+                    ao3Engine.safeNotifyItemChanged(pos);
+                }
+            }
+        } else if (renderEngine != null) {
+            int count = renderEngine.getItemCount();
+            if (count <= 0) return;
+            int visStart = Math.max(0, firstVis - 2);
+            int visEnd = Math.min(count - 1, lastVis + 2);
+            for (Ao3Node node : invalidatedNodes) {
+                int chapIdx = node.getChapterIndex();
+                if (chapIdx >= visStart && chapIdx <= visEnd) {
+                    renderEngine.notifyNodeChanged(node);
+                }
+            }
+        }
+    }
+
+    public void ensureBlocksIfMissing(@Nullable Document doc) {
+        boolean isAo3 = Ao3WorkDetector.isAo3Work(doc) || (renderEngine instanceof Ao3RenderEngine);
+        if (isAo3 || doc == null || renderEngine == null || !renderEngine.getBlocks().isEmpty()) {
+            return;
+        }
+        long curOffset = getCurrentReadingOffset();
+        List<ReaderBlock> newBlocks = doc.generateBlocks(Document.DEFAULT_BLOCK_SIZE);
+        setBlocks(newBlocks);
+        if (!isHorizontalPaged() && layoutManager != null) {
+            int newBlockIdx = Document.findBlockIndexByOffset(newBlocks, curOffset);
+            layoutManager.scrollToPositionWithOffset(newBlockIdx, 0);
+        }
+    }
+
+    public void postToContent(@NonNull Runnable runnable) {
+        View target = isHorizontalPaged() ? viewPager : recyclerView;
+        if (target != null) {
+            target.removeCallbacks(runnable);
+            target.post(runnable);
+        }
+    }
+
+    public void removeFromContent(@NonNull Runnable runnable) {
+        if (recyclerView != null) {
+            recyclerView.removeCallbacks(runnable);
+        }
+        if (viewPager != null) {
+            viewPager.removeCallbacks(runnable);
+        }
+    }
+
+    @Nullable
+    private ReaderPageAnchor capturePageAnchorFromScroll() {
+        ReaderAnchorModel scrollAnchor = anchorStabilizer.captureAnchor(recyclerView, renderEngine, layoutManager);
+        return convertScrollAnchorToPageAnchor(scrollAnchor);
+    }
+
+    @Nullable
+    private ReaderPageAnchor convertScrollAnchorToPageAnchor(@Nullable ReaderAnchorModel scrollAnchor) {
+        if (scrollAnchor == null || !scrollAnchor.isValid() || renderEngine == null) {
+            return null;
+        }
+        if (renderEngine instanceof Ao3RenderEngine) {
+            Ao3RenderEngine ao3 = (Ao3RenderEngine) renderEngine;
+            Ao3Node node = ao3.getNode(scrollAnchor.getChapterIndex());
+            if (node == null) return null;
+            int intra = Math.max(0, scrollAnchor.getCharOffsetInChapter());
+            int subPart = (intra > 0 && node instanceof Ao3ParagraphNode)
+                    ? (renderEngine.isTranslationActive() ? ReaderPageAnchor.PART_TARGET : ReaderPageAnchor.PART_SOURCE)
+                    : ReaderPageAnchor.PART_DEFAULT;
+            return ReaderPageAnchor.forAo3Node(
+                    node.getChapterIndex(),
+                    node.getNodeIndex(),
+                    subPart,
+                    0,
+                    intra,
+                    node.getStartOffset() + intra
+            );
+        }
+        List<ReaderBlock> blocks = renderEngine.getBlocks();
+        if (blocks == null || blocks.isEmpty()) return null;
+        int blockIdx = Math.max(0, Math.min(scrollAnchor.getChapterIndex(), blocks.size() - 1));
+        ReaderBlock block = blocks.get(blockIdx);
+        int intra = Math.max(0, scrollAnchor.getCharOffsetInChapter());
+        int subPart = (intra > 0) ? ReaderPageAnchor.PART_PLAIN_BODY : ReaderPageAnchor.PART_DEFAULT;
+        return ReaderPageAnchor.forPlainText(blockIdx, 0, subPart, intra, block.getStartOffset() + intra);
+    }
+
+    private void scrollVerticalToGlobalOffset(long targetOffset, int topOffset) {
+        if (recyclerView == null || layoutManager == null || renderEngine == null) return;
+
+        final int targetPos;
+        final long startOffset;
+        final long endOffset;
+        if (renderEngine instanceof Ao3RenderEngine) {
+            Ao3RenderEngine ao3 = (Ao3RenderEngine) renderEngine;
+            ao3.initDisplay(targetOffset);
+            targetPos = ao3.findPositionByOffset(targetOffset);
+            startOffset = ao3.getOffsetForPosition(targetPos);
+            long eOff = ao3.getEndOffsetForPosition(targetPos);
+            if (targetPos + 1 < ao3.getItemCount()) {
+                long nextStart = ao3.getOffsetForPosition(targetPos + 1);
+                if (nextStart > startOffset) {
+                    eOff = Math.max(eOff, nextStart);
+                }
+            }
+            endOffset = eOff;
+        } else {
+            List<ReaderBlock> blocks = renderEngine.getBlocks();
+            if (blocks == null || blocks.isEmpty()) return;
+            targetPos = Document.findBlockIndexByOffset(blocks, targetOffset);
+            if (targetPos < 0 || targetPos >= blocks.size()) return;
+            ReaderBlock block = blocks.get(targetPos);
+            startOffset = block.getStartOffset();
+            endOffset = block.getEndOffset();
+        }
+
+        final long intraOffset = Math.max(0L, targetOffset - startOffset);
+        layoutManager.scrollToPositionWithOffset(targetPos, topOffset);
+        if (intraOffset == 0L) {
+            return;
+        }
+        if (pendingSeekRunnable != null) {
+            recyclerView.removeCallbacks(pendingSeekRunnable);
+        }
+        pendingSeekRunnable = () -> {
+            View item = layoutManager.findViewByPosition(targetPos);
+            if (item != null && item.getHeight() > 0) {
+                TextView tv = item.findViewById(R.id.tv_item_chapter_content);
+                if (tv == null) tv = item.findViewById(R.id.tv_paragraph_source);
+                if (tv == null || tv.getVisibility() != View.VISIBLE) tv = item.findViewById(R.id.tv_paragraph_target);
+                if (tv != null && tv.getVisibility() == View.VISIBLE && tv.getLayout() != null) {
+                    CharSequence text = tv.getText();
+                    int safeOffset = (int) Math.max(0, Math.min(intraOffset, text.length()));
+                    int line = tv.getLayout().getLineForOffset(safeOffset);
+                    int lineTop = tv.getLayout().getLineTop(line);
+                    int desiredOffset = topOffset - (tv.getTop() + lineTop);
+                    layoutManager.scrollToPositionWithOffset(targetPos, desiredOffset);
+                    return;
+                }
+                float fraction = (endOffset > startOffset) ? (float) intraOffset / (endOffset - startOffset) : 0f;
+                int desiredOffset = topOffset - (int) (fraction * item.getHeight());
+                layoutManager.scrollToPositionWithOffset(targetPos, desiredOffset);
+            }
+        };
+        recyclerView.post(pendingSeekRunnable);
     }
 }

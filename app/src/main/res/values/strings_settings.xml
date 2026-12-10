@@ -1,1418 +1,651 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- 设置中心：主页面与二级页面默认顶部标题 -->
-    <string name="settings_title">设置</string>
-
-    <!-- 设置层级来源标签：全局默认层级 -->
-    <string name="settings_layer_global">全局默认</string>
-
-    <!-- 设置层级来源标签：书架分类层级 -->
-    <string name="settings_layer_shelf">书架分类</string>
-
-    <!-- 设置层级来源标签：单本专属层级 -->
-    <string name="settings_layer_book">单本专属</string>
-
-    <!-- 设置层级来源标签：作品信息层级 -->
-    <string name="settings_layer_work_info">作品信息</string>
-
-    <!-- 设置一级分类：正文显示主标题 -->
-    <string name="settings_cat_text_display_title">正文显示</string>
-
-    <!-- 设置一级分类：译文显示主标题 -->
-    <string name="settings_cat_trans_display_title">译文显示</string>
-
-    <!-- 设置一级分类：翻译设置主标题 -->
-    <string name="settings_cat_ai_config_title">翻译设置</string>
-
-    <!-- 设置一级分类：搜索相关主标题 -->
-    <string name="settings_cat_search_title">作品卡片</string>
-
-    <!-- 设置一级分类：应用缓存主标题 -->
-    <string name="settings_cat_app_cache_title">应用存储</string>
-
-    <!-- 设置一级分类：系统主标题 -->
-    <string name="settings_cat_system_title">系统</string>
-
-    <!-- 设置分组名称：效果实时预览 -->
-    <string name="settings_group_effect_preview">效果预览</string>
-
-    <!-- 设置分组名称：正文排版样式 -->
-    <string name="settings_group_appearance_style">正文排版样式</string>
-
-    <!-- 设置分组名称：译文显示提示 -->
-    <string name="settings_group_ao3_work_notice">译文显示提示</string>
-
-    <!-- 设置分组名称：AO3作品 -->
-    <string name="settings_group_ao3_work">AO3作品</string>
-
-    <!-- 设置分组名称：书名 -->
-    <string name="settings_group_ao3_title">书名</string>
-
-    <!-- 设置分组名称：简介 -->
-    <string name="settings_group_ao3_summary">简介</string>
-
-    <!-- 设置分组名称：章节名 -->
-    <string name="settings_group_ao3_chapter_name">章节名</string>
-
-    <!-- 设置分组名称：正文 -->
-    <string name="settings_group_ao3_body">正文</string>
-
-    <!-- 设置分组名称：评论 -->
-    <string name="settings_group_ao3_comments">评论</string>
-
-    <!-- 设置分组名称：作者备注 -->
-    <string name="settings_group_ao3_author_notes">作者备注</string>
-
-    <!-- 设置分组名称：自由标签 -->
-    <string name="settings_group_ao3_freeform_tags">自由标签</string>
-
-    <!-- 设置分组名称：角色标签 -->
-    <string name="settings_group_ao3_character_tags">角色标签</string>
-
-    <!-- 设置分组名称：配对标签 -->
-    <string name="settings_group_ao3_relationship_tags">配对标签</string>
-
-    <!-- 设置分组名称：同人圈 -->
-    <string name="settings_group_ao3_fandom">同人圈</string>
-
-    <!-- 设置分组名称：分级 -->
-    <string name="settings_group_ao3_rating">分级</string>
-
-    <!-- 设置分组名称：警告 -->
-    <string name="settings_group_ao3_warnings">警告</string>
-
-    <!-- 设置分组名称：取向分类 -->
-    <string name="settings_group_ao3_category">取向分类</string>
-
-    <!-- 设置分组名称：来源声明 -->
-    <string name="settings_group_ao3_source_declaration">来源声明</string>
-
-    <!-- 设置分组名称：翻译方式选择 -->
-    <string name="settings_group_translation_method">翻译方式选择</string>
-
-    <!-- 设置分组名称：AI翻译提示 -->
-    <string name="settings_group_ai_translation_notice">AI翻译提示</string>
-
-    <!-- 设置分组名称：AI接口配置 -->
-    <string name="settings_group_ai_translation_provider">AI接口配置</string>
-
-    <!-- 设置分组名称：本地翻译服务 -->
-    <string name="settings_group_local_translation_provider">本地翻译服务</string>
-
-    <!-- 设置分组名称：翻译服务选择 -->
-    <string name="settings_group_machine_translation_service">翻译服务选择</string>
-
-    <!-- 设置分组名称：语言设置 -->
-    <string name="settings_group_translation_language">语言设置</string>
-
-    <!-- 设置分组名称：翻译质量 -->
-    <string name="settings_group_translation_quality">翻译质量</string>
-
-    <!-- 设置分组名称：翻译提示词 -->
-    <string name="settings_group_translation_prompts">翻译提示词</string>
-
-    <!-- 设置分组名称：其它翻译设置 -->
-    <string name="settings_group_other_translation">其它翻译设置</string>
-
-    <!-- 设置分组名称：App主题配色 -->
-    <string name="settings_group_app_theme">App主题配色</string>
-
-    <!-- 设置分组名称：章节解析设置 -->
-    <string name="settings_group_chapter_analysis">章节解析设置</string>
-
-    <!-- 设置分组名称：总占用空间 -->
-    <string name="settings_group_app_cache_overview">总占用空间</string>
-
-    <!-- 设置分组名称：翻译缓存 -->
-    <string name="settings_group_translation_cache">翻译缓存</string>
-
-    <!-- 设置分组名称：下载作品 -->
-    <string name="settings_group_downloaded_works">下载作品</string>
-
-    <!-- 设置分组名称：章节与目录 -->
-    <string name="settings_group_chapter_catalog_cache">章节与目录</string>
-
-    <!-- 设置分组名称：未在书架作品 -->
-    <string name="settings_group_orphan_works">未在书架作品</string>
-
-    <!-- 设置分组名称：系统设置 -->
-    <string name="settings_group_system">系统设置</string>
-
-    <!-- 设置分组名称：点赞间隔设置 -->
-    <string name="settings_group_kudos_settings">点赞间隔设置</string>
-
-    <!-- 设置分组名称：作品卡片样式预览 -->
-    <string name="settings_group_ao3_card_preview">作品卡片样式预览</string>
-
-    <!-- 设置分组名称：作品卡片样式自定义 -->
-    <string name="settings_group_ao3_card_style">作品卡片样式自定义</string>
-
-    <!-- 正文字体枚举选项：系统默认 -->
-    <string name="font_family_system">系统默认</string>
-
-    <!-- 正文字体枚举选项：黑体 -->
-    <string name="font_family_sans">黑体</string>
-
-    <!-- 正文字体枚举选项：宋体 -->
-    <string name="font_family_serif">宋体</string>
-
-    <!-- 正文字体枚举选项：楷体 -->
-    <string name="font_family_kaiti">楷体</string>
-
-    <!-- 翻页动画枚举选项：上下滚动 -->
-    <string name="page_anim_scroll">上下滚动</string>
-
-    <!-- 主题配色预设枚举名称：羊皮纸 -->
-    <string name="theme_parchment">羊皮纸</string>
-
-    <!-- 主题配色预设枚举名称：纯白 -->
-    <string name="theme_white">纯白</string>
-
-    <!-- 主题配色预设枚举名称：暗夜 -->
-    <string name="theme_night">暗夜</string>
-
-    <!-- 主题配色预设枚举名称：青草 -->
-    <string name="theme_green">青草</string>
-
-    <!-- 主题配色预设枚举名称：自定义 -->
-    <string name="theme_custom">自定义</string>
-
-    <!-- 设置 - 正文显示：效果实时预览卡片标题 -->
-    <string name="settings_section_preview">效果实时预览</string>
-
-    <!-- 设置 - 正文显示：效果实时预览框内的示例排版文案 -->
-    <string name="settings_preview_sample">暮色沉入静谧的荒原，繁星在深蓝的天幕中悄然点亮。\n“真正重要的东西，只有用心才能看得清。”</string>
-
-    <!-- 设置 - 正文显示：将效果实时预览区固定到屏幕顶部的图钉按钮文案 -->
-    <string name="settings_pin_preview">固定到屏幕</string>
-
-    <!-- 设置 - 正文显示：取消置顶效果实时预览区的按钮文案 -->
-    <string name="settings_unpin_preview">取消置顶</string>
-
-    <!-- 设置 - 正文显示：点击置顶图标取消置顶后的 Toast 提示 -->
-    <string name="settings_unpinned_toast">已取消置顶</string>
-
-    <!-- 设置 - 正文排版样式：正文字号滑块标题 -->
-    <string name="settings_font_size_title">字号</string>
-
-    <!-- 设置 - 正文排版样式：字间距滑块标题 -->
-    <string name="settings_letter_spacing_title">字间距</string>
-
-    <!-- 设置 - 正文排版样式：行间距滑块标题 -->
-    <string name="settings_line_spacing_title">行间距</string>
-
-    <!-- 设置 - 正文排版样式：段落间距滑块标题 -->
-    <string name="settings_paragraph_spacing_title">段落间距</string>
-
-    <!-- 设置 - 正文排版样式：屏幕左右边距滑块标题 -->
-    <string name="settings_screen_h_margin_title">屏幕左右边距</string>
-
-    <!-- 设置 - 正文排版样式：阅读主题配色标题 -->
-    <string name="settings_reader_theme_title">阅读主题配色</string>
-
-    <!-- 设置 - 正文排版样式：阅读主题配色副标题 -->
-    <string name="settings_reader_theme_subtitle">定制阅读页面底色、控制栏底色与正文文字色彩</string>
-
-    <!-- 设置 - 正文排版样式：正文字体选项组标题 -->
-    <string name="settings_font_family_title">字体</string>
-
-    <!-- 设置 - 正文排版样式：翻页方式选项组标题 -->
-    <string name="settings_page_animation_title">翻页方式(暂未完工)</string>
-
-    <!-- 设置 - 正文排版样式：段首缩进输入框标题 -->
-    <string name="settings_paragraph_indent_title">段首缩进</string>
-
-    <!-- 设置 - 正文排版样式：段首缩进输入框副标题 -->
-    <string name="settings_paragraph_indent_subtitle">在每段文本的开头自动添加空格</string>
-
-    <!-- 设置 - 正文排版样式：预览评论最大字数输入框标题 -->
-    <string name="settings_comment_preview_max_chars_title">预览评论显示上限</string>
-
-    <!-- 设置 - 正文排版样式：预览评论最大字数输入框副标题 -->
-    <string name="settings_comment_preview_max_chars_subtitle">章节末尾直接可看的评论最大总字数，超出则需要展开查看</string>
-
-    <!-- 设置通用数值单位：空格数单位 -->
-    <string name="settings_unit_spaces">个空格</string>
-
-    <!-- 设置通用数值单位：字符/字数单位 -->
-    <string name="settings_unit_chars">字</string>
-
-    <!-- 设置通用数值单位：段落数单位 -->
-    <string name="settings_unit_paragraphs">段</string>
-
-    <!-- 设置通用数值单位：作品篇数单位 -->
-    <string name="settings_unit_works">篇</string>
-
-    <!-- 设置通用数值单位：每秒条数单位 -->
-    <string name="settings_unit_per_sec">条/秒</string>
-
-    <!-- 设置通用数值单位：秒数单位 -->
-    <string name="settings_unit_seconds">秒</string>
-
-    <!-- 设置通用数值单位：兆字节单位（存储标准符号，不参与翻译） -->
+    <!-- Settings center: main & subpage default title -->
+    <string name="settings_title">Settings</string>
+
+    <!-- Setting scope layer badges -->
+    <string name="settings_layer_global">Global</string>
+    <string name="settings_layer_shelf">Shelf</string>
+    <string name="settings_layer_book">Book</string>
+    <string name="settings_layer_work_info">Work Info</string>
+
+    <!-- Settings top-level categories -->
+    <string name="settings_cat_text_display_title">Text Display</string>
+    <string name="settings_cat_trans_display_title">Translation Display</string>
+    <string name="settings_cat_ai_config_title">Translation</string>
+    <string name="settings_cat_search_title">Browsing</string>
+    <string name="settings_cat_text_display_desc">Fonts, layout, reading background, and interaction</string>
+    <string name="settings_cat_trans_display_desc">Bilingual display modes, style retention, and section rules</string>
+    <string name="settings_cat_ai_config_desc">Translation engines, languages, AI APIs, prompts, and glossary</string>
+    <string name="settings_cat_search_desc">Work card styles, browse theme, background, and fullscreen</string>
+    <string name="settings_cat_app_cache_desc">Translation cache, chapter index, downloads, and cleanup</string>
+    <string name="settings_cat_system_desc">App language &amp; theme, chapter parsing, kudos, and search</string>
+    <string name="settings_cat_app_cache_title">Storage</string>
+    <string name="settings_cat_system_title">System</string>
+
+    <!-- Settings group headers -->
+    <string name="settings_group_effect_preview">Preview</string>
+    <string name="settings_group_appearance_style">Typography &amp; Layout</string>
+    <string name="settings_group_reader_background">Reader Background</string>
+    <string name="settings_group_reader_interaction">Reading Interaction &amp; System Bars</string>
+    <string name="settings_group_ao3_work_notice">Display Tip</string>
+    <string name="settings_group_ao3_work">AO3 Work</string>
+    <string name="settings_group_ao3_title">Title</string>
+    <string name="settings_group_ao3_summary">Summary</string>
+    <string name="settings_group_ao3_chapter_name">Chapter Titles</string>
+    <string name="settings_group_ao3_body">Body Text</string>
+    <string name="settings_group_ao3_comments">Comments</string>
+    <string name="settings_group_ao3_author_notes">Author Notes</string>
+    <string name="settings_group_ao3_freeform_tags">Freeform Tags</string>
+    <string name="settings_group_ao3_character_tags">Character Tags</string>
+    <string name="settings_group_ao3_relationship_tags">Relationship Tags</string>
+    <string name="settings_group_ao3_fandom">Fandoms</string>
+    <string name="settings_group_ao3_rating">Rating</string>
+    <string name="settings_group_ao3_warnings">Warnings</string>
+    <string name="settings_group_ao3_category">Categories</string>
+    <string name="settings_group_ao3_source_declaration">Source Banner</string>
+    <string name="settings_group_translation_method">Translation Engine</string>
+    <string name="settings_group_ai_translation_notice">AI Translation Notice</string>
+    <string name="settings_group_ai_translation_provider">AI API Config</string>
+    <string name="settings_group_local_translation_provider">Offline Translation</string>
+    <string name="settings_group_machine_translation_service">Translation Service</string>
+    <string name="settings_group_translation_language">Languages</string>
+    <string name="settings_group_translation_quality">Translation Quality</string>
+    <string name="settings_group_translation_prompts">Prompts</string>
+    <string name="settings_group_other_translation">Other Translation Settings</string>
+    <string name="settings_group_app_theme">App Theme</string>
+    <string name="settings_group_app_cache_overview">Total Storage</string>
+    <string name="settings_group_translation_cache">Translation Cache</string>
+    <string name="settings_group_downloaded_works">Downloaded Works</string>
+    <string name="settings_group_network_response_cache">Network Response Cache</string>
+    <string name="settings_group_orphan_works">Unshelved Works</string>
+    <string name="settings_group_system">System Settings</string>
+    <string name="settings_group_kudos_settings">Kudos &amp; Warnings</string>
+    <string name="settings_group_search_settings">Search Settings</string>
+    <string name="settings_group_network_cache_settings">AO3 Response Cache</string>
+    <string name="settings_group_ao3_card_preview">Work Card Preview</string>
+    <string name="settings_group_ao3_card_style">Card Customization</string>
+
+    <!-- Font family & page animation & theme presets -->
+    <string name="font_family_system">System</string>
+    <string name="font_family_sans">Sans</string>
+    <string name="font_family_serif">Serif</string>
+    <string name="font_family_monospace">Mono</string>
+    <string name="page_anim_scroll">Vertical Scroll</string>
+    <string name="page_anim_slide">Slide</string>
+    <string name="page_anim_cover">Cover</string>
+    <string name="theme_parchment">Sepia</string>
+    <string name="theme_white">Light</string>
+    <string name="theme_night">Night</string>
+    <string name="theme_green">Sage</string>
+    <string name="theme_custom">Custom</string>
+
+    <!-- Text display & live preview -->
+    <string name="settings_section_preview">Live Preview</string>
+    <string name="settings_preview_sample">Twilight settled across the quiet moor as stars began to glimmer in the deep blue sky.\n\"What is essential is invisible to the eye.\"</string>
+    <string name="settings_pin_preview">Pin to Top</string>
+    <string name="settings_unpin_preview">Unpin</string>
+    <string name="settings_unpinned_toast">Preview unpinned</string>
+    <string name="settings_font_size_title">Font Size</string>
+    <string name="settings_font_weight_title">Font Weight</string>
+    <string name="settings_letter_spacing_title">Letter Spacing</string>
+    <string name="settings_line_spacing_title">Line Spacing</string>
+    <string name="settings_paragraph_spacing_title">Paragraph Spacing</string>
+    <string name="settings_orig_trans_spacing_title">Original-Translation Gap</string>
+    <string name="settings_screen_h_margin_title">Horizontal Margin</string>
+    <string name="settings_reader_theme_title">Reader Theme</string>
+    <string name="settings_reader_theme_subtitle">Customize background, control bars, and text colors while reading</string>
+    <string name="settings_font_family_title">Font</string>
+    <string name="settings_page_animation_title">Page Turn</string>
+    <string name="settings_paragraph_indent_title">First-Line Indent</string>
+    <string name="settings_paragraph_indent_subtitle">Automatically add spaces at the start of each paragraph</string>
+    <string name="settings_comment_preview_max_chars_title">Inline Comment Limit</string>
+    <string name="settings_comment_preview_max_chars_subtitle">Max characters for inline comments at chapter end before collapsing</string>
+
+    <!-- Units -->
+    <string name="settings_unit_spaces">spaces</string>
+    <string name="settings_unit_chars">chars</string>
+    <string name="settings_unit_paragraphs">paras</string>
+    <string name="settings_unit_works">works</string>
+    <string name="settings_unit_per_sec">req/s</string>
+    <string name="settings_unit_seconds">s</string>
+    <string name="settings_unit_minutes">min</string>
+    <string name="settings_unit_groups">items</string>
     <string name="settings_unit_mb" translatable="false">MB</string>
 
-    <!-- 设置 - 译文显示：顶部告示板操作引导文案 -->
-    <string name="settings_ao3_work_notice">左侧竖栏也是按键噢，点击即可自由决定是否要翻译这个部分</string>
-
-    <!-- 设置通用选项：双语对照模式 -->
-    <string name="settings_opt_bilingual">双语</string>
-
-    <!-- 设置通用选项：逐段对照模式 -->
-    <string name="settings_opt_bilingual_per_para">逐段对照</string>
-
-    <!-- 设置通用选项：完整对照模式 -->
-    <string name="settings_opt_bilingual_full">完整对照</string>
-
-    <!-- 设置通用选项：仅显示原文 -->
-    <string name="settings_opt_original_only">仅原文</string>
-
-    <!-- 设置通用选项：仅显示译文 -->
-    <string name="settings_opt_translation_only">仅译文</string>
-
-    <!-- 设置 - 搜索卡片系列展示选项：仅译文（只译标题） -->
-    <string name="settings_opt_title_translation_only">仅译文\n(标题)</string>
-
-    <!-- 设置 - 译文显示（保留样式模板）：标题 -->
-    <string name="settings_retain_styles_title">保留样式</string>
-
-    <!-- 设置 - 译文显示（保留样式模板）：副标题 -->
-    <string name="settings_retain_styles_subtitle">译文将尽可能地保留原文中的下列简单样式效果</string>
-
-    <!-- 设置 - 译文显示（保留样式选项）：斜体 -->
-    <string name="settings_style_italic">斜体</string>
-
-    <!-- 设置 - 译文显示（保留样式选项）：加粗 -->
-    <string name="settings_style_bold">加粗</string>
-
-    <!-- 设置 - 译文显示（保留样式选项）：下划线 -->
-    <string name="settings_style_underline">下划线</string>
-
-    <!-- 设置 - 译文显示（保留样式选项）：删除线 -->
-    <string name="settings_style_strikethrough">删除</string>
-
-    <!-- 设置 - 译文显示（作者备注）：隐藏标题开关标题 -->
-    <string name="settings_ao3_notes_hide_header_title">隐藏标题</string>
-
-    <!-- 设置 - 译文显示（作者备注）：隐藏标题开关副标题 -->
-    <string name="settings_ao3_notes_hide_header_subtitle">不显示 \"前言\" 和 \"尾注\" 这两个标题</string>
-
-    <!-- 设置 - 译文显示（作者备注）：过滤无意义备注开关标题 -->
-    <string name="settings_ao3_notes_filter_meaningless_title">过滤无意义备注</string>
-
-    <!-- 设置 - 译文显示（作者备注）：过滤无意义备注开关副标题（含 HTML 斜体标记） -->
-    <string name="settings_ao3_notes_filter_meaningless_subtitle">隐藏 &lt;i&gt;\"See the end of the chapter for notes\"&lt;/i&gt; 这种无实际内容的备注</string>
-
-    <!-- 设置 - 译文显示（来源声明）：点击自动复制作品链接开关标题 -->
-    <string name="settings_ao3_source_copy_link_title">点击自动复制作品链接</string>
-
-    <!-- 设置 - 译文显示（来源声明）：点击自动复制作品链接开关副标题 -->
-    <string name="settings_ao3_source_copy_link_subtitle">点击一下来源声明即可快速复制作品的原链接至剪贴板中(还没做完...)</string>
-
-    <!-- 设置 - 翻译设置（语言设置）：源语言选择器标题 -->
-    <string name="settings_trans_source_lang_title">原文语言</string>
-
-    <!-- 设置 - 翻译设置（语言设置）：目标语言选择器标题 -->
-    <string name="settings_trans_target_lang_title">目标语言</string>
-
-    <!-- 设置 - 翻译设置（翻译方式）：翻译方式选择标题 -->
-    <string name="settings_trans_method_title">翻译方式选择</string>
-
-    <!-- 设置 - 翻译设置（翻译方式选项）：机器翻译 -->
-    <string name="settings_trans_method_machine">机器翻译</string>
-
-    <!-- 设置 - 翻译设置（翻译方式选项）：AI翻译 -->
-    <string name="settings_trans_method_ai">AI翻译</string>
-
-    <!-- 设置 - 翻译设置（翻译方式选项）：本地翻译 -->
-    <string name="settings_trans_method_local">本地翻译</string>
-
-    <!-- 设置 - 翻译设置（AI翻译警告告示板）：尊重创作者声明提醒 -->
-    <string name="settings_ai_translation_notice">请尊重创作者，绝对不要在声明了禁止\"AI翻译\"的作品中使用此服务</string>
-
-    <!-- 设置 - 翻译设置（翻译质量）：标题 -->
-    <string name="settings_trans_quality_title">翻译质量</string>
-
-    <!-- 设置 - 翻译设置（翻译质量）：副标题 -->
-    <string name="settings_trans_quality_subtitle">决定需要额外附带多少上下文</string>
-
-    <!-- 设置 - 翻译设置（翻译质量档位）：低档按钮 -->
-    <string name="settings_trans_quality_low">低</string>
-
-    <!-- 设置 - 翻译设置（翻译质量档位）：中档按钮 -->
-    <string name="settings_trans_quality_mid">中</string>
-
-    <!-- 设置 - 翻译设置（翻译质量档位）：高档按钮 -->
-    <string name="settings_trans_quality_high">高</string>
-
-    <!-- 设置 - 翻译设置（翻译质量档位说明）：低档详细说明 -->
-    <string name="settings_trans_quality_low_desc">【低档】不会附带任何上下文，仅发送本次待译内容，Token 消耗最少</string>
-
-    <!-- 设置 - 翻译设置（翻译质量档位说明）：中档详细说明 -->
-    <string name="settings_trans_quality_mid_desc">【中档】附带待译内容的前后几个段落作为上下文，让 AI 知道最近发生了什么，以提高质量</string>
-
-    <!-- 设置 - 翻译设置（翻译质量档位说明）：高档详细说明 -->
-    <string name="settings_trans_quality_high_desc">【高档】附带几乎全量上下文，Token 消耗取决于缓存折扣，请警惕选择</string>
-
-    <!-- 设置 - 翻译设置（翻译质量）：滑动窗口前文段数标题 -->
-    <string name="settings_trans_context_window_title">附带前文</string>
-
-    <!-- 设置 - 翻译设置（翻译质量）：滑动窗口后文段数标题 -->
-    <string name="settings_trans_context_after_window_title">附带后文</string>
-
-    <!-- 设置 - 翻译设置（翻译质量）：前文缓存范围标题 -->
-    <string name="settings_trans_cache_scope_title">附带前文</string>
-
-    <!-- 设置 - 翻译设置（前文缓存范围选项）：全书前文 -->
-    <string name="settings_trans_cache_scope_book">全书前文</string>
-
-    <!-- 设置 - 翻译设置（前文缓存范围选项）：本章前文 -->
-    <string name="settings_trans_cache_scope_chapter">本章前文</string>
-
-    <!-- 设置 - 翻译设置（翻译质量）：提供后文标题 -->
-    <string name="settings_trans_post_scope_title">附带后文</string>
-
-    <!-- 设置 - 翻译设置（提供后文选项）：无 -->
-    <string name="settings_trans_post_scope_none">无</string>
-
-    <!-- 设置 - 翻译设置（提供后文选项）：本章后文 -->
-    <string name="settings_trans_post_scope_chapter">本章后文</string>
-
-    <!-- 设置 - 翻译设置（提供后文选项）：全书后文 -->
-    <string name="settings_trans_post_scope_book">全书后文</string>
-
-    <!-- 设置 - 翻译设置（翻译质量）：附带先前译文开关标题 -->
-    <string name="settings_trans_include_prev_title">附带先前译文</string>
-
-    <!-- 设置 - 翻译设置（翻译质量）：附带先前译文开关副标题 -->
-    <string name="settings_trans_include_prev_subtitle">在上下文中附带已有的翻译结果，以保持术语与风格一致</string>
-
-    <!-- 设置 - 翻译设置（翻译质量）：先前译文参考上限输入框标题 -->
-    <string name="settings_trans_prev_limit_title">译文上限</string>
-
-    <!-- 设置 - 翻译设置（翻译质量）：先前译文参考上限输入框副标题 -->
-    <string name="settings_trans_prev_limit_subtitle">允许附带的译文段落数量上限</string>
-
-    <!-- 设置 - 翻译设置（翻译质量）：并发请求开关标题 -->
-    <string name="settings_trans_concurrent_title">并发请求</string>
-
-    <!-- 设置 - 翻译设置（翻译质量）：并发请求开关副标题 -->
-    <string name="settings_trans_concurrent_subtitle">开启时允许并发翻译，速度更快，但翻译质量可能受到影响</string>
-
-    <!-- 设置 - 翻译设置（翻译提示词）：提示词条目主标题 -->
-    <string name="settings_trans_prompt_title">提示词</string>
-
-    <!-- 设置 - 翻译设置（翻译提示词）：提示词条目副标题 -->
-    <string name="settings_trans_prompt_subtitle">自定义翻译 Prompt 模板，支持 {to} 占位符</string>
-
-    <!-- 设置 - 翻译设置（翻译提示词）：术语库注入提示词开关标题 -->
-    <string name="settings_trans_glossary_inject_title">将术语注入提示词</string>
-
-    <!-- 设置 - 翻译设置（翻译提示词）：术语库注入提示词开关副标题 -->
-    <string name="settings_trans_glossary_inject_subtitle">将术语注入提示词以告诉AI应该如何翻译，而不是直接死板替换</string>
-
-    <!-- 设置 - 翻译设置（机器翻译服务）：翻译服务选择标题 -->
-    <string name="settings_machine_service_title">翻译服务选择</string>
-
-    <!-- 设置 - 翻译设置（机器翻译服务选项）：谷歌翻译 -->
-    <string name="settings_machine_service_google">谷歌翻译</string>
-
-    <!-- 设置 - 翻译设置（机器翻译服务选项）：必应翻译 -->
-    <string name="settings_machine_service_bing">必应翻译</string>
-
-    <!-- 设置 - 翻译设置（必应翻译告示板）：LLM 微调润色警示文案 -->
-    <string name="settings_bing_translation_notice">必应翻译可能会使用LLM对翻译结果进行微调润色，所以请绝对不要在声明了禁止\"AI翻译\"的作品中使用此服务</string>
-
-    <!-- 设置 - 翻译设置（其它翻译设置）：术语库占位符模式开关标题 -->
-    <string name="settings_trans_glossary_placeholder_title">术语库占位符模式</string>
-
-    <!-- 设置 - 翻译设置（其它翻译设置）：术语库占位符模式开关副标题 -->
-    <string name="settings_trans_glossary_placeholder_subtitle">先用占位符替代术语原文，收到译文后再换回术语译文；关闭则直接用译文替换原文</string>
-
-    <!-- 设置 - 翻译设置（其它翻译设置）：请求速率限制输入框标题 -->
-    <string name="settings_trans_rate_limit_title">请求速率限制</string>
-
-    <!-- 设置 - 翻译设置（其它翻译设置）：请求速率限制输入框副标题 -->
-    <string name="settings_trans_rate_limit_subtitle">限制缓冲队列每秒最多发送的翻译请求数</string>
-
-    <!-- 设置 - 翻译设置（其它翻译设置）：翻译超出屏幕的作品信息标题 -->
-    <string name="settings_trans_ao3_offscreen_title">翻译超出屏幕的作品卡片</string>
-
-    <!-- 设置 - 翻译设置（其它翻译设置）：翻译超出屏幕的作品信息副标题 -->
-    <string name="settings_trans_ao3_offscreen_subtitle">设定当前屏幕外自动预翻译的作品范围</string>
-
-    <!-- 设置 - 翻译设置（其它翻译设置）：作品卡片合并请求标题 -->
-    <string name="settings_trans_ao3_work_batch_title">作品卡片批量翻译</string>
-
-    <!-- 设置 - 翻译设置（其它翻译设置）：作品卡片合并请求副标题 -->
-    <string name="settings_trans_ao3_work_batch_subtitle">将多篇作品卡片的原文合并打包到单个请求中进行翻译</string>
-
-    <!-- 设置 - 翻译设置（其它翻译设置）：翻译超出屏幕的段落标题 -->
-    <string name="settings_trans_para_offscreen_title">翻译超出屏幕的正文</string>
-
-    <!-- 设置 - 翻译设置（其它翻译设置）：翻译超出屏幕的段落副标题 -->
-    <string name="settings_trans_para_offscreen_subtitle">设定当前屏幕外自动预翻译的段落范围</string>
-
-    <!-- 设置 - 翻译设置（其它翻译设置）：正文段落合并请求标题 -->
-    <string name="settings_trans_para_batch_chars_title">正文批量翻译</string>
-
-    <!-- 设置 - 翻译设置（其它翻译设置）：正文段落合并请求副标题 -->
-    <string name="settings_trans_para_batch_chars_subtitle">将连续多段正文的原文合并打包到单个请求中进行翻译</string>
-
-    <!-- 设置 - 翻译设置（其它翻译设置）：划词翻译字数上限标题 -->
-    <string name="settings_trans_select_limit_title">划词翻译字数上限</string>
-
-    <!-- 设置 - 翻译设置（其它翻译设置）：划词翻译字数上限副标题 -->
-    <string name="settings_trans_select_limit_subtitle">选中文本超过此字数时将拒绝翻译，避免手滑选到太多内容</string>
-
-    <!-- 设置 - AI 接口配置：卡片主标题 -->
-    <string name="settings_trans_api_config_title">AI 接口配置</string>
-
-    <!-- 设置 - AI 接口配置：卡片副标题说明 -->
-    <string name="settings_trans_api_config_subtitle">接入兼容 OpenAI 格式的大模型服务接口</string>
-
-    <!-- 设置 - AI 接口配置：API 请求地址输入框标签 -->
-    <string name="settings_trans_api_endpoint">API 请求地址</string>
-
-    <!-- 设置 - AI 接口配置：API 请求地址输入框示例提示 -->
-    <string name="settings_trans_api_endpoint_hint">例如 https://api.openai.com/v1</string>
-
-    <!-- 设置 - AI 接口配置：配置方案管理分组标题 -->
-    <string name="settings_trans_profile_title">AI 接口配置</string>
-
-    <!-- 设置 - AI 接口配置：当匹配不到配置时的回退显示名称 -->
-    <string name="settings_trans_custom_profile_name">自定义配置</string>
-
-    <!-- 设置 - AI 接口配置：默认空白配置方案名称 -->
-    <string name="settings_trans_default_profile_name">默认配置</string>
-
-    <!-- 设置 - AI 接口配置：新建配置按钮文案 -->
-    <string name="settings_trans_btn_create_profile">新建配置</string>
-
-    <!-- 设置 - AI 接口配置：管理已保存配置按钮文案 -->
-    <string name="settings_trans_btn_manage_profiles">管理配置</string>
-
-    <!-- 设置 - AI 接口配置：创建配置成功提示（%1$s=配置名称） -->
-    <string name="settings_trans_profile_created_toast">已创建配置：%1$s</string>
-
-    <!-- 设置 - AI 接口配置：未选中配置直接点击管理时的提示 -->
-    <string name="settings_trans_profile_select_first_toast">请先在下拉列表中选择一个已有配置</string>
-
-    <!-- 设置 - AI 接口配置：管理配置弹窗中的当前配置名称描述（%1$s=配置名称） -->
-    <string name="settings_trans_profile_current_desc">当前配置：%1$s</string>
-
-    <!-- 设置 - AI 接口配置：删除配置二次确认弹窗标题 -->
-    <string name="settings_trans_profile_delete_confirm_title">确认删除</string>
-
-    <!-- 设置 - AI 接口配置：删除配置二次确认弹窗消息（%1$s=配置名称） -->
-    <string name="settings_trans_profile_delete_confirm_msg">确定要删除配置 \"%1$s\" 吗？</string>
-
-    <!-- 设置 - AI 接口配置：删除配置成功提示 -->
-    <string name="settings_trans_profile_deleted_toast">已删除配置</string>
-
-    <!-- 设置 - AI 接口配置：重命名配置成功提示（%1$s=新名称） -->
-    <string name="settings_trans_profile_renamed_toast">已重命名为：%1$s</string>
-
-    <!-- 设置 - AI 接口配置：取消模型获取/连通性测试任务提示 -->
-    <string name="settings_trans_task_canceled_toast">已取消任务</string>
-
-    <!-- AI 配置弹窗 - 新建配置：弹窗标题 -->
-    <string name="dialog_create_profile_title">新建配置</string>
-
-    <!-- AI 配置弹窗 - 新建配置：配置名称输入框提示 -->
-    <string name="dialog_create_profile_name_hint">配置名称</string>
-
-    <!-- AI 配置弹窗 - 新建配置：创建确认按钮 -->
-    <string name="dialog_create_profile_btn_confirm">创建</string>
-
-    <!-- AI 配置弹窗 - 新建配置：取消按钮 -->
-    <string name="dialog_create_profile_btn_cancel">取消</string>
-
-    <!-- AI 配置弹窗 - 管理配置：弹窗标题 -->
-    <string name="dialog_manage_profile_title">管理配置</string>
-
-    <!-- AI 配置弹窗 - 管理配置：操作说明文案 -->
-    <string name="dialog_manage_profile_desc">修改名称或删除当前正在应用的配置</string>
-
-    <!-- AI 配置弹窗 - 管理配置：重命名配置按钮 -->
-    <string name="dialog_manage_btn_rename">重命名</string>
-
-    <!-- AI 配置弹窗 - 管理配置：删除配置按钮 -->
-    <string name="dialog_manage_btn_delete">删除配置</string>
-
-    <!-- 设置 - AI 接口配置：API Key 字段标题（技术专有名词，无需翻译） -->
+    <!-- Translation display options -->
+    <string name="settings_ao3_work_notice">Tip: Tap any toggle bar on the left to enable or disable translation for that section</string>
+    <string name="settings_opt_bilingual">Bilingual</string>
+    <string name="settings_opt_bilingual_per_para">Para-by-Para</string>
+    <string name="settings_opt_bilingual_full">Full Parallel</string>
+    <string name="settings_opt_original_only">Original</string>
+    <string name="settings_opt_translation_only">Translated</string>
+    <string name="settings_opt_title_translation_only">Title\nOnly</string>
+    <string name="settings_retain_styles_title">Retain Styles</string>
+    <string name="settings_retain_styles_subtitle">Preserve basic inline formatting in translated text</string>
+    <string name="settings_style_italic">Italic</string>
+    <string name="settings_style_bold">Bold</string>
+    <string name="settings_style_underline">Underline</string>
+    <string name="settings_style_strikethrough">Strike</string>
+    <string name="settings_ao3_notes_hide_header_title">Hide Note Headers</string>
+    <string name="settings_ao3_notes_hide_header_subtitle">Hide \"Notes\" and \"End Notes\" headings</string>
+    <string name="settings_ao3_notes_filter_meaningless_title">Filter Boilerplate Notes</string>
+    <string name="settings_ao3_notes_filter_meaningless_subtitle">Hide placeholder notes like &lt;i&gt;\"See the end of the chapter for notes\"&lt;/i&gt;</string>
+    <string name="settings_ao3_source_copy_link_title">Tap to Copy Work URL</string>
+    <string name="settings_ao3_source_copy_link_subtitle">Tap the source banner to copy the original work URL (WIP)</string>
+
+    <!-- Translation settings -->
+    <string name="settings_trans_source_lang_title">Source Language</string>
+    <string name="settings_trans_target_lang_title">Target Language</string>
+    <string name="settings_trans_method_title">Translation Method</string>
+    <string name="settings_trans_method_machine">Machine</string>
+    <string name="settings_trans_method_ai">AI</string>
+    <string name="settings_trans_method_local">Offline</string>
+    <string name="settings_ai_translation_notice">Please respect creators: never use AI translation on works that prohibit \"AI\" or \"machine/AI scraping\"</string>
+    <string name="settings_trans_quality_title">Context Mode</string>
+    <string name="settings_trans_quality_subtitle">Controls how much surrounding context is sent</string>
+    <string name="settings_trans_quality_low">Low</string>
+    <string name="settings_trans_quality_mid">Medium</string>
+    <string name="settings_trans_quality_high">High</string>
+    <string name="settings_trans_quality_low_desc">[Low] Sends only the target paragraphs with no extra context (lowest token usage).</string>
+    <string name="settings_trans_quality_mid_desc">[Medium] Includes nearby preceding and following paragraphs so the AI tracks the scene flow.</string>
+    <string name="settings_trans_quality_high_desc">[High] Includes broad chapter/book context. Token cost depends on prompt caching—use carefully.</string>
+    <string name="settings_trans_context_window_title">Preceding Context</string>
+    <string name="settings_trans_context_after_window_title">Following Context</string>
+    <string name="settings_trans_cache_scope_title">Preceding Context</string>
+    <string name="settings_trans_cache_scope_book">Full Book</string>
+    <string name="settings_trans_cache_scope_chapter">Current Chapter</string>
+    <string name="settings_trans_post_scope_title">Following Context</string>
+    <string name="settings_trans_post_scope_none">None</string>
+    <string name="settings_trans_post_scope_chapter">Current Chapter</string>
+    <string name="settings_trans_post_scope_book">Full Book</string>
+    <string name="settings_trans_include_prev_title">Include Previous Translations</string>
+    <string name="settings_trans_include_prev_subtitle">Attach recent translated paragraphs for consistent terms and tone</string>
+    <string name="settings_trans_prev_limit_title">Previous Translation Limit</string>
+    <string name="settings_trans_prev_limit_subtitle">Max number of previous translated paragraphs to attach</string>
+    <string name="settings_trans_concurrent_title">Concurrent Requests</string>
+    <string name="settings_trans_concurrent_subtitle">Translate chunks in parallel for speed (may slightly affect consistency)</string>
+    <string name="settings_trans_prompt_title">Prompts</string>
+    <string name="settings_trans_prompt_subtitle">Customize translation prompt templates (supports {to})</string>
+    <string name="settings_trans_glossary_inject_title">Inject Glossary into Prompt</string>
+    <string name="settings_trans_glossary_inject_subtitle">Pass glossary rules in the prompt so AI adapts them naturally instead of rigid substitution</string>
+    <string name="settings_machine_service_title">Translation Service</string>
+    <string name="settings_machine_service_google">Google Translate</string>
+    <string name="settings_machine_service_bing">Bing Translate</string>
+    <string name="settings_bing_translation_notice">Bing Translate may refine output using LLMs. Do not use it on works whose creators forbid AI translation.</string>
+    <string name="settings_trans_glossary_placeholder_title">Glossary Placeholder Mode</string>
+    <string name="settings_trans_glossary_placeholder_subtitle">Replace source terms with placeholders before translation, then restore target terms afterward</string>
+    <string name="settings_trans_rate_limit_title">Rate Limit</string>
+    <string name="settings_trans_rate_limit_subtitle">Max translation requests dispatched per second</string>
+    <string name="settings_trans_ao3_offscreen_title">Offscreen Card Pre-translation</string>
+    <string name="settings_trans_ao3_offscreen_subtitle">Number of offscreen work cards to pre-translate above and below</string>
+    <string name="settings_trans_ao3_work_batch_title">Batch Work Cards</string>
+    <string name="settings_trans_ao3_work_batch_subtitle">Combine multiple work cards into a single translation request</string>
+    <string name="settings_trans_para_offscreen_title">Offscreen Paragraph Pre-translation</string>
+    <string name="settings_trans_para_offscreen_subtitle">Number of offscreen paragraphs to pre-translate above and below</string>
+    <string name="settings_trans_para_batch_chars_title">Batch Character Limit</string>
+    <string name="settings_trans_para_batch_chars_subtitle">Max characters combined into one paragraph batch request</string>
+    <string name="settings_trans_select_limit_title">Selection Translation Limit</string>
+    <string name="settings_trans_select_limit_subtitle">Reject selection translation above this length to avoid accidental huge requests</string>
+
+    <!-- AI API config -->
+    <string name="settings_trans_api_config_title">AI API Configuration</string>
+    <string name="settings_trans_api_config_subtitle">Connect any OpenAI-compatible LLM endpoint</string>
+    <string name="settings_trans_api_endpoint">API Endpoint</string>
+    <string name="settings_trans_api_endpoint_hint">e.g., https://api.openai.com/v1</string>
+    <string name="settings_trans_profile_title">AI Profiles</string>
+    <string name="settings_trans_custom_profile_name">Custom Profile</string>
+    <string name="settings_trans_default_profile_name">Default Profile</string>
+    <string name="settings_trans_btn_create_profile">New Profile</string>
+    <string name="settings_trans_btn_manage_profiles">Manage</string>
+    <string name="settings_trans_profile_created_toast">Created profile: %1$s</string>
+    <string name="settings_trans_profile_select_first_toast">Please select a profile from the dropdown first</string>
+    <string name="settings_trans_profile_current_desc">Current profile: %1$s</string>
+    <string name="settings_trans_profile_delete_confirm_title">Confirm Delete</string>
+    <string name="settings_trans_profile_delete_confirm_msg">Delete profile \"%1$s\"?</string>
+    <string name="settings_trans_profile_deleted_toast">Profile deleted</string>
+    <string name="settings_trans_profile_renamed_toast">Renamed to: %1$s</string>
+    <string name="settings_trans_task_canceled_toast">Task cancelled</string>
+    <string name="dialog_create_profile_title">New Profile</string>
+    <string name="dialog_create_profile_name_hint">Profile name</string>
+    <string name="dialog_create_profile_btn_confirm">Create</string>
+    <string name="dialog_create_profile_btn_cancel">Cancel</string>
+    <string name="dialog_manage_profile_title">Manage Profile</string>
+    <string name="dialog_manage_profile_desc">Rename or delete the currently active profile</string>
+    <string name="dialog_manage_btn_rename">Rename</string>
+    <string name="dialog_manage_btn_delete">Delete Profile</string>
     <string name="settings_trans_api_key" translatable="false">API Key</string>
+    <string name="settings_trans_api_key_hint">e.g., sk-...</string>
+    <string name="settings_trans_model_name">Model Name</string>
+    <string name="settings_trans_model_name_hint">e.g., gemini-3.8-flash-high</string>
+    <string name="settings_trans_btn_get_models">Fetch Models</string>
+    <string name="settings_trans_btn_test">Test API</string>
+    <string name="settings_trans_testing">Testing connection...</string>
+    <string name="settings_trans_fetching_models">Fetching model list...</string>
+    <string name="settings_trans_dialog_select_model">Select Model</string>
 
-    <!-- 设置 - AI 接口配置：API Key 输入示例提示 -->
-    <string name="settings_trans_api_key_hint">例如 sk-...</string>
-
-    <!-- 设置 - AI 接口配置：模型名称输入框标签 -->
-    <string name="settings_trans_model_name">模型名称</string>
-
-    <!-- 设置 - AI 接口配置：模型名称输入框示例提示 -->
-    <string name="settings_trans_model_name_hint">例如 gemini-3.8-flash-high</string>
-
-    <!-- 设置 - AI 接口配置：从接口拉取可用模型列表按钮 -->
-    <string name="settings_trans_btn_get_models">获取模型列表</string>
-
-    <!-- 设置 - AI 接口配置：可用性连通测试按钮 -->
-    <string name="settings_trans_btn_test">可用性测试</string>
-
-    <!-- 设置 - AI 接口配置：正在执行连通性测试时的提示文案 -->
-    <string name="settings_trans_testing">正在测试连通性...</string>
-
-    <!-- 设置 - AI 接口配置：正在拉取远端模型列表时的提示文案 -->
-    <string name="settings_trans_fetching_models">正在从远端获取模型列表...</string>
-
-    <!-- 设置 - AI 接口配置：模型选择列表弹窗标题 -->
-    <string name="settings_trans_dialog_select_model">请选择模型</string>
-
-    <!-- 设置 - 离屏预翻译输入组件：向前预翻译前缀 -->
-    <string name="settings_offscreen_prefix_up">上 </string>
-
-    <!-- 设置 - 离屏预翻译输入组件：上下间隔连接文案（%1$s=单位，如篇/段） -->
-    <string name="settings_offscreen_mid_format"> %1$s，下 </string>
-
-    <!-- 设置 - 离屏预翻译输入组件：向后预翻译后缀单位格式（%1$s=单位） -->
+    <!-- Offscreen & selection dialog formatting -->
+    <string name="settings_offscreen_prefix_up">Up </string>
+    <string name="settings_offscreen_mid_format"> %1$s, Down </string>
     <string name="settings_offscreen_suffix_format"> %1$s</string>
-
-    <!-- 设置 - 通用选择弹窗标题拼接格式（%1$s=设置项标题） -->
-    <string name="settings_dialog_select_prefix">选择%1$s</string>
-
-    <!-- 翻译提示词编辑页：页面顶部标题 -->
-    <string name="prompt_edit_title">编辑提示词</string>
-
-    <!-- 翻译提示词编辑页：当前生效目标语言徽章（%1$s=目标语言名称） -->
-    <string name="prompt_edit_target_lang_badge">当前目标语言：%1$s</string>
-
-    <!-- 翻译提示词编辑页：提示词中 {to} 变量使用说明 -->
-    <string name="prompt_edit_tip">提示词中可通过 {to} 指代目标语言（将自动替换为实际语言名称）。</string>
-
-    <!-- 翻译提示词编辑页：实际发送效果预览区标题 -->
-    <string name="prompt_edit_preview_title">实际发送效果预览</string>
-
-    <!-- 翻译提示词编辑页：重置为默认提示词按钮 -->
-    <string name="prompt_edit_reset_btn">重置为默认提示词</string>
-
-    <!-- 翻译提示词编辑页：重置提示词确认弹窗标题 -->
-    <string name="prompt_edit_reset_dialog_title">重置提示词</string>
-
-    <!-- 翻译提示词编辑页：点击重置后的二次确认弹窗内容 -->
-    <string name="prompt_edit_reset_confirm">确定将提示词重置为默认模板吗？未保存的自定义内容将丢失。</string>
-
-    <!-- 翻译提示词编辑页：重置完成后的提示 Toast -->
-    <string name="prompt_edit_reset_success">已恢复为默认提示词</string>
-
-    <!-- 翻译提示词编辑页：基础提示词为空时的预览占位文案 -->
-    <string name="prompt_preview_empty_base">（基础提示词内容为空）</string>
-
-    <!-- 翻译提示词编辑页：批量追加提示词为空时的预览占位文案 -->
-    <string name="prompt_preview_empty_batch">（批量翻译追加内容为空）</string>
-
-    <!-- 翻译提示词编辑页：保留样式追加提示词为空时的预览占位文案 -->
-    <string name="prompt_preview_empty_retain_styles">（保留样式追加内容为空）</string>
-
-    <!-- 设置 - 系统设置：App主题配色主标题 -->
-    <string name="settings_app_theme_title">App主题配色</string>
-
-    <!-- 设置 - 系统设置：App主题配色副标题 -->
-    <string name="settings_app_theme_subtitle">定制应用全局底色、卡片底色与标题文字色彩</string>
-
-    <!-- 设置 - 系统设置：阅读时屏幕常亮开关标题 -->
-    <string name="settings_keep_screen_on_title">阅读时屏幕常亮</string>
-
-    <!-- 设置 - 系统设置：阅读时屏幕常亮开关副标题 -->
-    <string name="settings_keep_screen_on_subtitle">阅读过程中保持屏幕开启，避免自动休眠</string>
-
-    <!-- 设置 - 系统设置：隐藏顶部状态栏开关标题 -->
-    <string name="settings_hide_status_bar_title">隐藏顶部状态栏</string>
-
-    <!-- 设置 - 系统设置：隐藏顶部状态栏开关副标题 -->
-    <string name="settings_hide_status_bar_subtitle">隐藏系统状态栏，拓展顶部阅读空间</string>
-
-    <!-- 设置 - 系统设置：隐藏底部导航栏开关标题 -->
-    <string name="settings_hide_nav_bar_title">隐藏底部导航栏</string>
-
-    <!-- 设置 - 系统设置：隐藏底部导航栏开关副标题 -->
-    <string name="settings_hide_nav_bar_subtitle">隐藏系统底部导航手势栏/虚拟按键</string>
-
-    <!-- 设置 - 系统设置：音量键翻页开关标题 -->
-    <string name="settings_volume_key_turn_title">音量键翻页</string>
-
-    <!-- 设置 - 系统设置：音量键翻页开关副标题 -->
-    <string name="settings_volume_key_turn_subtitle">使用音量加减键快速滑动翻页</string>
-
-    <!-- 设置 - 系统设置：继续上次阅读开关标题 -->
-    <string name="settings_resume_last_reading_title">继续上次阅读</string>
-
-    <!-- 设置 - 系统设置：继续上次阅读开关副标题 -->
-    <string name="settings_resume_last_reading_subtitle">若上次退出时仍在阅读某篇作品，重新启动时将直接恢复阅读</string>
-
-    <!-- 设置 - 系统设置：同时载入的视图块大小输入框标题 -->
-    <string name="settings_view_block_size_title">同时载入的视图块大小</string>
-
-    <!-- 设置 - 系统设置：同时载入的视图块大小输入框副标题 -->
-    <string name="settings_view_block_size_subtitle">视图块切分大小，如果你不知道它是什么，不要修改</string>
-
-    <!-- 设置 - 系统设置：每次点赞间隔输入框标题 -->
-    <string name="settings_kudos_interval_title">每次点赞间隔</string>
-
-    <!-- 设置 - 系统设置：每次点赞间隔输入框副标题 -->
-    <string name="settings_kudos_interval_subtitle">向 AO3 发送点赞请求的最小冷却间隔，避免造成负担</string>
-
-    <!-- 设置 - 系统设置：不再警示成人内容开关标题 -->
-    <string name="settings_skip_adult_warning_title">不再警示成人内容</string>
-
-    <!-- 设置 - 系统设置：不再警示成人内容开关副标题 -->
-    <string name="settings_skip_adult_warning_subtitle">开启后，打开 Mature、Explicit 或 Not Rated 分级的 AO3 作品前不再弹出成人内容警告</string>
-
-    <!-- 设置 - 章节解析设置：开/关自动解析章节开关标题 -->
-    <string name="settings_auto_parse_chapters_title">开/关自动解析章节</string>
-
-    <!-- 设置 - 章节解析设置：开/关自动解析章节开关副标题 -->
-    <string name="settings_auto_parse_chapters_subtitle">开启后打开非 AO3 作品时自动运行正则章节识别</string>
-
-    <!-- 设置 - 章节解析设置：章节匹配正则表达式输入框标题 -->
-    <string name="settings_chapter_regex_title">章节匹配正则表达式</string>
-
-    <!-- 设置 - 章节解析设置：章节匹配正则表达式输入框副标题 -->
-    <string name="settings_chapter_regex_subtitle">用于识别非 AO3 作品的章节切分点的正则表达式</string>
-
-    <!-- 设置 - 主题配色模板：自定义应用色彩微调区域标题 -->
-    <string name="settings_theme_custom_app_section">自定义应用色彩</string>
-
-    <!-- 设置 - 主题配色模板：自定义阅读主题色彩微调区域标题 -->
-    <string name="settings_theme_custom_reader_section">自定义主题色彩</string>
-
-    <!-- 设置 - 主题配色模板：展开次要配色微调折叠按钮 -->
-    <string name="settings_theme_expand_secondary">展开次要配色</string>
-
-    <!-- 设置 - 主题配色模板：收起次要配色微调折叠按钮 -->
-    <string name="settings_theme_collapse_secondary">收起次要配色</string>
-
-    <!-- 设置 - 主题配色模板：次要配色区域说明文字 -->
-    <string name="settings_theme_secondary_note">次要配色</string>
-
-    <!-- 设置 - 主题配色模板颜色项：背景颜色 -->
-    <string name="settings_theme_color_bg">背景颜色</string>
-
-    <!-- 设置 - 主题配色模板颜色项：文字颜色 -->
-    <string name="settings_theme_color_text">文字颜色</string>
-
-    <!-- 设置 - 主题配色模板颜色项：顶栏底色 -->
-    <string name="settings_theme_color_top_bar">顶栏底色</string>
-
-    <!-- 设置 - 主题配色模板颜色项：控制栏底色 -->
-    <string name="settings_theme_color_control_bar">控制栏底色</string>
-
-    <!-- 设置 - 主题配色模板颜色项：卡片底色 -->
-    <string name="settings_theme_color_card">卡片底色</string>
-
-    <!-- 设置 - 主题配色模板颜色项：次要文字 -->
-    <string name="settings_theme_color_text_sub">次要文字</string>
-
-    <!-- 设置 - 主题配色模板颜色项：分割线条 -->
-    <string name="settings_theme_color_divider">分割线条</string>
-
-    <!-- 设置 - 主题配色模板颜色项：高亮强调 -->
-    <string name="settings_theme_color_accent">高亮强调</string>
-
-    <!-- 设置 - 主题配色模板颜色项：浮层容器 -->
-    <string name="settings_theme_color_surface">浮层容器</string>
-
-    <!-- 设置 - 主题配色模板颜色项：底栏底色 -->
-    <string name="settings_theme_color_nav_bar">底栏底色</string>
-
-    <!-- 设置 - 主题配色模板颜色项：报错信息 -->
-    <string name="settings_theme_color_error_info">报错信息</string>
-
-    <!-- 设置 - 主题色盘弹窗标题：自定义背景颜色 -->
-    <string name="settings_theme_pick_bg">自定义背景颜色</string>
-
-    <!-- 设置 - 主题色盘弹窗标题：自定义文字颜色 -->
-    <string name="settings_theme_pick_text">自定义文字颜色</string>
-
-    <!-- 设置 - 主题色盘弹窗标题：自定义顶栏底色 -->
-    <string name="settings_theme_pick_top_bar">自定义顶栏底色</string>
-
-    <!-- 设置 - 主题色盘弹窗标题：自定义控制栏底色 -->
-    <string name="settings_theme_pick_control_bar">自定义控制栏底色</string>
-
-    <!-- 设置 - 主题色盘弹窗标题：自定义卡片底色 -->
-    <string name="settings_theme_pick_card">自定义卡片底色</string>
-
-    <!-- 设置 - 主题色盘弹窗标题：自定义次要文字 -->
-    <string name="settings_theme_pick_text_sub">自定义次要文字</string>
-
-    <!-- 设置 - 主题色盘弹窗标题：自定义分割线与边框 -->
-    <string name="settings_theme_pick_divider">自定义分割线与边框</string>
-
-    <!-- 设置 - 主题色盘弹窗标题：自定义高亮强调色 -->
-    <string name="settings_theme_pick_accent">自定义高亮强调色</string>
-
-    <!-- 设置 - 主题色盘弹窗标题：自定义浮层容器底色 -->
-    <string name="settings_theme_pick_surface">自定义浮层容器底色</string>
-
-    <!-- 设置 - 主题色盘弹窗标题：自定义底栏底色 -->
-    <string name="settings_theme_pick_nav_bar">自定义底栏底色</string>
-
-    <!-- 设置 - 主题色盘弹窗标题：自定义报错信息色彩 -->
-    <string name="settings_theme_pick_error_info">自定义报错信息色彩</string>
-
-    <!-- 高级取色器弹窗：背景色对照预览文本 -->
-    <string name="color_picker_preview_bg">背景色对照：白日依山尽，黄河入海流。</string>
-
-    <!-- 高级取色器弹窗：主文字色对照预览文本 -->
-    <string name="color_picker_preview_text">主文字色对照：白日依山尽，黄河入海流。</string>
-
-    <!-- 高级取色器弹窗：次要文字对照预览文本 -->
-    <string name="color_picker_preview_text_sub">次要文字对照：章节标题与副说明文本。</string>
-
-    <!-- 高级取色器弹窗：强调高亮色预览文本 -->
-    <string name="color_picker_preview_accent">强调高亮色：按钮选中与高亮部件。</string>
-
-    <!-- 高级取色器弹窗：分割线/边框预览文本 -->
-    <string name="color_picker_preview_divider">分割线/边框颜色效果。</string>
-
-    <!-- 高级取色器弹窗：卡片表面底色预览文本 -->
-    <string name="color_picker_preview_surface">卡片表面底色：设置与卡片视图。</string>
-
-    <!-- 高级取色器弹窗：菜单栏/控制栏预览文本 -->
-    <string name="color_picker_preview_bar">菜单栏对照：顶部与底栏视觉效果预览。</string>
-
-    <!-- 高级取色器弹窗：复制 Hex 颜色码成功提示（%1$s=Hex颜色值） -->
-    <string name="color_picker_copied_toast">已复制 %1$s 到剪贴板</string>
-
-    <!-- 高级取色器弹窗：粘贴 Hex 颜色码成功提示（%1$s=Hex颜色值） -->
-    <string name="color_picker_pasted_toast">已成功粘贴颜色：%1$s</string>
-
-    <!-- 高级取色器弹窗：剪贴板内容非合法颜色代码时的提示 -->
-    <string name="color_picker_invalid_hex_toast">剪贴板中的内容不是有效的颜色代码 (例如 #FFFFFF)</string>
-
-    <!-- 高级取色器弹窗：剪贴板为空提示 -->
-    <string name="color_picker_clipboard_empty_toast">剪贴板为空</string>
-
-    <!-- 设置 - 离线语言模型管理：标题 -->
-    <string name="settings_lang_pack_title">离线语言模型管理</string>
-
-    <!-- 设置 - 离线语言模型管理：副标题说明 -->
-    <string name="settings_lang_pack_subtitle">下载对应Google ML Kit语言包后，后续无需再联网，即可进行离线翻译。注意，因为是本地小模型，所以翻译质量并不理想。</string>
-
-    <!-- 设置 - 离线语言模型管理：收起语言列表按钮 -->
-    <string name="settings_lang_pack_collapse">收起语言列表</string>
-
-    <!-- 设置 - 离线语言模型管理：展开全部语言列表按钮（%1$d=总语言数量） -->
-    <string name="settings_lang_pack_expand_all">展开全部语言 (%1$d)</string>
-
-    <!-- 设置 - 离线语言模型管理：非全局作用域下显示的禁用引导说明 -->
-    <string name="settings_lang_pack_global_guide">离线语言模型属于全局共享资源，暂不支持按书架、单本或作品信息单独配置。请前往「全局默认」下载或管理已安装语言包。</string>
-
-    <!-- 设置 - 离线语言模型管理：跳转至全局默认作用域按钮 -->
-    <string name="settings_lang_pack_jump_global">前往全局默认管理</string>
-
-    <!-- 设置 - 离线语言模型管理：删除语言包弹窗标题 -->
-    <string name="settings_lang_pack_delete_title">删除语言包</string>
-
-    <!-- 设置 - 离线语言模型管理：删除语言包确认消息（%1$s=语言名称，%2$s=释放空间大小） -->
-    <string name="settings_lang_pack_delete_msg">确定要删除【%1$s】离线语言包吗？\n\n删除后将释放约 %2$s 手机存储空间。</string>
-
-    <!-- 设置 - 离线语言模型管理：删除语言包成功 Toast（%1$s=语言名称） -->
-    <string name="settings_lang_pack_delete_success">已成功删除【%1$s】离线语言包</string>
-
-    <!-- 设置 - 离线语言模型管理：删除语言包失败 Toast（%1$s=语言名称，%2$s=错误详情后缀） -->
-    <string name="settings_lang_pack_delete_failed">删除【%1$s】语言包失败%2$s</string>
-
-    <!-- 设置 - 离线语言模型管理：下载语言包弹窗标题 -->
-    <string name="settings_lang_pack_download_title">下载语言包</string>
-
-    <!-- 设置 - 离线语言模型管理：下载语言包确认消息（%1$s=语言名称，%2$s=模型大小） -->
-    <string name="settings_lang_pack_download_msg">确定要下载【%1$s】离线语言包（%2$s）吗？\n\n下载完成后即可完全离线进行端侧翻译，不消耗任何 Token 与流量。</string>
-
-    <!-- 设置 - 离线语言模型管理：确认立即下载按钮 -->
-    <string name="settings_lang_pack_download_btn">立即下载</string>
-
-    <!-- 设置 - 离线语言模型管理：未知语言包的默认估算大小 -->
-    <string name="settings_lang_pack_approx_size">约 30MB</string>
-
-    <!-- ML Kit 离线语言包名称：zh（简体中文） -->
-    <string name="mlkit_lang_zh">简体中文</string>
-    <!-- ML Kit 离线语言包名称：en（英语） -->
-    <string name="mlkit_lang_en">英语</string>
-    <!-- ML Kit 离线语言包名称：ja（日语） -->
-    <string name="mlkit_lang_ja">日语</string>
-    <!-- ML Kit 离线语言包名称：ko（韩语） -->
-    <string name="mlkit_lang_ko">韩语</string>
-    <!-- ML Kit 离线语言包名称：fr（法语） -->
-    <string name="mlkit_lang_fr">法语</string>
-    <!-- ML Kit 离线语言包名称：es（西班牙语） -->
-    <string name="mlkit_lang_es">西班牙语</string>
-    <!-- ML Kit 离线语言包名称：de（德语） -->
-    <string name="mlkit_lang_de">德语</string>
-    <!-- ML Kit 离线语言包名称：ru（俄语） -->
-    <string name="mlkit_lang_ru">俄语</string>
-    <!-- ML Kit 离线语言包名称：it（意大利语） -->
-    <string name="mlkit_lang_it">意大利语</string>
-    <!-- ML Kit 离线语言包名称：pt（葡萄牙语） -->
-    <string name="mlkit_lang_pt">葡萄牙语</string>
-    <!-- ML Kit 离线语言包名称：vi（越南语） -->
-    <string name="mlkit_lang_vi">越南语</string>
-    <!-- ML Kit 离线语言包名称：th（泰语） -->
-    <string name="mlkit_lang_th">泰语</string>
-    <!-- ML Kit 离线语言包名称：ar（阿拉伯语） -->
-    <string name="mlkit_lang_ar">阿拉伯语</string>
-    <!-- ML Kit 离线语言包名称：id（印尼语） -->
-    <string name="mlkit_lang_id">印尼语</string>
-    <!-- ML Kit 离线语言包名称：nl（荷兰语） -->
-    <string name="mlkit_lang_nl">荷兰语</string>
-    <!-- ML Kit 离线语言包名称：pl（波兰语） -->
-    <string name="mlkit_lang_pl">波兰语</string>
-    <!-- ML Kit 离线语言包名称：tr（土耳其语） -->
-    <string name="mlkit_lang_tr">土耳其语</string>
-    <!-- ML Kit 离线语言包名称：uk（乌克兰语） -->
-    <string name="mlkit_lang_uk">乌克兰语</string>
-    <!-- ML Kit 离线语言包名称：hi（印地语） -->
-    <string name="mlkit_lang_hi">印地语</string>
-    <!-- ML Kit 离线语言包名称：el（希腊语） -->
-    <string name="mlkit_lang_el">希腊语</string>
-    <!-- ML Kit 离线语言包名称：sv（瑞典语） -->
-    <string name="mlkit_lang_sv">瑞典语</string>
-    <!-- ML Kit 离线语言包名称：cs（捷克语） -->
-    <string name="mlkit_lang_cs">捷克语</string>
-    <!-- ML Kit 离线语言包名称：da（丹麦语） -->
-    <string name="mlkit_lang_da">丹麦语</string>
-    <!-- ML Kit 离线语言包名称：fi（芬兰语） -->
-    <string name="mlkit_lang_fi">芬兰语</string>
-    <!-- ML Kit 离线语言包名称：he（希伯来语） -->
-    <string name="mlkit_lang_he">希伯来语</string>
-    <!-- ML Kit 离线语言包名称：hu（匈牙利语） -->
-    <string name="mlkit_lang_hu">匈牙利语</string>
-    <!-- ML Kit 离线语言包名称：no（挪威语） -->
-    <string name="mlkit_lang_no">挪威语</string>
-    <!-- ML Kit 离线语言包名称：ro（罗马尼亚语） -->
-    <string name="mlkit_lang_ro">罗马尼亚语</string>
-    <!-- ML Kit 离线语言包名称：sk（斯洛伐克语） -->
-    <string name="mlkit_lang_sk">斯洛伐克语</string>
-    <!-- ML Kit 离线语言包名称：bg（保加利亚语） -->
-    <string name="mlkit_lang_bg">保加利亚语</string>
-    <!-- ML Kit 离线语言包名称：hr（克罗地亚语） -->
-    <string name="mlkit_lang_hr">克罗地亚语</string>
-    <!-- ML Kit 离线语言包名称：lt（立陶宛语） -->
-    <string name="mlkit_lang_lt">立陶宛语</string>
-    <!-- ML Kit 离线语言包名称：lv（拉脱维亚语） -->
-    <string name="mlkit_lang_lv">拉脱维亚语</string>
-    <!-- ML Kit 离线语言包名称：sl（斯洛文尼亚语） -->
-    <string name="mlkit_lang_sl">斯洛文尼亚语</string>
-    <!-- ML Kit 离线语言包名称：et（爱沙尼亚语） -->
-    <string name="mlkit_lang_et">爱沙尼亚语</string>
-    <!-- ML Kit 离线语言包名称：fa（波斯语） -->
-    <string name="mlkit_lang_fa">波斯语</string>
-    <!-- ML Kit 离线语言包名称：ms（马来语） -->
-    <string name="mlkit_lang_ms">马来语</string>
-    <!-- ML Kit 离线语言包名称：tl（菲律宾语） -->
-    <string name="mlkit_lang_tl">菲律宾语</string>
-    <!-- ML Kit 离线语言包名称：ca（加泰罗尼亚语） -->
-    <string name="mlkit_lang_ca">加泰罗尼亚语</string>
-    <!-- ML Kit 离线语言包名称：af（南非荷兰语） -->
-    <string name="mlkit_lang_af">南非荷兰语</string>
-    <!-- ML Kit 离线语言包名称：bn（孟加拉语） -->
-    <string name="mlkit_lang_bn">孟加拉语</string>
-    <!-- ML Kit 离线语言包名称：be（白俄罗斯语） -->
-    <string name="mlkit_lang_be">白俄罗斯语</string>
-    <!-- ML Kit 离线语言包名称：eo（世界语） -->
-    <string name="mlkit_lang_eo">世界语</string>
-    <!-- ML Kit 离线语言包名称：gl（加利西亚语） -->
-    <string name="mlkit_lang_gl">加利西亚语</string>
-    <!-- ML Kit 离线语言包名称：ka（格鲁吉亚语） -->
-    <string name="mlkit_lang_ka">格鲁吉亚语</string>
-    <!-- ML Kit 离线语言包名称：gu（古吉拉特语） -->
-    <string name="mlkit_lang_gu">古吉拉特语</string>
-    <!-- ML Kit 离线语言包名称：ht（海地克里奥尔语） -->
-    <string name="mlkit_lang_ht">海地克里奥尔语</string>
-    <!-- ML Kit 离线语言包名称：is（冰岛语） -->
-    <string name="mlkit_lang_is">冰岛语</string>
-    <!-- ML Kit 离线语言包名称：ga（爱尔兰语） -->
-    <string name="mlkit_lang_ga">爱尔兰语</string>
-    <!-- ML Kit 离线语言包名称：kn（卡纳达语） -->
-    <string name="mlkit_lang_kn">卡纳达语</string>
-    <!-- ML Kit 离线语言包名称：mk（马其顿语） -->
-    <string name="mlkit_lang_mk">马其顿语</string>
-    <!-- ML Kit 离线语言包名称：mr（马拉地语） -->
-    <string name="mlkit_lang_mr">马拉地语</string>
-    <!-- ML Kit 离线语言包名称：mt（马耳他语） -->
-    <string name="mlkit_lang_mt">马耳他语</string>
-    <!-- ML Kit 离线语言包名称：sq（阿尔巴尼亚语） -->
-    <string name="mlkit_lang_sq">阿尔巴尼亚语</string>
-    <!-- ML Kit 离线语言包名称：sw（斯瓦希里语） -->
-    <string name="mlkit_lang_sw">斯瓦希里语</string>
-    <!-- ML Kit 离线语言包名称：ta（泰米尔语） -->
-    <string name="mlkit_lang_ta">泰米尔语</string>
-    <!-- ML Kit 离线语言包名称：te（泰卢固语） -->
-    <string name="mlkit_lang_te">泰卢固语</string>
-    <!-- ML Kit 离线语言包名称：ur（乌尔都语） -->
-    <string name="mlkit_lang_ur">乌尔都语</string>
-    <!-- ML Kit 离线语言包名称：cy（威尔士语） -->
-    <string name="mlkit_lang_cy">威尔士语</string>
-
-    <!-- 设置 - 应用缓存：容量上限输入框标题 -->
-    <string name="settings_cache_limit_title">容量上限</string>
-
-    <!-- 设置 - 应用缓存：容量上限输入框副标题 -->
-    <string name="settings_cache_limit_subtitle">达到上限后会自动清理最不活跃数据</string>
-
-    <!-- 设置 - 应用缓存：总占用空间卡片标签 -->
-    <string name="settings_cache_overview_label">总占用空间</string>
-
-    <!-- 设置 - 应用缓存：卡片默认初始大小占位（技术度量符号，不翻译） -->
+    <string name="settings_dialog_select_prefix">Select %1$s</string>
+
+    <!-- Prompt editor -->
+    <string name="prompt_edit_title">Edit Prompts</string>
+    <string name="prompt_edit_target_lang_badge">Target Language: %1$s</string>
+    <string name="prompt_edit_tip">Use {to} as a placeholder for the active target language name.</string>
+    <string name="prompt_edit_preview_title">Effective Prompt Preview</string>
+    <string name="prompt_edit_reset_btn">Reset to Default</string>
+    <string name="prompt_edit_reset_dialog_title">Reset Prompts</string>
+    <string name="prompt_edit_reset_confirm">Reset all prompts to the default templates? Unsaved changes will be lost.</string>
+    <string name="prompt_edit_reset_success">Restored default prompts</string>
+    <string name="prompt_preview_empty_base">(Base prompt is empty)</string>
+    <string name="prompt_preview_empty_batch">(Batch append prompt is empty)</string>
+    <string name="prompt_preview_empty_retain_styles">(Retain-styles append prompt is empty)</string>
+
+    <!-- System settings -->
+    <string name="settings_app_theme_title">App Theme</string>
+    <string name="settings_app_theme_subtitle">Customize app background, cards, and accent colors</string>
+    <string name="settings_app_language_title">App Language</string>
+    <string name="settings_app_language_subtitle">Choose the display language for the app interface</string>
+    <string name="settings_app_language_system">Follow System</string>
+    <string name="settings_keep_screen_on_title">Keep Screen On</string>
+    <string name="settings_keep_screen_on_subtitle">Prevent the screen from sleeping while reading</string>
+    <string name="settings_hide_status_bar_title">Hide Status Bar</string>
+    <string name="settings_hide_status_bar_subtitle">Hide the system status bar for extra reading space</string>
+    <string name="settings_transparent_status_bar_title">Transparent Status Bar</string>
+    <string name="settings_transparent_status_bar_subtitle">Keep the status bar transparent, or fill it with the reader control bar color</string>
+    <string name="settings_hide_nav_bar_title">Hide Navigation Bar</string>
+    <string name="settings_hide_nav_bar_subtitle">Hide system navigation gestures or buttons while reading</string>
+    <string name="settings_volume_key_turn_title">Volume Key Scrolling</string>
+    <string name="settings_volume_key_turn_subtitle">Use volume up/down keys to scroll pages</string>
+    <string name="settings_resume_last_reading_title">Resume Last Read</string>
+    <string name="settings_resume_last_reading_subtitle">Reopen your last active book automatically on app launch</string>
+    <string name="settings_app_brightness_title">Brightness</string>
+    <string name="settings_kudos_interval_title">Kudos Interval</string>
+    <string name="settings_kudos_interval_subtitle">Minimum cooldown between kudos requests to avoid overloading AO3</string>
+    <string name="settings_skip_adult_warning_title">Skip Adult Content Warning</string>
+    <string name="settings_skip_adult_warning_subtitle">Do not prompt before opening Mature, Explicit, or Not Rated AO3 works</string>
+    <string name="settings_filter_history_limit_title">Filter History Limit</string>
+    <string name="settings_filter_history_limit_subtitle">Maximum number of recent filter sets to keep</string>
+    <string name="settings_filter_history_search_immediately_title">Search Immediately on Tap</string>
+    <string name="settings_filter_history_search_immediately_subtitle">When off, selecting history only fills the top bar until you apply</string>
+
+    <!-- Custom theme color slots -->
+    <string name="settings_theme_custom_app_section">Custom App Colors</string>
+    <string name="settings_theme_custom_reader_section">Custom Reader Colors</string>
+    <string name="settings_theme_expand_secondary">Show Secondary Colors</string>
+    <string name="settings_theme_collapse_secondary">Hide Secondary Colors</string>
+    <string name="settings_theme_secondary_note">Secondary</string>
+    <string name="settings_theme_color_bg">Background</string>
+    <string name="settings_theme_color_text">Text</string>
+    <string name="settings_theme_color_top_bar">Top Bar</string>
+    <string name="settings_theme_color_control_bar">Control Bar</string>
+    <string name="settings_theme_color_card">Card</string>
+    <string name="settings_theme_color_text_sub">Secondary Text</string>
+    <string name="settings_theme_color_divider">Divider</string>
+    <string name="settings_theme_color_accent">Accent</string>
+    <string name="settings_theme_color_surface">Surface</string>
+    <string name="settings_theme_color_nav_bar">Bottom Bar</string>
+    <string name="settings_theme_color_error_info">Error Text</string>
+    <string name="settings_theme_pick_bg">Custom Background Color</string>
+    <string name="settings_theme_pick_text">Custom Text Color</string>
+    <string name="settings_theme_pick_top_bar">Custom Top Bar Color</string>
+    <string name="settings_theme_pick_control_bar">Custom Control Bar Color</string>
+    <string name="settings_theme_pick_card">Custom Card Color</string>
+    <string name="settings_theme_pick_text_sub">Custom Secondary Text Color</string>
+    <string name="settings_theme_pick_divider">Custom Divider &amp; Border Color</string>
+    <string name="settings_theme_pick_accent">Custom Accent Color</string>
+    <string name="settings_theme_pick_surface">Custom Surface Color</string>
+    <string name="settings_theme_pick_nav_bar">Custom Bottom Bar Color</string>
+    <string name="settings_theme_pick_error_info">Custom Error Text Color</string>
+
+    <!-- Color picker dialog -->
+    <string name="color_picker_preview_bg">Background: The quick brown fox jumps over the lazy dog.</string>
+    <string name="color_picker_preview_text">Primary text: The quick brown fox jumps over the lazy dog.</string>
+    <string name="color_picker_preview_text_sub">Secondary text: Chapter titles and captions.</string>
+    <string name="color_picker_preview_accent">Accent: Selected buttons and highlights.</string>
+    <string name="color_picker_preview_divider">Divider &amp; border preview.</string>
+    <string name="color_picker_preview_surface">Surface background: Cards and panels.</string>
+    <string name="color_picker_preview_bar">Bar preview: Top and bottom bar appearance.</string>
+    <string name="color_picker_copied_toast">Copied %1$s to clipboard</string>
+    <string name="color_picker_pasted_toast">Pasted color: %1$s</string>
+    <string name="color_picker_invalid_hex_toast">Clipboard does not contain a valid hex color (e.g., #FFFFFF)</string>
+    <string name="color_picker_clipboard_empty_toast">Clipboard is empty</string>
+
+    <!-- Offline language packs -->
+    <string name="settings_lang_pack_title">Offline Language Packs</string>
+    <string name="settings_lang_pack_subtitle">Download Google ML Kit packs for offline translation without internet. Note: compact on-device models have lower translation quality.</string>
+    <string name="settings_lang_pack_collapse">Collapse List</string>
+    <string name="settings_lang_pack_expand_all">Show All Languages (%1$d)</string>
+    <string name="settings_lang_pack_global_guide">Offline language packs are shared globally and cannot be configured per shelf or book. Switch to \"Global\" to manage packs.</string>
+    <string name="settings_lang_pack_jump_global">Switch to Global</string>
+    <string name="settings_lang_pack_delete_title">Delete Language Pack</string>
+    <string name="settings_lang_pack_delete_msg">Delete the [%1$s] offline language pack?\n\nThis frees up roughly %2$s of storage.</string>
+    <string name="settings_lang_pack_delete_success">Deleted [%1$s] language pack</string>
+    <string name="settings_lang_pack_delete_failed">Failed to delete [%1$s] pack%2$s</string>
+    <string name="settings_lang_pack_download_title">Download Language Pack</string>
+    <string name="settings_lang_pack_download_msg">Download the [%1$s] offline language pack (%2$s)?\n\nOnce downloaded, translation runs locally with zero tokens or data usage.</string>
+    <string name="settings_lang_pack_download_btn">Download</string>
+    <string name="settings_lang_pack_approx_size">~30 MB</string>
+
+    <!-- ML Kit language names -->
+    <string name="mlkit_lang_zh">Chinese</string>
+    <string name="mlkit_lang_en">English</string>
+    <string name="mlkit_lang_ja">Japanese</string>
+    <string name="mlkit_lang_ko">Korean</string>
+    <string name="mlkit_lang_fr">French</string>
+    <string name="mlkit_lang_es">Spanish</string>
+    <string name="mlkit_lang_de">German</string>
+    <string name="mlkit_lang_ru">Russian</string>
+    <string name="mlkit_lang_it">Italian</string>
+    <string name="mlkit_lang_pt">Portuguese</string>
+    <string name="mlkit_lang_vi">Vietnamese</string>
+    <string name="mlkit_lang_th">Thai</string>
+    <string name="mlkit_lang_ar">Arabic</string>
+    <string name="mlkit_lang_id">Indonesian</string>
+    <string name="mlkit_lang_nl">Dutch</string>
+    <string name="mlkit_lang_pl">Polish</string>
+    <string name="mlkit_lang_tr">Turkish</string>
+    <string name="mlkit_lang_uk">Ukrainian</string>
+    <string name="mlkit_lang_hi">Hindi</string>
+    <string name="mlkit_lang_el">Greek</string>
+    <string name="mlkit_lang_sv">Swedish</string>
+    <string name="mlkit_lang_cs">Czech</string>
+    <string name="mlkit_lang_da">Danish</string>
+    <string name="mlkit_lang_fi">Finnish</string>
+    <string name="mlkit_lang_he">Hebrew</string>
+    <string name="mlkit_lang_hu">Hungarian</string>
+    <string name="mlkit_lang_no">Norwegian</string>
+    <string name="mlkit_lang_ro">Romanian</string>
+    <string name="mlkit_lang_sk">Slovak</string>
+    <string name="mlkit_lang_bg">Bulgarian</string>
+    <string name="mlkit_lang_hr">Croatian</string>
+    <string name="mlkit_lang_lt">Lithuanian</string>
+    <string name="mlkit_lang_lv">Latvian</string>
+    <string name="mlkit_lang_sl">Slovenian</string>
+    <string name="mlkit_lang_et">Estonian</string>
+    <string name="mlkit_lang_fa">Persian</string>
+    <string name="mlkit_lang_ms">Malay</string>
+    <string name="mlkit_lang_tl">Tagalog</string>
+    <string name="mlkit_lang_ca">Catalan</string>
+    <string name="mlkit_lang_af">Afrikaans</string>
+    <string name="mlkit_lang_bn">Bengali</string>
+    <string name="mlkit_lang_be">Belarusian</string>
+    <string name="mlkit_lang_eo">Esperanto</string>
+    <string name="mlkit_lang_gl">Galician</string>
+    <string name="mlkit_lang_ka">Georgian</string>
+    <string name="mlkit_lang_gu">Gujarati</string>
+    <string name="mlkit_lang_ht">Haitian Creole</string>
+    <string name="mlkit_lang_is">Icelandic</string>
+    <string name="mlkit_lang_ga">Irish</string>
+    <string name="mlkit_lang_kn">Kannada</string>
+    <string name="mlkit_lang_mk">Macedonian</string>
+    <string name="mlkit_lang_mr">Marathi</string>
+    <string name="mlkit_lang_mt">Maltese</string>
+    <string name="mlkit_lang_sq">Albanian</string>
+    <string name="mlkit_lang_sw">Swahili</string>
+    <string name="mlkit_lang_ta">Tamil</string>
+    <string name="mlkit_lang_te">Telugu</string>
+    <string name="mlkit_lang_ur">Urdu</string>
+    <string name="mlkit_lang_cy">Welsh</string>
+
+    <!-- App cache & storage -->
+    <string name="settings_cache_limit_title">Storage Limit</string>
+    <string name="settings_cache_limit_subtitle">Oldest inactive data is automatically trimmed once exceeded</string>
+    <string name="settings_cache_overview_label">Total Space Used</string>
     <string name="settings_cache_zero_kb" translatable="false">0 KB</string>
-
-    <!-- 设置 - 应用缓存：翻译缓存卡片标题 -->
-    <string name="settings_cache_card_translation">翻译缓存</string>
-
-    <!-- 设置 - 应用缓存：章节与目录缓存卡片标题 -->
-    <string name="settings_cache_card_chapter_catalog">章节与目录</string>
-
-    <!-- 设置 - 应用缓存：下载作品卡片标题 -->
-    <string name="settings_cache_card_downloaded_works">已在书架作品</string>
-
-    <!-- 设置 - 应用缓存：前往书架导航按钮文案 -->
-    <string name="settings_cache_btn_goto_shelf">前往书架</string>
-
-    <!-- 设置 - 应用缓存：翻译缓存条数与体积统计格式（%1$d=条数，%2$s=文件大小） -->
+    <string name="settings_cache_card_translation">Translation Cache</string>
+    <string name="settings_cache_card_network_response">Network Response Cache</string>
+    <string name="settings_cache_card_downloaded_works">Shelved Works</string>
+    <string name="settings_cache_btn_goto_shelf">Go to Shelf</string>
     <plurals name="cache_metric_items_size">
-        <item quantity="one">%1$d 条 · %2$s</item>
-        <item quantity="other">%1$d 条 · %2$s</item>
+        <item quantity="one">%1$d item · %2$s</item>
+        <item quantity="other">%1$d items · %2$s</item>
     </plurals>
-
-    <!-- 设置 - 应用缓存：作品篇数与体积统计格式（%1$d=篇数，%2$s=文件大小） -->
     <plurals name="cache_metric_works_size">
-        <item quantity="one">%1$d 篇 · %2$s</item>
-        <item quantity="other">%1$d 篇 · %2$s</item>
+        <item quantity="one">%1$d work · %2$s</item>
+        <item quantity="other">%1$d works · %2$s</item>
     </plurals>
+    <plurals name="cache_metric_responses_size">
+        <item quantity="one">%1$d response · %2$s</item>
+        <item quantity="other">%1$d responses · %2$s</item>
+    </plurals>
+    <string name="settings_cache_clear_trans_title">Clear Translation Cache</string>
+    <string name="settings_cache_clear_trans_msg">Clear all cached translations? This cannot be undone.</string>
+    <string name="settings_cache_clear_trans_toast">Translation cache cleared</string>
+    <string name="settings_cache_clear_network_title">Clear Network Response Cache</string>
+    <string name="settings_cache_clear_network_msg">Clear all cached AO3 network responses? This cannot be undone.</string>
+    <string name="settings_cache_clear_network_toast">Network response cache cleared</string>
+    <string name="settings_cache_short_ttl_title">Short Cache TTL</string>
+    <string name="settings_cache_short_ttl_subtitle">Lifetime for search results, comments, and update checks (0 disables short-tier caching)</string>
+    <string name="settings_cache_long_ttl_title">Long Cache TTL</string>
+    <string name="settings_cache_long_ttl_subtitle">Lifetime for series, author pages, and chapter indexes (0 disables long-tier caching)</string>
+    <string name="settings_cache_clear_generic_title">Clear Cache</string>
+    <string name="settings_cache_clear_generic_msg">Clear cache? This cannot be undone.</string>
+    <string name="settings_cache_clear_generic_toast">Cache cleared</string>
 
-    <!-- 设置 - 应用缓存：清空翻译缓存弹窗标题 -->
-    <string name="settings_cache_clear_trans_title">清空翻译缓存</string>
-
-    <!-- 设置 - 应用缓存：清空翻译缓存确认消息 -->
-    <string name="settings_cache_clear_trans_msg">确定要清空全部翻译缓存吗？此操作无法撤销。</string>
-
-    <!-- 设置 - 应用缓存：清空翻译缓存成功提示 -->
-    <string name="settings_cache_clear_trans_toast">已清空翻译缓存</string>
-
-    <!-- 设置 - 应用缓存：清空章节与目录缓存弹窗标题 -->
-    <string name="settings_cache_clear_chapter_title">清空章节与目录缓存</string>
-
-    <!-- 设置 - 应用缓存：清空章节与目录缓存确认消息 -->
-    <string name="settings_cache_clear_chapter_msg">确定要清空所有已解析的章节与目录缓存吗？此操作无法撤销。</string>
-
-    <!-- 设置 - 应用缓存：清空章节与目录缓存成功提示 -->
-    <string name="settings_cache_clear_chapter_toast">已清空章节与目录缓存</string>
-
-    <!-- 设置 - 应用缓存：通用清空缓存弹窗标题 -->
-    <string name="settings_cache_clear_generic_title">清空缓存</string>
-
-    <!-- 设置 - 应用缓存：通用清空缓存确认消息 -->
-    <string name="settings_cache_clear_generic_msg">确定要清空缓存吗？此操作无法撤销。</string>
-
-    <!-- 设置 - 应用缓存：通用清空缓存成功提示 -->
-    <string name="settings_cache_clear_generic_toast">已清空缓存</string>
-
-    <!-- 设置 - 未在书架作品卡片：标题 -->
-    <string name="settings_orphan_works_title">未在书架作品</string>
-
-    <!-- 设置 - 未在书架作品卡片：空状态文案 -->
-    <string name="settings_orphan_works_empty">无未在架作品</string>
-
-    <!-- 设置 - 未在书架作品卡片：全部入架按钮 -->
-    <string name="settings_orphan_btn_claim_all">全部入架</string>
-
-    <!-- 设置 - 未在书架作品卡片：单文件入架按钮 -->
-    <string name="settings_orphan_btn_add">入架</string>
-
-    <!-- 设置 - 未在书架作品卡片：暂无书架提示 -->
-    <string name="settings_orphan_no_shelf_toast">暂无书架，请先在主页创建书架</string>
-
-    <!-- 设置 - 未在书架作品卡片：选择要收纳至的书架弹窗标题 -->
-    <string name="settings_orphan_select_shelf_title">选择要收纳至的书架</string>
-
-    <!-- 设置 - 未在书架作品卡片：单文件收纳成功提示（%1$s=书架名称） -->
-    <string name="settings_orphan_added_toast">已收纳至「%1$s」</string>
-
-    <!-- 设置 - 未在书架作品卡片：文件已在某书架中提示（%1$s=书架名称） -->
-    <string name="settings_orphan_already_in_shelf_toast">该书籍已在书架「%1$s」中</string>
-
-    <!-- 设置 - 未在书架作品卡片：删除离线文件确认弹窗标题 -->
-    <string name="settings_orphan_delete_file_title">删除离线文件</string>
-
-    <!-- 设置 - 未在书架作品卡片：删除离线文件确认弹窗消息（%1$s=文件名） -->
-    <string name="settings_orphan_delete_file_msg">确定要删除离线文件《%1$s》吗？\n该操作无法撤销。</string>
-
-    <!-- 设置 - 未在书架作品卡片：删除文件成功提示（%1$s=文件名） -->
-    <string name="settings_orphan_delete_success_toast">已删除《%1$s》</string>
-
-    <!-- 设置 - 未在书架作品卡片：删除文件失败提示 -->
-    <string name="settings_orphan_delete_failed_toast">删除失败，文件可能不存在或被占用</string>
-
-    <!-- 设置 - 未在书架作品卡片：批量全部入架成功提示（%1$d=入架篇数，%2$s=书架名称） -->
+    <!-- Orphan / unshelved works -->
+    <string name="settings_orphan_works_title">Unshelved Works</string>
+    <string name="settings_orphan_works_empty">No unshelved works</string>
+    <string name="settings_orphan_btn_claim_all">Shelve All</string>
+    <string name="settings_orphan_btn_add">Shelve</string>
+    <string name="settings_orphan_no_shelf_toast">No shelves found. Create a shelf on the home tab first.</string>
+    <string name="settings_orphan_select_shelf_title">Choose Target Shelf</string>
+    <string name="settings_orphan_added_toast">Added to \"%1$s\"</string>
+    <string name="settings_orphan_already_in_shelf_toast">Already in \"%1$s\"</string>
+    <string name="settings_orphan_delete_file_title">Delete Offline File</string>
+    <string name="settings_orphan_delete_file_msg">Delete offline file \"%1$s\"?\nThis cannot be undone.</string>
+    <string name="settings_orphan_delete_success_toast">Deleted \"%1$s\"</string>
+    <string name="settings_orphan_delete_failed_toast">Delete failed; file may be missing or in use</string>
     <plurals name="settings_orphan_claimed_all_toast">
-        <item quantity="one">已将 %1$d 篇作品收纳至「%2$s」</item>
-        <item quantity="other">已将 %1$d 篇作品收纳至「%2$s」</item>
+        <item quantity="one">Added %1$d work to \"%2$s\"</item>
+        <item quantity="other">Added %1$d works to \"%2$s\"</item>
     </plurals>
-
-    <!-- 设置 - 未在书架作品卡片：清空所有未在架作品弹窗标题 -->
-    <string name="settings_orphan_clear_all_title">清空未在架作品</string>
-
-    <!-- 设置 - 未在书架作品卡片：清空所有未在架作品确认消息 -->
-    <string name="settings_orphan_clear_all_msg">确定要清空所有未在架离线作品文件吗？此操作无法撤销。</string>
-
-    <!-- 设置 - 未在书架作品卡片：批量清空完成提示（%1$d=清空篇数） -->
+    <string name="settings_orphan_clear_all_title">Clear Unshelved Works</string>
+    <string name="settings_orphan_clear_all_msg">Delete all unshelved offline work files? This cannot be undone.</string>
     <plurals name="settings_orphan_cleared_all_toast">
-        <item quantity="one">已清空 %1$d 篇未在架作品</item>
-        <item quantity="other">已清空 %1$d 篇未在架作品</item>
+        <item quantity="one">Deleted %1$d unshelved work</item>
+        <item quantity="other">Deleted %1$d unshelved works</item>
     </plurals>
+    <string name="settings_cache_uncategorized_book">Uncategorized Book</string>
 
-    <!-- 设置 - 应用缓存数据辅助：无 ID 书籍回退名称 -->
-    <string name="settings_cache_uncategorized_book">未归类书籍</string>
-
-    <!-- 设置 - 搜索相关与作品卡片样式：标签类型细分标题 -->
-    <string name="settings_ao3_card_tags_sub_type_title">标签类型细分</string>
-
-    <!-- 设置 - 搜索相关与作品卡片样式：标签类型细分副标题 -->
-    <string name="settings_ao3_card_tags_sub_type_subtitle">在警告、配对、角色、自由标签之间切换样式配置</string>
-
-    <!-- 设置 - 搜索相关与作品卡片样式：标签类型细分选项（警告） -->
-    <string name="settings_ao3_tag_type_warning">警告</string>
-
-    <!-- 设置 - 搜索相关与作品卡片样式：标签类型细分选项（配对） -->
-    <string name="settings_ao3_tag_type_relationship">配对</string>
-
-    <!-- 设置 - 搜索相关与作品卡片样式：标签类型细分选项（角色） -->
-    <string name="settings_ao3_tag_type_character">角色</string>
-
-    <!-- 设置 - 搜索相关与作品卡片样式：标签类型细分选项（自由） -->
-    <string name="settings_ao3_tag_type_freeform">自由</string>
-
-    <!-- 设置 - 搜索相关与作品卡片样式：方格组垂直居中开关标题 -->
-    <string name="settings_ao3_card_quadrant_center_title">垂直居中</string>
-
-    <!-- 设置 - 搜索相关与作品卡片样式：方格组垂直居中开关副标题 -->
-    <string name="settings_ao3_card_quadrant_center_subtitle">以卡片顶部与其它标签组为界垂直居中微徽章</string>
-
-    <!-- 设置 - 搜索相关与作品卡片样式：隐藏部件开关通用标题 -->
-    <string name="settings_ao3_card_hide_section_title">隐藏这个部分</string>
-
-    <!-- 设置 - 搜索相关与作品卡片样式：隐藏方格组开关副标题 -->
-    <string name="settings_ao3_card_quadrant_hide_subtitle">隐藏左上角状态微徽章</string>
-
-    <!-- 设置 - 搜索相关与作品卡片样式：显示形式选项组通用标题 -->
-    <string name="settings_ao3_card_display_title">显示</string>
-
-    <!-- 设置 - 搜索相关与作品卡片样式：点按以显示原文开关通用标题 -->
-    <string name="settings_ao3_card_click_to_original_title">点按以显示原文</string>
-
-    <!-- 设置 - 搜索相关与作品卡片样式：点击作品标题切换原文副标题 -->
-    <string name="settings_ao3_card_title_click_subtitle">点按作品标题即可在原文与译文之间切换显示</string>
-
-    <!-- 设置 - 搜索相关与作品卡片样式：字号滑块通用标题 -->
-    <string name="settings_ao3_card_size_title">字号</string>
-
-    <!-- 设置 - 搜索相关与作品卡片样式：隐藏作者名称前缀 "by" 开关标题 -->
-    <string name="settings_ao3_card_author_hide_by_title">隐藏\"by\"</string>
-
-    <!-- 设置 - 搜索相关与作品卡片样式：隐藏作者名称前缀 "by" 开关副标题 -->
-    <string name="settings_ao3_card_author_hide_by_subtitle">隐藏作者名称前缀 \"by \"</string>
-
-    <!-- 设置 - 搜索相关与作品卡片样式：标识仅登录用户可见开关标题 -->
-    <string name="settings_ao3_card_author_restricted_title">标识是否\"仅登录用户可见\"</string>
-
-    <!-- 设置 - 搜索相关与作品卡片样式：标识仅登录用户可见开关副标题 -->
-    <string name="settings_ao3_card_author_restricted_subtitle">如果该作品是仅登录用户可见，显示一个锁图标</string>
-
-    <!-- 设置 - 搜索相关与作品卡片样式：日期显示格式选项组标题 -->
-    <string name="settings_ao3_card_date_format_title">日期显示格式</string>
-
-    <!-- 设置 - 搜索相关与作品卡片样式：日期格式示例 1（固定日期格式样本，无需翻译） -->
+    <!-- AO3 work card customization -->
+    <string name="settings_ao3_card_tags_sub_type_title">Tag Category</string>
+    <string name="settings_ao3_card_tags_sub_type_subtitle">Switch settings between Warnings, Relationships, Characters, and Freeforms</string>
+    <string name="settings_ao3_tag_type_warning">Warnings</string>
+    <string name="settings_ao3_tag_type_relationship">Ships</string>
+    <string name="settings_ao3_tag_type_character">Characters</string>
+    <string name="settings_ao3_tag_type_freeform">Freeform</string>
+    <string name="settings_ao3_card_quadrant_center_title">Center Vertically</string>
+    <string name="settings_ao3_card_hide_section_title">Hide Section</string>
+    <string name="settings_ao3_card_display_title">Display</string>
+    <string name="settings_ao3_card_click_event_title">Tap Action</string>
+    <string name="settings_ao3_card_long_press_event_title">Long-press Action</string>
+    <string name="settings_ao3_card_action_none">None</string>
+    <string name="settings_ao3_card_action_view_original">View Original</string>
+    <string name="settings_ao3_card_action_read_now">Read Now</string>
+    <string name="settings_ao3_card_action_add_to_shelf">Add to Shelf</string>
+    <string name="settings_ao3_card_action_read_and_add_shelf">Read Now &amp; Add to Shelf</string>
+    <string name="settings_ao3_card_action_view_author_works">View Author Works</string>
+    <string name="settings_ao3_card_action_filter_override">Replace Filters</string>
+    <string name="settings_ao3_card_action_filter_override_search">Replace Filters &amp; Search Now</string>
+    <string name="settings_ao3_card_action_filter_append">Append to Filters</string>
+    <string name="settings_ao3_card_action_filter_append_search">Append to Filters &amp; Search Now</string>
+    <string name="settings_ao3_card_action_view_original_para">View Original (Paragraph)</string>
+    <string name="settings_ao3_card_action_view_original_all">View Original (All)</string>
+    <string name="settings_ao3_card_action_view_series">View Series Works</string>
+    <string name="settings_ao3_card_size_offset_title">Font Size Offset</string>
+    <string name="settings_ao3_card_author_hide_by_title">Hide \"by\"</string>
+    <string name="settings_ao3_card_author_hide_by_subtitle">Hide the \"by \" prefix before author names</string>
+    <string name="settings_ao3_card_author_restricted_title">Show Restricted Icon</string>
+    <string name="settings_ao3_card_author_restricted_subtitle">Display a lock icon on works restricted to registered users</string>
+    <string name="settings_ao3_card_date_format_title">Date Format</string>
     <string name="settings_ao3_card_date_fmt_default" translatable="false">23 Nov 2026</string>
-
-    <!-- 设置 - 搜索相关与作品卡片样式：日期格式示例 2（固定日期格式样本，无需翻译） -->
     <string name="settings_ao3_card_date_fmt_dot" translatable="false">2026.11.23</string>
-
-    <!-- 设置 - 搜索相关与作品卡片样式：日期格式示例 3（固定日期格式样本，无需翻译） -->
     <string name="settings_ao3_card_date_fmt_space" translatable="false">2026 11 23</string>
+    <string name="settings_ao3_card_tags_warning_bold_title">Bold Text</string>
+    <string name="settings_ao3_card_summary_orig_trans_spacing_title">Original-Translation Gap</string>
+    <string name="settings_ao3_card_font_title">Font</string>
+    <string name="settings_ao3_card_bg_image_title">Background Image</string>
+    <string name="settings_ao3_card_sub_theme">Theme</string>
+    <string name="settings_ao3_card_sub_card">Card</string>
+    <string name="settings_ao3_card_sub_text">Text</string>
+    <string name="settings_ao3_card_sub_other">Other</string>
+    <string name="settings_ao3_card_follow_app_theme_title">Follow App Theme</string>
+    <string name="settings_ao3_browse_theme_title">Browse Theme Palette</string>
+    <string name="settings_ao3_card_opacity_title">Card Opacity</string>
+    <string name="settings_ao3_card_hide_border_title">Hide Card Border</string>
+    <string name="settings_ao3_card_hide_border_subtitle">Hide card border strokes and drop shadows</string>
+    <string name="settings_ao3_card_border_opacity_title">Border Opacity</string>
+    <string name="settings_ao3_card_h_margin_title">Horizontal Margin</string>
+    <string name="settings_ao3_card_v_spacing_title">Card Vertical Spacing</string>
+    <string name="settings_ao3_fullscreen_enter_title">Enter Fullscreen</string>
+    <string name="settings_ao3_fullscreen_exit_title">Exit Fullscreen</string>
+    <string name="settings_ao3_fullscreen_hide_status_bar_title">Hide Status Bar</string>
+    <string name="settings_ao3_fullscreen_transparent_status_bar_title">Transparent Status Bar</string>
+    <string name="settings_ao3_fullscreen_hide_nav_bar_title">Hide Navigation Bar</string>
+    <string name="settings_ao3_fullscreen_keep_bg_scaled_title">Keep Background Fullscreen Size</string>
+    <string name="settings_ao3_fullscreen_keep_bg_scaled_subtitle">Keep background image scaled to fullscreen height without resizing on toggle</string>
+    <string name="settings_ao3_fullscreen_enter_swipe_down">Swipe down</string>
+    <string name="settings_ao3_fullscreen_enter_reclick_tab">Tap "Browse" again</string>
+    <string name="settings_ao3_fullscreen_enter_pinch_out">Pinch out</string>
+    <string name="settings_ao3_fullscreen_exit_swipe_up">Swipe up</string>
+    <string name="settings_ao3_fullscreen_exit_back_key">System Back key</string>
+    <string name="settings_ao3_fullscreen_exit_pinch_in">Pinch in</string>
+    <string name="settings_ao3_fullscreen_count_prefix"></string>
+    <string name="settings_ao3_fullscreen_count_suffix">" methods"</string>
+    <string name="settings_ao3_card_actions_opacity_title">Opacity</string>
+    <string name="settings_ao3_series_title_pres_title">Series Title (Series Page)</string>
+    <string name="settings_ao3_series_desc_pres_title">Series Description (Series Page)</string>
+    <string name="settings_ao3_series_desc_retain_styles_title">Retain Description Styles (Series Page)</string>
+    <string name="settings_ao3_series_meta_pres_title">Series Metadata (Series Page)</string>
+    <string name="settings_reset_search_dialog_title">Reset Settings</string>
+    <string name="settings_reset_search_dialog_msg">Restore all browsing settings to defaults?</string>
+    <string name="settings_reset_search_done_toast">Restored default settings</string>
+    <string name="settings_reset_all_btn">Reset All Settings</string>
+    <string name="settings_reset_all_dialog_title">Reset All Settings</string>
+    <string name="settings_reset_all_dialog_msg">Clear all settings and restore defaults? This removes global settings, shelf and book overrides, and work list preferences. This action cannot be undone.</string>
+    <string name="settings_reset_all_confirm_btn">Reset</string>
+    <string name="settings_reset_all_done_toast">All settings reset to defaults</string>
 
-    <!-- 设置 - 搜索相关与作品卡片样式：隐藏更新日期开关副标题 -->
-    <string name="settings_ao3_card_date_hide_subtitle">隐藏右上角更新日期</string>
-
-    <!-- 设置 - 搜索相关与作品卡片样式：点击同人圈切换原文副标题 -->
-    <string name="settings_ao3_card_fandom_click_subtitle">点按同人圈即可在原文与译文之间切换显示</string>
-
-    <!-- 设置 - 搜索相关与作品卡片样式：警告标签加粗开关标题 -->
-    <string name="settings_ao3_card_tags_warning_bold_title">加粗</string>
-
-    <!-- 设置 - 搜索相关与作品卡片样式：警告标签加粗开关副标题 -->
-    <string name="settings_ao3_card_tags_warning_bold_subtitle">对警告标签应用加粗字体强调</string>
-
-    <!-- 设置 - 搜索相关与作品卡片样式：隐藏警告标签开关副标题 -->
-    <string name="settings_ao3_card_tags_warning_hide_subtitle">隐藏警告标签</string>
-
-    <!-- 设置 - 搜索相关与作品卡片样式：点击标签切换原文副标题 -->
-    <string name="settings_ao3_card_tags_click_subtitle">点按标签即可在原文与译文之间切换显示</string>
-
-    <!-- 设置 - 搜索相关与作品卡片样式：点击简介切换原文副标题 -->
-    <string name="settings_ao3_card_summary_click_subtitle">点按简介即可在原文与译文之间切换显示</string>
-
-    <!-- 设置 - 搜索相关与作品卡片样式：简介原文与译文间距滑块标题 -->
-    <string name="settings_ao3_card_summary_orig_trans_spacing_title">原文与译文间距</string>
-
-    <!-- 设置 - 搜索相关与作品卡片样式：简介字体选项组标题 -->
-    <string name="settings_ao3_card_font_title">字体</string>
-
-    <!-- 设置 - 搜索相关与作品卡片样式：隐藏底部元信息统计组开关副标题 -->
-    <string name="settings_ao3_card_stats_hide_subtitle">隐藏底部元信息统计组</string>
-
-    <!-- 设置 - 搜索相关与作品卡片样式：系列信息可以点击开关标题 -->
-    <string name="settings_ao3_card_series_clickable_title">可以点击</string>
-
-    <!-- 设置 - 搜索相关与作品卡片样式：系列信息可以点击开关副标题 -->
-    <string name="settings_ao3_card_series_clickable_subtitle">点击系列名称跳转至系列作品列表</string>
-
-    <!-- 设置 - 搜索相关与作品卡片样式：隐藏卡片中的系列信息开关副标题 -->
-    <string name="settings_ao3_card_series_hide_subtitle">隐藏卡片中的系列信息</string>
-
-    <!-- 设置 - 搜索相关与作品卡片样式：系列名称显示(跳转后)标题 -->
-    <string name="settings_ao3_series_title_pres_title">系列名称显示(跳转后)</string>
-
-    <!-- 设置 - 搜索相关与作品卡片样式：系列介绍信息显示(跳转后)标题 -->
-    <string name="settings_ao3_series_desc_pres_title">系列介绍信息显示(跳转后)</string>
-
-    <!-- 设置 - 搜索相关与作品卡片样式：系列介绍信息保留样式(跳转后)标题 -->
-    <string name="settings_ao3_series_desc_retain_styles_title">系列介绍信息保留样式(跳转后)</string>
-
-    <!-- 设置 - 搜索相关与作品卡片样式：系列元信息显示(跳转后)标题 -->
-    <string name="settings_ao3_series_meta_pres_title">系列元信息显示(跳转后)</string>
-
-    <!-- 设置 - 重置搜索相关设置确认弹窗：标题 -->
-    <string name="settings_reset_search_dialog_title">重置设置</string>
-
-    <!-- 设置 - 重置搜索相关设置确认弹窗：确认提示消息 -->
-    <string name="settings_reset_search_dialog_msg">确定要将搜索相关中的所有设置项恢复为默认值吗？</string>
-
-    <!-- 设置 - 重置搜索相关设置确认弹窗：恢复完成提示 Toast -->
-    <string name="settings_reset_search_done_toast">已恢复默认设置</string>
-
-    <!-- 设置作用域切换：选择要配置的目标书架弹窗标题 -->
-    <string name="settings_shelf_select_dialog_title">选择要配置的目标书架</string>
-
-    <!-- 设置作用域切换：顶部下拉栏显示（全局设置） -->
-    <string name="settings_scope_global_label">全局设置</string>
-
-    <!-- 设置作用域切换：顶部下拉栏显示（作品信息） -->
-    <string name="settings_scope_work_info_label">作品信息</string>
-
-    <!-- 设置作用域切换：默认书架回退显示名称 -->
-    <string name="settings_scope_default_shelf_fallback">默认书架</string>
-
-    <!-- 设置作用域切换：顶部下拉栏显示格式（%1$s=书架名称） -->
-    <string name="settings_scope_shelf_prefix">书架: %1$s</string>
-
-    <!-- 设置作用域切换：顶部下拉栏显示格式（%1$s=书籍名称） -->
-    <string name="settings_scope_book_prefix">单本: %1$s</string>
-
-    <!-- 设置作用域切换：弹窗横幅当前选中项格式（%1$s=目标名称） -->
-    <string name="settings_scope_current_prefix">当前: %1$s</string>
-
-    <!-- 设置作用域切换：顶部下拉栏未选书籍占位名称 -->
-    <string name="settings_scope_no_book_selected">未选书籍</string>
-
-    <!-- 设置作用域切换：弹出菜单未绑定书籍占位名称 -->
-    <string name="settings_scope_no_book_bound">未绑定书籍</string>
-
-    <!-- 设置作用域切换：弹出菜单/Banner未选择书籍占位名称 -->
-    <string name="settings_scope_book_unselected">未选择书籍</string>
-
-    <!-- 设置作用域切换：无在架书籍时的提示 Toast -->
-    <string name="settings_scope_no_books_toast">暂无在架书籍，请先将书籍加入书架</string>
-
-    <!-- 设置作用域切换：无可用书架时的提示 Toast -->
-    <string name="settings_scope_no_shelves_toast">暂无可用书架</string>
-
-    <!-- 设置作用域切换：书架选择器书籍数量格式（%1$d=书架内书籍数量） -->
+    <!-- Setting scope switcher -->
+    <string name="settings_shelf_select_dialog_title">Select Target Shelf</string>
+    <string name="settings_scope_global_label">Global</string>
+    <string name="settings_scope_work_info_label">Work Info</string>
+    <string name="settings_scope_default_shelf_fallback">Default Shelf</string>
+    <string name="settings_scope_shelf_prefix">Shelf: %1$s</string>
+    <string name="settings_scope_book_prefix">Book: %1$s</string>
+    <string name="settings_scope_current_prefix">Current: %1$s</string>
+    <string name="settings_scope_no_book_selected">No Book Selected</string>
+    <string name="settings_scope_no_book_bound">No Book Bound</string>
+    <string name="settings_scope_book_unselected">No Book Selected</string>
+    <string name="settings_scope_no_books_toast">No shelved books found. Add a book to a shelf first.</string>
+    <string name="settings_scope_no_shelves_toast">No shelves available</string>
     <plurals name="settings_shelf_book_count_short">
-        <item quantity="one">%1$d本</item>
-        <item quantity="other">%1$d本</item>
+        <item quantity="one">%1$d book</item>
+        <item quantity="other">%1$d books</item>
     </plurals>
+    <string name="settings_scope_switched_shelf_toast">Switched to shelf: %1$s</string>
+    <string name="settings_scope_reset_shelf_title">Reset Shelf Settings</string>
+    <string name="settings_scope_reset_shelf_msg">Reset settings for shelf \"%1$s\" to inherit global defaults?</string>
+    <string name="settings_scope_reset_shelf_toast">Shelf settings reset to global defaults</string>
+    <string name="settings_scope_reset_book_title">Reset Book Settings</string>
+    <string name="settings_scope_reset_book_msg">Reset settings for \"%1$s\" to inherit global defaults?</string>
+    <string name="settings_scope_reset_book_toast">Reset to inherit global defaults</string>
+    <string name="settings_scope_reset_work_info_title">Reset Work Info Settings</string>
+    <string name="settings_scope_reset_work_info_msg">Reset \"Work Info\" translation settings to inherit global defaults?</string>
+    <string name="settings_scope_reset_work_info_toast">Work Info settings reset to global defaults</string>
 
-    <!-- 设置作用域切换：成功切换目标书架后的提示 Toast（%1$s=书架名称） -->
-    <string name="settings_scope_switched_shelf_toast">已切换为配置书架：%1$s</string>
-
-    <!-- 设置作用域切换：重置书架设置弹窗标题 -->
-    <string name="settings_scope_reset_shelf_title">重置书架设置</string>
-
-    <!-- 设置作用域切换：重置书架设置弹窗确认消息（%1$s=书架名称） -->
-    <string name="settings_scope_reset_shelf_msg">确定要将书架「%1$s」的配置重置为完全跟随全局设置吗？</string>
-
-    <!-- 设置作用域切换：重置书架设置成功 Toast -->
-    <string name="settings_scope_reset_shelf_toast">已重置该书架设置为完全跟随全局</string>
-
-    <!-- 设置作用域切换：重置单本设置弹窗标题 -->
-    <string name="settings_scope_reset_book_title">重置单本设置</string>
-
-    <!-- 设置作用域切换：重置单本设置弹窗确认消息（%1$s=书籍标题） -->
-    <string name="settings_scope_reset_book_msg">确定要将《%1$s》的配置重置为完全跟随全局设置吗？</string>
-
-    <!-- 设置作用域切换：重置单本设置成功 Toast -->
-    <string name="settings_scope_reset_book_toast">已重置为完全跟随全局设置</string>
-
-    <!-- 设置作用域切换：重置作品信息设置弹窗标题 -->
-    <string name="settings_scope_reset_work_info_title">重置作品信息设置</string>
-
-    <!-- 设置作用域切换：重置作品信息设置弹窗确认消息 -->
-    <string name="settings_scope_reset_work_info_msg">确定要将「作品信息」的翻译配置重置为完全跟随全局默认吗？</string>
-
-    <!-- 设置作用域切换：重置作品信息设置成功 Toast -->
-    <string name="settings_scope_reset_work_info_toast">已重置作品信息设置为完全跟随全局</string>
-
-    <!-- 设置 - 单本选择弹窗：阅读足迹分类标签名称 -->
-    <string name="settings_book_picker_footprint_tab">阅读足迹</string>
-
-    <!-- 设置 - 单本选择弹窗：全部筛选 Chip 文案（%1$d=书籍总数） -->
-    <string name="settings_book_picker_chip_all">全部 (%1$d)</string>
-
-    <!-- 设置 - 单本选择弹窗：单个书架筛选 Chip 文案（%1$s=书架名称，%2$d=书籍数量） -->
+    <!-- Book picker dialog -->
+    <string name="settings_book_picker_footprint_tab">History</string>
+    <string name="settings_book_picker_chip_all">All (%1$d)</string>
     <string name="settings_book_picker_chip_shelf">%1$s (%2$d)</string>
-
-    <!-- 设置 - 单本选择弹窗：阅读足迹筛选 Chip 文案（%1$d=足迹数量） -->
-    <string name="settings_book_picker_chip_footprint">阅读足迹 (%1$d)</string>
-
-    <!-- 设置 - 单本选择弹窗：已读百分比文案（%1$d=已读百分比） -->
-    <string name="settings_book_picker_progress_read">已读 %1$d%%</string>
-
-    <!-- 设置 - 单本选择弹窗：未读状态文案 -->
-    <string name="settings_book_picker_progress_unread">未读</string>
-
-    <!-- 设置 - 单本选择弹窗：最近阅读时间格式（%1$s=相对时间描述） -->
+    <string name="settings_book_picker_chip_footprint">History (%1$d)</string>
+    <string name="settings_book_picker_progress_read">Read %1$d%%</string>
+    <string name="settings_book_picker_progress_unread">Unread</string>
     <string name="settings_book_picker_time_prefix">· %1$s</string>
-
-    <!-- 设置 - 单本选择弹窗：相对时间（1 分钟内） -->
-    <string name="time_ago_just_now">刚刚阅读</string>
-
-    <!-- 设置 - 单本选择弹窗：相对时间（N 分钟前，%1$d=分钟数） -->
+    <string name="time_ago_just_now">Just now</string>
     <plurals name="time_ago_minutes">
-        <item quantity="one">%1$d分钟前</item>
-        <item quantity="other">%1$d分钟前</item>
+        <item quantity="one">%1$d min ago</item>
+        <item quantity="other">%1$d mins ago</item>
     </plurals>
-
-    <!-- 设置 - 单本选择弹窗：相对时间（N 小时前，%1$d=小时数） -->
     <plurals name="time_ago_hours">
-        <item quantity="one">%1$d小时前</item>
-        <item quantity="other">%1$d小时前</item>
+        <item quantity="one">%1$d hr ago</item>
+        <item quantity="other">%1$d hrs ago</item>
     </plurals>
-
-    <!-- 设置 - 单本选择弹窗：相对时间（N 天前，%1$d=天数） -->
     <plurals name="time_ago_days">
-        <item quantity="one">%1$d天前</item>
-        <item quantity="other">%1$d天前</item>
+        <item quantity="one">%1$d day ago</item>
+        <item quantity="other">%1$d days ago</item>
     </plurals>
+    <string name="time_ago_earlier">Earlier</string>
+    <string name="settings_layer_global_full">Global</string>
+    <string name="settings_global_default_desc">Default settings across the app</string>
+    <string name="settings_scope_menu_shelf_header">Shelf Settings</string>
+    <string name="settings_scope_menu_shelf_default">Shelf: Default Shelf</string>
+    <string name="settings_scope_menu_change_shelf">Change Shelf</string>
+    <string name="settings_scope_menu_restore_global">Inherit Global</string>
+    <string name="settings_scope_menu_book_header">Book Settings</string>
+    <string name="settings_scope_menu_book_default">Book: None</string>
+    <string name="settings_scope_menu_select_book">Select Book</string>
+    <string name="settings_scope_menu_restore_short">Reset</string>
+    <string name="settings_scope_menu_work_info_desc">Translation settings for AO3 work &amp; series cards</string>
+    <string name="settings_refresh_cache_cd">Refresh cache stats</string>
+    <string name="settings_cancel_pin_cd">Unpin preview</string>
+    <string name="settings_category_header">Categories</string>
+    <string name="settings_ai_profile_name_hint">Profile name</string>
+    <string name="settings_color_picker_title">Custom Color</string>
+    <string name="settings_color_picker_preview">Preview: The quick brown fox jumps over the lazy dog.</string>
+    <string name="settings_color_picker_sv_label">Saturation &amp; Value:</string>
+    <string name="settings_color_picker_hue_label">Hue Spectrum:</string>
+    <string name="settings_color_picker_hex_hint">Hex Color (#RRGGBB)</string>
+    <string name="settings_book_picker_title">Select Target Book</string>
+    <string name="settings_book_picker_subtitle">Pick a book from your shelves or history to override global and shelf settings</string>
+    <string name="settings_book_picker_search_hint">Search title or format (e.g., txt, sample)...</string>
+    <string name="settings_book_picker_empty_title">No Matching Books</string>
+    <string name="settings_book_picker_empty_desc">Try another shelf filter or clear your search query</string>
+    <string name="settings_book_picker_current_badge">Current</string>
 
-    <!-- 设置 - 单本选择弹窗：相对时间（7 天及以上） -->
-    <!-- 相对时间格式：超过一周的更早阅读记录 -->
-    <string name="time_ago_earlier">更早</string>
+    <!-- Prompt editor initial states -->
+    <string name="prompt_activity_target_lang_default">Target Language: English</string>
+    <string name="prompt_activity_preview_loading">Generating preview...</string>
+    <string name="prompt_activity_batch_preview_loading">Generating batch preview...</string>
+    <string name="prompt_activity_retain_preview_loading">Generating style-retention preview...</string>
+    <string name="prompt_activity_template_title">Base Prompt Template</string>
+    <string name="prompt_activity_batch_append_title">Append for Batch Translation</string>
+    <string name="prompt_activity_retain_styles_append_title">Append for Style Retention</string>
 
-    <!-- 设置主页及子页顶栏：全局设置标题 -->
-    <string name="settings_layer_global_full">全局设置</string>
+    <!-- Custom fonts -->
+    <string name="settings_font_import_btn">Import</string>
+    <string name="settings_font_custom_section">Custom Fonts</string>
+    <string name="settings_font_manage_title">Manage Font</string>
+    <string name="settings_font_action_rename">Rename</string>
+    <string name="settings_font_action_delete">Delete</string>
+    <string name="settings_font_rename_title">Rename Font</string>
+    <string name="settings_font_rename_hint">Font display name</string>
+    <string name="settings_font_delete_title">Delete Font</string>
+    <string name="settings_font_delete_msg">Delete \"%1$s\"? Any styles using this font will fall back to System.</string>
+    <string name="settings_font_import_success">Imported font: %1$s</string>
+    <string name="settings_font_import_duplicate">Font already exists: %1$s</string>
+    <string name="settings_font_import_unsupported">Unsupported format. Please select a .ttf, .otf, or .ttc file.</string>
+    <string name="settings_font_import_corrupted">Font file is corrupted or cannot be loaded.</string>
+    <string name="settings_font_import_too_large">Font file is too large (max 100 MB).</string>
+    <string name="settings_font_import_failed">Failed to import font.</string>
+    <string name="settings_font_rename_success">Font renamed</string>
+    <string name="settings_font_delete_success">Deleted font: %1$s</string>
+    <string name="settings_ao3_card_select_whole_hint">Whole card</string>
 
-    <!-- 设置作用域选择弹窗：全局设置说明描述 -->
-    <string name="settings_global_default_desc">全局通用默认配置</string>
-
-    <!-- 设置作用域选择弹窗：书架设置标题 -->
-    <string name="settings_scope_menu_shelf_header">书架设置</string>
-
-    <!-- 设置作用域选择弹窗：默认书架预览占位 -->
-    <string name="settings_scope_menu_shelf_default">书架: 默认书架</string>
-
-    <!-- 设置作用域选择弹窗：更换书架按钮 -->
-    <string name="settings_scope_menu_change_shelf">更换书架</string>
-
-    <!-- 设置作用域选择弹窗：恢复继承全局按钮 -->
-    <string name="settings_scope_menu_restore_global">恢复继承全局</string>
-
-    <!-- 设置作用域选择弹窗：单本设置标题 -->
-    <string name="settings_scope_menu_book_header">单本设置</string>
-
-    <!-- 设置作用域选择弹窗：未绑定书籍默认显示 -->
-    <string name="settings_scope_menu_book_default">书籍: 未绑定书籍</string>
-
-    <!-- 设置作用域选择弹窗：选择书籍按钮 -->
-    <string name="settings_scope_menu_select_book">选择书籍</string>
-
-    <!-- 设置作用域选择弹窗：单本恢复继承按钮 -->
-    <string name="settings_scope_menu_restore_short">恢复继承</string>
-
-    <!-- 设置作用域选择弹窗：作品信息配置说明 -->
-    <string name="settings_scope_menu_work_info_desc">浏览 AO3 作品与系列卡片时的翻译设置</string>
-
-    <!-- 设置页顶栏：刷新应用缓存按钮的无障碍描述 -->
-    <string name="settings_refresh_cache_cd">刷新应用缓存</string>
-
-    <!-- 设置页效果预览：取消置顶按钮的无障碍描述 -->
-    <string name="settings_cancel_pin_cd">取消置顶</string>
-
-    <!-- 设置主页：顶部分区标题 -->
-    <string name="settings_category_header">设置分类</string>
-
-    <!-- 管理 AI 配置弹窗：配置名称输入框提示 -->
-    <string name="settings_ai_profile_name_hint">配置名称</string>
-
-    <!-- 高级调色盘弹窗：标题 -->
-    <string name="settings_color_picker_title">自定义颜色</string>
-
-    <!-- 高级调色盘弹窗：字体样式预览句 -->
-    <string name="settings_color_picker_preview">样式预览：白日依山尽，黄河入海流。</string>
-
-    <!-- 高级调色盘弹窗：饱和度与明度坐标选板标题 -->
-    <string name="settings_color_picker_sv_label">饱和度与明度坐标选板：</string>
-
-    <!-- 高级调色盘弹窗：色相渐变条标题 -->
-    <string name="settings_color_picker_hue_label">色相全谱渐变色带：</string>
-
-    <!-- 高级调色盘弹窗：十六进制颜色码输入框提示 -->
-    <string name="settings_color_picker_hex_hint">Hex 颜色值 (#RRGGBB)</string>
-
-    <!-- 选书弹窗：标题 -->
-    <string name="settings_book_picker_title">选择目标书籍</string>
-
-    <!-- 选书弹窗：副标题说明 -->
-    <string name="settings_book_picker_subtitle">挑选书架/足迹中的书籍进行独立配置（优先于全局与书架）</string>
-
-    <!-- 选书弹窗：搜索框提示 -->
-    <string name="settings_book_picker_search_hint">快速搜索书名或格式 (如 txt, 示例)...</string>
-
-    <!-- 选书弹窗：无匹配结果标题 -->
-    <string name="settings_book_picker_empty_title">未找到匹配的书籍</string>
-
-    <!-- 选书弹窗：无匹配结果建议说明 -->
-    <string name="settings_book_picker_empty_desc">请尝试切换书架分类或清空搜索关键词</string>
-
-    <!-- 选书弹窗列表项：当前正在配置的书籍角标 -->
-    <string name="settings_book_picker_current_badge">当前</string>
-
-    <!-- 翻译提示词编辑页：目标语言默认占位显示 -->
-    <string name="prompt_activity_target_lang_default">当前目标语言：简体中文</string>
-
-    <!-- 翻译提示词编辑页：基础模板预览初始占位 -->
-    <string name="prompt_activity_preview_loading">正在生成预览...</string>
-
-    <!-- 翻译提示词编辑页：批量追加预览初始占位 -->
-    <string name="prompt_activity_batch_preview_loading">正在生成批量追加预览...</string>
-
-    <!-- 翻译提示词编辑页：保留样式追加预览初始占位 -->
-    <string name="prompt_activity_retain_preview_loading">正在生成保留样式追加预览...</string>
-
-    <!-- 翻译提示词编辑页：基础模板输入卡片标题 -->
-    <string name="prompt_activity_template_title">提示词内容模板</string>
-
-    <!-- 翻译提示词编辑页：批量追加模板卡片标题 -->
-    <string name="prompt_activity_batch_append_title">批量翻译时追加</string>
-
-    <!-- 翻译提示词编辑页：保留样式追加模板卡片标题 -->
-    <string name="prompt_activity_retain_styles_append_title">保留样式时追加</string>
+    <!-- Custom reader background image -->
+    <string name="settings_reader_bg_image_title">Background Image</string>
+    <string name="settings_reader_bg_image_subtitle">Overlay a single custom image behind text in any reading theme</string>
+    <string name="settings_reader_bg_overlay_alpha_title">Overlay Opacity</string>
+    <string name="settings_bg_empty_title">Tap to Import Background Image</string>
+    <string name="settings_bg_empty_hint">Supports JPG, PNG, WebP, and common image formats</string>
+    <string name="settings_bg_replace_btn">Replace Image</string>
+    <string name="settings_bg_clear_btn">Remove Background</string>
+    <string name="settings_bg_import_success">Custom background image applied</string>
+    <string name="settings_bg_clear_success">Background image removed</string>
+    <string name="settings_bg_import_invalid">Invalid or unreadable image file</string>
+    <string name="settings_bg_import_too_large">Image file is too large (max 50 MB)</string>
+    <string name="settings_bg_import_failed">Failed to import background image</string>
 </resources>

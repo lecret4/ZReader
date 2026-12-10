@@ -388,6 +388,11 @@ public class ThemePaletteViewTemplate extends ViewTemplate {
         TextView tv = new TextView(context);
         tv.setText(labelRes);
         tv.setTextSize(12f);
+        tv.setMaxLines(1);
+        int padH = (int) (3 * density);
+        tv.setPadding(padH, 0, padH, 0);
+        androidx.core.widget.TextViewCompat.setAutoSizeTextTypeUniformWithConfiguration(
+                tv, 9, 12, 1, android.util.TypedValue.COMPLEX_UNIT_SP);
         tv.setGravity(Gravity.CENTER);
         tv.setTypeface(null, Typeface.BOLD);
         tv.setTextColor(defaultTextColor);
@@ -698,7 +703,7 @@ public class ThemePaletteViewTemplate extends ViewTemplate {
 
     private void updateChildTextColors(View root, ThemePalette palette) {
         String[] labels = new String[]{"btn_pick_bg", "btn_pick_text", "btn_pick_bar", "btn_pick_card",
-                "btn_pick_text_sub", "btn_pick_divider", "btn_pick_accent", "btn_pick_surface", "btn_pick_nav_bar"};
+                "btn_pick_text_sub", "btn_pick_divider", "btn_pick_accent", "btn_pick_surface", "btn_pick_nav_bar", "btn_pick_error_info"};
         for (String tag : labels) {
             View item = root.findViewWithTag(tag);
             if (item instanceof ViewGroup) {

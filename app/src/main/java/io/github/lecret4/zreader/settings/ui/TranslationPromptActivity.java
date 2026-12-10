@@ -8,7 +8,7 @@ import android.widget.TextView;
 import android.widget.Toast;
 
 import androidx.annotation.Nullable;
-import androidx.appcompat.app.AppCompatActivity;
+import io.github.lecret4.zreader.common.ui.BaseActivity;
 import androidx.appcompat.widget.Toolbar;
 
 import com.google.android.material.button.MaterialButton;
@@ -31,7 +31,7 @@ import java.util.Objects;
  * 支持翻译提示词模板与批量追加模板的自定义编辑，支持 {to} 占位符指代目标语言，
  * 并提供实时效果预览与一键恢复默认模板功能。
  */
-public class TranslationPromptActivity extends AppCompatActivity implements io.github.lecret4.zreader.theme.Themable {
+public class TranslationPromptActivity extends BaseActivity implements io.github.lecret4.zreader.theme.Themable {
 
     public static final String EXTRA_CURRENT_PROMPT = "extra_current_prompt";
     public static final String EXTRA_CURRENT_BATCH_PROMPT = "extra_current_batch_prompt";
@@ -262,7 +262,7 @@ public class TranslationPromptActivity extends AppCompatActivity implements io.g
         if (def != null) {
             return def;
         }
-        android.content.Context ctx = (context != null) ? context : AppServices.getAppContext();
+        android.content.Context ctx = (context != null) ? context : AppServices.getLocalizedAppContext();
         return (ctx != null) ? ctx.getString(fallbackRes) : "";
     }
 

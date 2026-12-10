@@ -33,12 +33,38 @@ import java.util.function.Consumer;
  * <p>
  * 规则：
  * 1. 非 AO3 作品始终不弹出警示；
- * 2. 开启“不再警示成人内容”设置后不弹出警示；
+ * 2. 本次运行期间用户已点击“是的，继续”，或开启“不再警示成人内容”设置后不弹出警示；
  * 3. 仅对 Mature、Explicit、Not Rated 分级的 AO3 作品弹出二次确认窗口。
  */
 public final class Ao3AdultWarningHelper {
 
+    /**
+     * 进程级（仅本次运行期间有效，不持久化）成人内容警示确认状态。
+     */
+    private static volatile boolean sessionAdultWarningConfirmed = false;
+
     private Ao3AdultWarningHelper() {
+    }
+
+    /**
+     * 返回本次运行期间是否已通过警告弹窗确认继续查看成人内容。
+     */
+    public static boolean isSessionAdultWarningConfirmed() {
+        return sessionAdultWarningConfirmed;
+    }
+
+    /**
+     * 记录本次运行期间已确认继续查看成人内容（仅驻留内存，不持久化）。
+     */
+    public static void markSessionAdultWarningConfirmed() {
+        sessionAdultWarningConfirmed = true;
+    }
+
+    /**
+     * 重置本次运行期间的成人内容警示确认状态（主要用于测试隔离）。
+     */
+    public static void resetSessionAdultWarningConfirmed() {
+        sessionAdultWarningConfirmed = false;
     }
 
     /**
@@ -51,9 +77,13 @@ public final class Ao3AdultWarningHelper {
     }
 
     /**
-     * 读取“不再警示成人内容”系统开关（默认 false）。
+     * 判断当前是否跳过成人内容警示：
+     * 本次运行期间已确认继续，或已开启“不再警示成人内容”系统开关（默认 false）。
      */
     public static boolean isAdultWarningSkipped(@Nullable Context context) {
+        if (sessionAdultWarningConfirmed) {
+            return true;
+        }
         if (context == null) {
             return false;
         }
@@ -66,14 +96,15 @@ public final class Ao3AdultWarningHelper {
     }
 
     /**
-     * 纯判定契约：在已知是否为 AO3 作品、分级和跳过开关的前提下决定是否应警示。
+     * 纯判定契约：在已知是否为 AO3 作品、分级、跳过开关及本次运行确认状态的前提下决定是否应警示。
      */
     public static boolean shouldWarnBeforeOpening(
             boolean isAo3Work,
             @Nullable Ao3Rating rating,
-            boolean skipWarningSetting
+            boolean skipWarningSetting,
+            boolean sessionConfirmed
     ) {
-        if (!isAo3Work || skipWarningSetting) {
+        if (!isAo3Work || skipWarningSetting || sessionConfirmed) {
             return false;
         }
         return requiresAdultWarning(rating);
@@ -188,6 +219,7 @@ public final class Ao3AdultWarningHelper {
                 .setThemeScope(themeScope)
                 .setPositiveButton(activity.getString(R.string.ao3_adult_warning_proceed), dialog -> {
                     handled[0] = true;
+                    markSessionAdultWarningConfirmed();
                     onProceed.run();
                 })
                 .setNegativeButton(activity.getString(R.string.ao3_adult_warning_cancel), v -> cancelOnce.run())

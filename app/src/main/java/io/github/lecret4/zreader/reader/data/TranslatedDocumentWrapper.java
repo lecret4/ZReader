@@ -178,7 +178,7 @@ public class TranslatedDocumentWrapper {
             if (pEnd > pStart) {
                 sb.append(fullText, pStart, pEnd);
             }
-            android.content.Context ctx = io.github.lecret4.zreader.util.AppServices.getAppContext();
+            android.content.Context ctx = io.github.lecret4.zreader.util.AppServices.getLocalizedAppContext();
             String prevHeader = (ctx != null)
                     ? ctx.getString(io.github.lecret4.zreader.R.string.prompt_context_prev_translation_header)
                     : "[Previous Translation Reference]";

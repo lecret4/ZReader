@@ -109,16 +109,14 @@ public class Ao3ParagraphNode extends Ao3Node {
     }
 
     @Override
-    public void onBindViewHolder(Ao3ViewHolder rawHolder, SettingManager settings,
-                                 @Nullable SettingContext settingCtx,
-                                 PlainTextRenderEngine.OnChapterActionListener listener,
+    public void onBindViewHolder(Ao3ViewHolder rawHolder,
+                                 @NonNull Ao3TypographyStyler styler,
+                                 @Nullable PlainTextRenderEngine.OnChapterActionListener listener,
                                  boolean hasNextBodyNode,
                                  boolean isTranslationActive) {
         if (!(rawHolder instanceof Ao3ParagraphViewHolder)) return;
         Ao3ParagraphViewHolder holder = (Ao3ParagraphViewHolder) rawHolder;
         holder.clearSpinners();
-
-        Ao3TypographyStyler styler = Ao3TypographyStyler.from(holder.itemView, settings, settingCtx);
 
         Paint.FontMetricsInt fm = holder.tvSource != null ? holder.tvSource.getPaint().getFontMetricsInt() : null;
         int paraGapPx = styler.calculateParagraphGapPx(fm);
@@ -145,13 +143,13 @@ public class Ao3ParagraphNode extends Ao3Node {
             Ao3ViewHolder.setupTapAndSelection(holder.tvSource, listener, getChapterIndex());
         }
 
-        boolean bodyEnabled = isTranslationActive && TranslationUtils.isPartEnabled(settings, settingCtx, "body");
+        boolean bodyEnabled = isTranslationActive && styler.bodyEnabled;
         CharSequence transRaw = (bodyEnabled && translationData != null) ? translationData.getText() : null;
         boolean hasTrans = Ao3Node.Data.hasValidTranslation(transRaw);
-        int retainedMask = SimpleStyleCodec.resolveReaderRetainedMask(settings, settingCtx);
+        int retainedMask = styler.retainedStyleMask;
         CharSequence trans = (hasTrans && transRaw != null)
                 ? styler.renderTranslatedText(transRaw, retainedMask) : null;
-        boolean bilingual = (settings != null) && Boolean.TRUE.equals(settings.get(SettingKey.AO3_BODY_PRESENTATION, Boolean.class, settingCtx, true));
+        boolean bilingual = styler.bodyBilingual;
         boolean isTranslating = bodyEnabled && isTranslationActive && isTranslating() && !hasTrans;
         boolean isError = bodyEnabled && isTranslationActive && isError();
 
@@ -214,8 +212,12 @@ public class Ao3ParagraphNode extends Ao3Node {
             if (sLp instanceof ViewGroup.MarginLayoutParams) {
                 ViewGroup.MarginLayoutParams smlp = (ViewGroup.MarginLayoutParams) sLp;
                 int betweenGap = 0;
-                if (isTranslating || isError || (bilingual && hasTrans)) {
-                    betweenGap = (int) (paraGapPx * 0.4f);
+                if (bilingual && hasTrans && !isError) {
+                    betweenGap = styler.origTransGapPx;
+                } else if (isTranslating) {
+                    betweenGap = bilingual ? styler.origTransGapPx : Math.max(styler.dpToPx(4), styler.origTransGapPx);
+                } else if (isError) {
+                    betweenGap = Math.max(styler.dpToPx(4), styler.origTransGapPx);
                 }
                 if (smlp.bottomMargin != betweenGap) {
                     smlp.bottomMargin = betweenGap;

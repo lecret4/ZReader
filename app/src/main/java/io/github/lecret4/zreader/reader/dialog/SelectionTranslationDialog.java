@@ -235,7 +235,7 @@ public class SelectionTranslationDialog {
                     return;
                 }
 
-                String targetLang = settings.get(SettingKey.TRANS_TARGET_LANG, String.class, effectiveCtx, "zh-CN");
+                String targetLang = TranslationUtils.resolveEffectiveTargetLanguageCode(settings, effectiveCtx, activity);
                 Language targetLangEnum = Language.from(targetLang);
                 String cachePrompt = TranslationUtils.resolveEffectivePromptForCache(settings, effectiveCtx, targetLangEnum);
                 String requestPrompt = (cachePrompt != null) ? cachePrompt : null;

@@ -94,7 +94,7 @@ public enum Language {
     public String getDisplayNameOrFallback(@Nullable android.content.Context context) {
         android.content.Context ctx = (context != null)
                 ? context
-                : io.github.lecret4.zreader.util.AppServices.getAppContext();
+                : io.github.lecret4.zreader.util.AppServices.getLocalizedAppContext();
         return (ctx != null) ? ctx.getString(displayNameRes) : nativeName;
     }
 

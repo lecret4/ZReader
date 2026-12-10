@@ -48,8 +48,8 @@ public final class Ao3ErrorWidget {
         // 剔除 Java 异常类名前缀 (如 io.github.lecret4.zreader...SlotMismatchException: )
         msg = msg.replaceFirst("^[a-zA-Z0-9_.]+(?:Exception|Error):\\s*", "");
 
-        // 剔除已有的 "翻译失败[:：\s]*" 或 "翻译错误[:：\s]*" 前缀，避免重复拼接
-        msg = msg.replaceFirst("^(?:翻译失败|翻译错误)[:：\\s]*", "").trim();
+        // 剔除已有的 "翻译失败[:：\s]*" / "Translation failed[:\s]*" 等前缀，避免重复拼接
+        msg = msg.replaceFirst("(?i)^(?:翻译失败|翻译错误|Translation\\s+failed|Translation\\s+error)[:：\\s]*", "").trim();
 
         if (msg.isEmpty()) {
             return null;
@@ -59,24 +59,31 @@ public final class Ao3ErrorWidget {
         if (rawLower.contains("'message' is not set")
                 || rawLower.contains("content_filter")
                 || rawLower.contains("content management policy")
+                || rawLower.contains("safety filter")
                 || msg.contains("内容安全过滤")) {
             return UiText.res(R.string.trans_concise_content_filter);
-        } else if (rawLower.contains("429") || rawLower.contains("ratelimit") || msg.contains("配额") || msg.contains("频率")) {
+        } else if (rawLower.contains("429") || rawLower.contains("ratelimit") || rawLower.contains("rate limit")
+                || rawLower.contains("quota") || rawLower.contains("too many requests")
+                || msg.contains("配额") || msg.contains("频率")) {
             return UiText.res(R.string.trans_concise_429);
         } else if (rawLower.contains("401") || rawLower.contains("unauthorized") || rawLower.contains("api key") || msg.contains("密钥")) {
             return UiText.res(R.string.trans_concise_401);
         } else if (rawLower.contains("403") || rawLower.contains("permission")) {
             return UiText.res(R.string.trans_concise_403);
-        } else if (rawLower.contains("404") || rawLower.contains("notfound")) {
+        } else if (rawLower.contains("404") || rawLower.contains("notfound") || rawLower.contains("not found")) {
             return UiText.res(R.string.trans_concise_404);
         } else if (rawLower.contains("500") || rawLower.contains("502") || rawLower.contains("503") || rawLower.contains("504") || rawLower.contains("server")) {
             return UiText.res(R.string.trans_concise_500);
-        } else if (rawLower.contains("timeout") || msg.contains("超时")) {
+        } else if (rawLower.contains("timeout") || rawLower.contains("timed out") || msg.contains("超时")) {
             return UiText.res(R.string.trans_concise_timeout);
-        } else if (rawLower.contains("unknownhost") || rawLower.contains("connectexception") || msg.contains("网络") || msg.contains("连接") || rawLower.contains("unable to resolve host")) {
+        } else if (rawLower.contains("unknownhost") || rawLower.contains("connectexception")
+                || rawLower.contains("unable to resolve host") || rawLower.contains("network")
+                || rawLower.contains("connection") || rawLower.contains("dns")
+                || msg.contains("网络") || msg.contains("连接")) {
             return UiText.res(R.string.trans_concise_network);
         } else if (msg.contains("离线语言模型") || msg.contains("语言包") || msg.contains("未下载")
-                || rawLower.contains("offline language") || rawLower.contains("model")) {
+                || rawLower.contains("offline language") || rawLower.contains("not downloaded")
+                || rawLower.contains("language pack") || rawLower.contains("model")) {
             return UiText.res(R.string.trans_concise_model_missing);
         } else {
             // 保留原始具体错误描述（若过长截断至 40 字符并加省略号）
@@ -95,7 +102,7 @@ public final class Ao3ErrorWidget {
 
     @NonNull
     public static String formatConciseError(@Nullable Context context, @Nullable String rawError) {
-        Context ctx = (context != null) ? context : AppServices.getAppContext();
+        Context ctx = (context != null) ? context : AppServices.getLocalizedAppContext();
         UiText detail = classifyConciseError(rawError);
         if (detail == null) {
             return ctx != null ? ctx.getString(R.string.trans_status_failed) : "Translation failed";
@@ -116,7 +123,7 @@ public final class Ao3ErrorWidget {
         tv.setText(text);
         tv.setTextColor(styler.palette.errorInfo);
         tv.setTextSize(TypedValue.COMPLEX_UNIT_SP, Math.max(12f, styler.baseFontSize * 0.75f));
-        tv.setTypeface(styler.tf, Typeface.NORMAL);
+        styler.applyTypeface(tv, Typeface.NORMAL);
         tv.setLineSpacing(0f, 1.35f);
         tv.setLetterSpacing(styler.letterSpacing);
 

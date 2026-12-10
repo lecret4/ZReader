@@ -30,7 +30,7 @@ public final class ErrorLogEntry {
         public String getDisplayName(@Nullable android.content.Context context) {
             android.content.Context ctx = (context != null)
                     ? context
-                    : io.github.lecret4.zreader.util.AppServices.getAppContext();
+                    : io.github.lecret4.zreader.util.AppServices.getLocalizedAppContext();
             return (ctx != null) ? ctx.getString(displayNameRes) : name();
         }
     }
@@ -84,7 +84,7 @@ public final class ErrorLogEntry {
      * 计算本条日志占用的总字符数（用于 FIFO 总字符上限裁剪）。
      */
     public int getCharLength() {
-        return getCharLength(io.github.lecret4.zreader.util.AppServices.getAppContext());
+        return getCharLength(io.github.lecret4.zreader.util.AppServices.getLocalizedAppContext());
     }
 
     public int getCharLength(@Nullable android.content.Context context) {
@@ -118,7 +118,7 @@ public final class ErrorLogEntry {
     public String formatForClipboard(@Nullable android.content.Context context) {
         android.content.Context ctx = (context != null)
                 ? context
-                : io.github.lecret4.zreader.util.AppServices.getAppContext();
+                : io.github.lecret4.zreader.util.AppServices.getLocalizedAppContext();
         StringBuilder sb = new StringBuilder();
         sb.append('[').append(formatTimestamp()).append("] ");
         sb.append('[').append(category.getDisplayName(ctx));

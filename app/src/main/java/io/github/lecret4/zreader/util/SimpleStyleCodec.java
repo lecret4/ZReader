@@ -20,9 +20,11 @@ import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 
 /**
  * 翻译与渲染简单样式编解码器 (SimpleStyleCodec)
@@ -998,6 +1000,392 @@ public final class SimpleStyleCodec {
             }
         }
         return prefix.toString() + text + suffix.toString();
+    }
+
+    // =========================================================================
+    // AI 译文样式与冗余标签单遍纠错 (SimpleStyleCodec)
+    // =========================================================================
+
+    private static final int AI_TAG_SCAN_LIMIT = 96;
+
+    private static final class ParsedXmlLikeTag {
+        boolean isClose;
+        boolean isSelfClose;
+        int end;
+        String tagName;
+    }
+
+    /**
+     * 在单遍扫描中同时完成 AI 译文的两项本地纠错（不抛弃译文）：
+     * <ol>
+     *     <li><b>简单样式标签纠偏</b>：统计原文内联样式位掩码：
+     *         <ul>
+     *             <li>若原文仅使用 1 种样式（如 {@code <i>}），而译文出现其它样式标签（如 {@code <s>}、{@code <em>}），统一修正为原文对应的规范标签；</li>
+     *             <li>若原文不含任何内联样式标签，则剥离译文中模型凭空捏造的样式标签；</li>
+     *             <li>若原文混用 ≥ 2 种样式标签，保持保守不跨类型盲改（仅将同义/大写标签规范为已在原文出现的规范标签）。</li>
+     *         </ul>
+     *     </li>
+     *     <li><b>AI 冗余/幻觉聚合标签清洗</b>：若原文中不存在非样式类 {@code <...>} / {@code </...>} 标签，
+     *         将译文中模型擅自重复或拼错的包裹标签（如 {@code </btem3>}、{@code <item0>}、{@code <p>} 等）就地清洗，避免作为可见文本展示。</li>
+     * </ol>
+     */
+    @NonNull
+    public static String repairAiTranslationTags(@Nullable String sourceText, @Nullable String translatedText) {
+        if (translatedText == null || translatedText.isEmpty() || "\0".equals(translatedText)) {
+            return translatedText != null ? translatedText : "";
+        }
+        if (translatedText.indexOf('<') < 0 && translatedText.indexOf('\uFF1C') < 0) {
+            return translatedText;
+        }
+
+        // 1. 最多单遍扫描原文，收集内联样式掩码与合法的非样式标签名集合
+        int srcStyleMask = STYLE_NONE;
+        Set<String> srcOtherTags = null;
+        if (sourceText != null && (sourceText.indexOf('<') >= 0 || sourceText.indexOf('\uFF1C') >= 0)) {
+            int srcLen = sourceText.length();
+            ParsedXmlLikeTag srcTag = null;
+            for (int i = 0; i < srcLen; ) {
+                char c = sourceText.charAt(i);
+                if (c == '<' || c == '\uFF1C') {
+                    if (c == '<') {
+                        int openIdx = matchCanonicalOpenTag(sourceText, i, srcLen);
+                        if (openIdx >= 0) {
+                            srcStyleMask |= TAG_BITS[openIdx];
+                            i += 3;
+                            continue;
+                        }
+                        int closeIdx = matchCanonicalCloseTag(sourceText, i, srcLen);
+                        if (closeIdx >= 0) {
+                            srcStyleMask |= TAG_BITS[closeIdx];
+                            i += 4;
+                            continue;
+                        }
+                    }
+                    if (srcTag == null) {
+                        srcTag = new ParsedXmlLikeTag();
+                    }
+                    if (tryParseXmlLikeTag(sourceText, i, srcLen, srcTag)) {
+                        int styleBit = htmlTagToBit(srcTag.tagName);
+                        if (styleBit != STYLE_NONE) {
+                            srcStyleMask |= styleBit;
+                        } else {
+                            if (srcOtherTags == null) {
+                                srcOtherTags = new HashSet<>(4);
+                            }
+                            srcOtherTags.add(srcTag.tagName);
+                        }
+                        i = srcTag.end;
+                        continue;
+                    }
+                }
+                i++;
+            }
+        }
+
+        int srcStyleCount = Integer.bitCount(srcStyleMask);
+        int singleSrcStyleIdx = (srcStyleCount == 1) ? bitToIndex(srcStyleMask) : -1;
+
+        // 2. 单遍扫描译文，同时执行样式标签替换/剥离与冗余聚合标签清洗
+        int transLen = translatedText.length();
+        StringBuilder out = null;
+        int lastCopy = 0;
+        boolean strippedNonStyleTag = false;
+        ParsedXmlLikeTag transTag = null;
+
+        for (int i = 0; i < transLen; ) {
+            char c = translatedText.charAt(i);
+            if (c != '<' && c != '\uFF1C') {
+                i++;
+                continue;
+            }
+
+            if (c == '<') {
+                int canonOpen = matchCanonicalOpenTag(translatedText, i, transLen);
+                if (canonOpen >= 0) {
+                    if (srcStyleCount == 0) {
+                        if (out == null) out = new StringBuilder(transLen);
+                        out.append(translatedText, lastCopy, i);
+                        i += 3;
+                        lastCopy = i;
+                    } else if (singleSrcStyleIdx >= 0 && canonOpen != singleSrcStyleIdx) {
+                        if (out == null) out = new StringBuilder(transLen);
+                        out.append(translatedText, lastCopy, i);
+                        out.append(openTagByIndex(singleSrcStyleIdx));
+                        i += 3;
+                        lastCopy = i;
+                    } else {
+                        i += 3;
+                    }
+                    continue;
+                }
+
+                int canonClose = matchCanonicalCloseTag(translatedText, i, transLen);
+                if (canonClose >= 0) {
+                    if (srcStyleCount == 0) {
+                        if (out == null) out = new StringBuilder(transLen);
+                        out.append(translatedText, lastCopy, i);
+                        i += 4;
+                        lastCopy = i;
+                    } else if (singleSrcStyleIdx >= 0 && canonClose != singleSrcStyleIdx) {
+                        if (out == null) out = new StringBuilder(transLen);
+                        out.append(translatedText, lastCopy, i);
+                        out.append(closeTagByIndex(singleSrcStyleIdx));
+                        i += 4;
+                        lastCopy = i;
+                    } else {
+                        i += 4;
+                    }
+                    continue;
+                }
+            }
+
+            if (transTag == null) {
+                transTag = new ParsedXmlLikeTag();
+            }
+            if (!tryParseXmlLikeTag(translatedText, i, transLen, transTag)) {
+                i++;
+                continue;
+            }
+
+            int styleBit = htmlTagToBit(transTag.tagName);
+            if (styleBit != STYLE_NONE) {
+                int styleIdx = bitToIndex(styleBit);
+                if (transTag.isSelfClose || srcStyleCount == 0) {
+                    if (out == null) out = new StringBuilder(transLen);
+                    out.append(translatedText, lastCopy, i);
+                    i = transTag.end;
+                    lastCopy = i;
+                } else if (singleSrcStyleIdx >= 0) {
+                    if (out == null) out = new StringBuilder(transLen);
+                    out.append(translatedText, lastCopy, i);
+                    out.append(transTag.isClose ? closeTagByIndex(singleSrcStyleIdx) : openTagByIndex(singleSrcStyleIdx));
+                    i = transTag.end;
+                    lastCopy = i;
+                } else if ((styleBit & srcStyleMask) != 0) {
+                    if (out == null) out = new StringBuilder(transLen);
+                    out.append(translatedText, lastCopy, i);
+                    out.append(transTag.isClose ? closeTagByIndex(styleIdx) : openTagByIndex(styleIdx));
+                    i = transTag.end;
+                    lastCopy = i;
+                } else {
+                    i = transTag.end;
+                }
+                continue;
+            }
+
+            // 非简单样式标签（如 </btem3>、<item0>、<p> 等）
+            if (srcOtherTags != null && srcOtherTags.contains(transTag.tagName)) {
+                i = transTag.end;
+                continue;
+            }
+
+            if (out == null) out = new StringBuilder(transLen);
+            out.append(translatedText, lastCopy, i);
+            strippedNonStyleTag = true;
+            int nextPos = transTag.end;
+            if (nextPos < transLen) {
+                char nextChar = translatedText.charAt(nextPos);
+                if (nextChar == '\n') {
+                    if (out.length() == 0 || out.charAt(out.length() - 1) == '\n') {
+                        nextPos++;
+                    }
+                } else if ((nextChar == ' ' || nextChar == '\t') && out.length() > 0) {
+                    char prevChar = out.charAt(out.length() - 1);
+                    if (prevChar == ' ' || prevChar == '\t') {
+                        nextPos++;
+                    }
+                }
+            }
+            i = nextPos;
+            lastCopy = i;
+        }
+
+        if (out == null) {
+            return translatedText;
+        }
+        if (lastCopy < transLen) {
+            out.append(translatedText, lastCopy, transLen);
+        }
+        String result = out.toString();
+        return strippedNonStyleTag ? trimUnicodeWhitespace(result) : result;
+    }
+
+    /**
+     * 识别形如 {@code <tag>}、{@code </tag>}、{@code <tag attr="v">}、{@code <item 0>} 或全角尖括号变体的标签片段；
+     * 对数学比较符号（如 {@code a < b > c}）与非 ASCII 标签名（如 {@code <系统>}）保守返回 false。
+     */
+    private static boolean tryParseXmlLikeTag(@NonNull String s,
+                                              int ltPos,
+                                              int len,
+                                              @NonNull ParsedXmlLikeTag out) {
+        int limit = Math.min(len, ltPos + AI_TAG_SCAN_LIMIT);
+        int p = skipTagInlineSpaces(s, ltPos + 1, limit);
+        boolean hadLeadingSpace = (p > ltPos + 1);
+        if (p >= limit) {
+            return false;
+        }
+
+        boolean isClose = false;
+        char first = s.charAt(p);
+        if (first == '/' || first == '\uFF0F') {
+            isClose = true;
+            p = skipTagInlineSpaces(s, p + 1, limit);
+            if (p >= limit) {
+                return false;
+            }
+        }
+
+        int nameStart = p;
+        if (!isAsciiLetter(s.charAt(p))) {
+            return false;
+        }
+        p++;
+        while (p < limit && isTagNameChar(s.charAt(p))) {
+            p++;
+        }
+        int nameEnd = p;
+        String tagName = s.substring(nameStart, nameEnd).toLowerCase(Locale.ROOT);
+        if (hadLeadingSpace && !isClose && !"item".equals(tagName)) {
+            return false;
+        }
+
+        int suffixStart = skipTagInlineSpaces(s, nameEnd, limit);
+        if (suffixStart >= limit) {
+            return false;
+        }
+        char ch = s.charAt(suffixStart);
+        if (ch == '>' || ch == '\uFF1E') {
+            out.isClose = isClose;
+            out.isSelfClose = false;
+            out.end = suffixStart + 1;
+            out.tagName = tagName;
+            return true;
+        }
+        if (!isClose && (ch == '/' || ch == '\uFF0F')) {
+            int afterSlash = skipTagInlineSpaces(s, suffixStart + 1, limit);
+            if (afterSlash < limit && isTagRightAngle(s.charAt(afterSlash))) {
+                out.isClose = false;
+                out.isSelfClose = true;
+                out.end = afterSlash + 1;
+                out.tagName = tagName;
+                return true;
+            }
+            return false;
+        }
+
+        // 查找闭合右尖括号并校验中间后缀（拒绝普通自然语言句段）
+        int gtPos = -1;
+        for (int q = suffixStart; q < limit; q++) {
+            char qc = s.charAt(q);
+            if (qc == '\n' || qc == '\r' || qc == '<' || qc == '\uFF1C') {
+                return false;
+            }
+            if (isTagRightAngle(qc)) {
+                gtPos = q;
+                break;
+            }
+        }
+        if (gtPos < 0) {
+            return false;
+        }
+
+        int suffixEnd = gtPos;
+        boolean isSelfClose = false;
+        if (!isClose) {
+            int trimEnd = suffixEnd;
+            while (trimEnd > suffixStart && isTagInlineSpaceChar(s.charAt(trimEnd - 1))) {
+                trimEnd--;
+            }
+            if (trimEnd > suffixStart) {
+                char last = s.charAt(trimEnd - 1);
+                if (last == '/' || last == '\uFF0F') {
+                    isSelfClose = true;
+                    suffixEnd = trimEnd - 1;
+                }
+            }
+        }
+
+        if (!isValidTagSuffix(s, suffixStart, suffixEnd, isClose)) {
+            return false;
+        }
+
+        out.isClose = isClose;
+        out.isSelfClose = isSelfClose;
+        out.end = gtPos + 1;
+        out.tagName = tagName;
+        return true;
+    }
+
+    private static boolean isValidTagSuffix(@NonNull String s, int start, int end, boolean isClose) {
+        if (start >= end) {
+            return true;
+        }
+        if (isClose) {
+            // 闭合标签后缀只允许数字/分隔符/引号/空白/可选 id（如 </btem 3>、</item id="0">）
+            int p = start;
+            while (p < end) {
+                char c = s.charAt(p);
+                if (isTagInlineSpaceChar(c) || isTagPunctOrDigit(c)) {
+                    p++;
+                    continue;
+                }
+                if ((c == 'i' || c == 'I') && p + 1 < end && (s.charAt(p + 1) == 'd' || s.charAt(p + 1) == 'D')) {
+                    boolean prevOk = (p == start) || !isAsciiLetter(s.charAt(p - 1));
+                    boolean nextOk = (p + 2 == end) || !isAsciiLetter(s.charAt(p + 2));
+                    if (prevOk && nextOk) {
+                        p += 2;
+                        continue;
+                    }
+                }
+                return false;
+            }
+            return true;
+        }
+
+        // 开标签后缀：包含 '='（属性形式）或仅由数字/分隔符/引号/空白构成（如 <item 0>）
+        boolean hasEquals = false;
+        boolean allDigitsOrPunct = true;
+        for (int p = start; p < end; p++) {
+            char c = s.charAt(p);
+            if (c == '=' || c == '\uFF1D') {
+                hasEquals = true;
+                break;
+            }
+            if (!isTagInlineSpaceChar(c) && !isTagPunctOrDigit(c)) {
+                allDigitsOrPunct = false;
+            }
+        }
+        return hasEquals || allDigitsOrPunct;
+    }
+
+    private static int skipTagInlineSpaces(@NonNull String s, int pos, int limit) {
+        while (pos < limit && isTagInlineSpaceChar(s.charAt(pos))) {
+            pos++;
+        }
+        return pos;
+    }
+
+    private static boolean isTagInlineSpaceChar(char c) {
+        return c == ' ' || c == '\t'
+                || c == '\u00A0' || c == '\u200B' || c == '\u200C'
+                || c == '\u200D' || c == '\uFEFF' || c == '\u3000';
+    }
+
+    private static boolean isTagRightAngle(char c) {
+        return c == '>' || c == '\uFF1E';
+    }
+
+    private static boolean isTagNameChar(char c) {
+        return isAsciiLetter(c) || (c >= '0' && c <= '9') || c == '_' || c == '-' || c == ':';
+    }
+
+    private static boolean isTagPunctOrDigit(char c) {
+        return (c >= '0' && c <= '9')
+                || (c >= '\uFF10' && c <= '\uFF19')
+                || c == '_' || c == '-' || c == ':' || c == '\uFF1A'
+                || c == '=' || c == '\uFF1D'
+                || c == '"' || c == '\'' || c == '\u201C' || c == '\u201D'
+                || c == '\u2018' || c == '\u2019' || c == '\uFF02' || c == '\uFF07';
     }
 
     // =========================================================================

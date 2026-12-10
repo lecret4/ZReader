@@ -5,31 +5,41 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.res.ColorStateList;
 import android.graphics.Color;
+import android.graphics.drawable.GradientDrawable;
 import android.view.View;
 import android.widget.FrameLayout;
+import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
+import android.widget.Toast;
 
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.core.content.ContextCompat;
+import androidx.core.graphics.ColorUtils;
 import androidx.core.widget.NestedScrollView;
 
 import com.google.android.material.button.MaterialButton;
 import com.google.android.material.card.MaterialCardView;
 import io.github.lecret4.zreader.R;
+import io.github.lecret4.zreader.common.dialog.ZReaderConfirmDialog;
+import io.github.lecret4.zreader.common.ui.AppBrightnessHelper;
+import io.github.lecret4.zreader.common.ui.TouchEffectHelper;
 import io.github.lecret4.zreader.settings.SettingManager;
+import io.github.lecret4.zreader.settings.background.ReaderBackgroundManager;
 import io.github.lecret4.zreader.settings.definition.SettingDefinition;
 import io.github.lecret4.zreader.settings.definition.SettingDefinitions;
 import io.github.lecret4.zreader.settings.definition.ViewGroup;
 import io.github.lecret4.zreader.settings.definition.SettingKey;
 import io.github.lecret4.zreader.settings.definition.template.EffectPreviewViewTemplate;
+import io.github.lecret4.zreader.settings.helper.AppLanguageHelper;
 import io.github.lecret4.zreader.settings.helper.SettingGroupSectionController;
 import io.github.lecret4.zreader.settings.helper.SettingScopeCoordinator;
 import io.github.lecret4.zreader.settings.model.LevelSettings;
 import io.github.lecret4.zreader.settings.definition.SettingsCategory;
 import io.github.lecret4.zreader.theme.Themable;
+import io.github.lecret4.zreader.theme.ThemeManager;
 import io.github.lecret4.zreader.theme.ThemePalette;
 import io.github.lecret4.zreader.theme.ThemeScope;
 
@@ -57,6 +67,8 @@ public class GenericSettingsSubPage implements Themable {
     private final SettingScopeCoordinator scopeCoordinator;
     private final SettingManager settingsManager;
     private final ActivityResultLauncher<Intent> promptLauncher;
+    @Nullable
+    private final SettingGroupSectionController.FileImportRequestHandler fileImportHandler;
     private final OnSettingsChangeListener changeListener;
 
     private NestedScrollView scrollView;
@@ -64,8 +76,11 @@ public class GenericSettingsSubPage implements Themable {
     private FrameLayout layoutPreviewSlot;
     private MaterialButton btnPinPreview;
     private MaterialButton btnPinIconOnly;
+    private ImageView ivPreviewBgImage;
+    private View viewPreviewBgOverlay;
     private TextView tvPreviewContent;
     private LinearLayout layoutCardsContainer;
+    private TextView btnResetAllSettings;
 
     private SettingsCategory currentCategory;
     private final List<SettingGroupSectionController> controllers = new ArrayList<>();
@@ -105,6 +120,7 @@ public class GenericSettingsSubPage implements Themable {
                                  SettingScopeCoordinator scopeCoordinator,
                                  SettingManager settingsManager,
                                  @Nullable ActivityResultLauncher<Intent> promptLauncher,
+                                 @Nullable SettingGroupSectionController.FileImportRequestHandler fileImportHandler,
                                  @Nullable OnSettingsChangeListener changeListener) {
         this.activity = activity;
         this.rootView = rootView;
@@ -112,6 +128,7 @@ public class GenericSettingsSubPage implements Themable {
         this.scopeCoordinator = scopeCoordinator;
         this.settingsManager = settingsManager;
         this.promptLauncher = promptLauncher;
+        this.fileImportHandler = fileImportHandler;
         this.changeListener = changeListener;
 
         initViews();
@@ -129,8 +146,18 @@ public class GenericSettingsSubPage implements Themable {
         layoutPreviewSlot = rootView.findViewById(R.id.layout_preview_slot);
         btnPinPreview = rootView.findViewById(R.id.btn_pin_preview);
         layoutCardsContainer = rootView.findViewById(R.id.layout_generic_cards_container);
+        btnResetAllSettings = rootView.findViewById(R.id.btn_reset_all_settings);
+        if (btnResetAllSettings != null) {
+            TouchEffectHelper.attachTile(btnResetAllSettings,
+                    (v, isPressed) -> styleResetAllButton(
+                            currentPalette != null ? currentPalette : ThemeManager.getInstance(activity).resolveAppPalette(),
+                            isPressed),
+                    v -> showResetAllSettingsConfirmDialog());
+        }
 
         if (cardPreviewBox != null) {
+            ivPreviewBgImage = cardPreviewBox.findViewById(R.id.iv_preview_bg_image);
+            viewPreviewBgOverlay = cardPreviewBox.findViewById(R.id.view_preview_bg_overlay);
             tvPreviewContent = cardPreviewBox.findViewById(R.id.tv_preview_content);
             btnPinIconOnly = cardPreviewBox.findViewById(R.id.btn_pin_icon_only);
         }
@@ -225,6 +252,7 @@ public class GenericSettingsSubPage implements Themable {
                         scopeCoordinator,
                         settingsManager,
                         promptLauncher,
+                        fileImportHandler,
                         (key, newValue) -> notifySettingChanged()
                 );
                 if (initialPalette != null) {
@@ -261,6 +289,7 @@ public class GenericSettingsSubPage implements Themable {
                     scopeCoordinator,
                     settingsManager,
                     promptLauncher,
+                    fileImportHandler,
                     (key, newValue) -> notifySettingChanged()
             );
             if (initialPalette != null) {
@@ -336,6 +365,9 @@ public class GenericSettingsSubPage implements Themable {
             if (cardPreviewBox != null && scrollView != null) {
                 cardPreviewBox.post(() -> updateStickyPreview(scrollView.getScrollY()));
             }
+        }
+        if (btnResetAllSettings != null) {
+            btnResetAllSettings.setVisibility(category == SettingsCategory.SYSTEM ? View.VISIBLE : View.GONE);
         }
 
         long t0 = android.os.SystemClock.elapsedRealtime();
@@ -426,6 +458,7 @@ public class GenericSettingsSubPage implements Themable {
                 cardPreviewBox.setStrokeColor(currentPalette.divider);
             }
         }
+        EffectPreviewViewTemplate.bindPreviewBackground(ivPreviewBgImage, viewPreviewBgOverlay, settings, bgColor);
         if (tvPreviewContent != null) {
             EffectPreviewViewTemplate.bindPreviewContent(
                     tvPreviewContent, settings, textColor, activity.getString(R.string.settings_preview_sample));
@@ -561,9 +594,48 @@ public class GenericSettingsSubPage implements Themable {
         for (SettingGroupSectionController controller : controllers) {
             controller.applyTheme(palette);
         }
+        styleResetAllButton(palette, false);
 
         if (updatePreview && currentCategory == SettingsCategory.TEXT_DISPLAY) {
             updatePreviewCard(getEffectiveSettings());
         }
+    }
+
+    private void styleResetAllButton(@NonNull ThemePalette palette, boolean isPressed) {
+        if (btnResetAllSettings == null) return;
+        float density = activity.getResources().getDisplayMetrics().density;
+        GradientDrawable bg = new GradientDrawable();
+        bg.setShape(GradientDrawable.RECTANGLE);
+        bg.setCornerRadius(14 * density);
+        bg.setColor(isPressed ? ColorUtils.setAlphaComponent(palette.errorInfo, 26) : Color.TRANSPARENT);
+        bg.setStroke(Math.max(1, Math.round((isPressed ? 2.0f : 1.2f) * density)), palette.errorInfo);
+        btnResetAllSettings.setBackground(bg);
+        btnResetAllSettings.setTextColor(palette.errorInfo);
+    }
+
+    private void showResetAllSettingsConfirmDialog() {
+        if (activity == null || activity.isFinishing() || activity.isDestroyed()) return;
+        new ZReaderConfirmDialog.Builder(activity)
+                .setThemeScope(ThemeScope.app())
+                .setTitle(R.string.settings_reset_all_dialog_title)
+                .setMessage(R.string.settings_reset_all_dialog_msg)
+                .setDangerous(true)
+                .setNegativeButton(R.string.common_cancel, null)
+                .setPositiveButton(R.string.settings_reset_all_confirm_btn, dialog -> performResetAllSettings())
+                .show();
+    }
+
+    private void performResetAllSettings() {
+        if (settingsManager == null) return;
+        settingsManager.resetAllSettings();
+        AppLanguageHelper.applySelection(AppLanguageHelper.VALUE_SYSTEM);
+        ReaderBackgroundManager.getInstance(activity).pruneUnusedFilesAsync(settingsManager);
+        AppBrightnessHelper.applyToActivity(activity);
+        AppBrightnessHelper.applyToAllWindows(activity);
+        refreshUi();
+        if (changeListener != null) {
+            changeListener.onSettingChanged();
+        }
+        Toast.makeText(activity, R.string.settings_reset_all_done_toast, Toast.LENGTH_SHORT).show();
     }
 }

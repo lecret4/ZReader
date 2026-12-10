@@ -58,6 +58,27 @@ public final class GlossaryCacheHelper {
         }
 
         String modeTag = resolveModeTag(settings, effectiveCtx, method);
+        return buildMatchedCacheTag(applicable, method, modeTag, sourceText);
+    }
+
+    /**
+     * 基于已预解析的术语表列表、翻译方式和模式标识计算缓存隔离 Tag，
+     * 供批处理和节点列表缓存扫描阶段在循环外部提取公共前置查找，避免重复读取设置或重建术语列表。
+     */
+    @Nullable
+    public static String buildMatchedCacheTag(@Nullable List<GlossaryManager.ApplicableTerm> applicable,
+                                              @Nullable Object method,
+                                              @NonNull String modeTag,
+                                              @Nullable String sourceText) {
+        if (applicable == null || applicable.isEmpty() || sourceText == null || sourceText.trim().isEmpty()) {
+            return null;
+        }
+        String textForMatching = normalizeSourceForGlossaryMatch(sourceText, method);
+        GlossaryMatcher.MatchResult matchResult = GlossaryMatcher.match(textForMatching, applicable);
+        if (!matchResult.hasMatches()) {
+            return null;
+        }
+
         StringBuilder payload = new StringBuilder(modeTag);
         for (GlossaryEntry rule : matchResult.getUniqueRules()) {
             payload.append('|')
@@ -94,9 +115,9 @@ public final class GlossaryCacheHelper {
     }
 
     @NonNull
-    private static String resolveModeTag(@Nullable SettingManager settings,
-                                         @NonNull SettingContext ctx,
-                                         @Nullable Object method) {
+    public static String resolveModeTag(@Nullable SettingManager settings,
+                                        @NonNull SettingContext ctx,
+                                        @Nullable Object method) {
         if (SettingDefinitions.isMachineTranslation(method)) {
             boolean placeholder = (settings == null)
                     || Boolean.TRUE.equals(settings.get(SettingKey.TRANS_GLOSSARY_PLACEHOLDER_MODE, Boolean.class, ctx, true));

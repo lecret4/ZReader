@@ -147,6 +147,20 @@
             android:layout_height="match_parent"
             android:clipChildren="true">
 
+            <ImageView
+                android:id="@+id/iv_preview_bg_image"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:scaleType="centerCrop"
+                android:visibility="gone"
+                tools:ignore="ContentDescription" />
+
+            <View
+                android:id="@+id/view_preview_bg_overlay"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:visibility="gone" />
+
             <TextView
                 android:id="@+id/tv_preview_content"
                 android:layout_width="match_parent"

@@ -240,18 +240,9 @@ public abstract class Ao3Node implements TranslatableUnit {
     /**
      * 节点自绘制其对应的 ViewHolder 视图与样式表现
      */
-    public void onBindViewHolder(Ao3ViewHolder holder, SettingManager settings, @Nullable SettingContext settingCtx) {
-        onBindViewHolder(holder, settings, settingCtx, null, false, true);
-    }
-
-    public void onBindViewHolder(Ao3ViewHolder holder, SettingManager settings, @Nullable SettingContext settingCtx,
-                                 PlainTextRenderEngine.OnChapterActionListener listener,
-                                 boolean hasNextBodyNode) {
-        onBindViewHolder(holder, settings, settingCtx, listener, hasNextBodyNode, true);
-    }
-
-    public void onBindViewHolder(Ao3ViewHolder holder, SettingManager settings, @Nullable SettingContext settingCtx,
-                                 PlainTextRenderEngine.OnChapterActionListener listener,
+    public void onBindViewHolder(Ao3ViewHolder holder,
+                                 @NonNull Ao3TypographyStyler styler,
+                                 @Nullable PlainTextRenderEngine.OnChapterActionListener listener,
                                  boolean hasNextBodyNode,
                                  boolean isTranslationActive) {
     }

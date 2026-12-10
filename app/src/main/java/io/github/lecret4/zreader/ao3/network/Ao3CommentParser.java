@@ -412,7 +412,7 @@ public class Ao3CommentParser {
         Element heading = commentLi.selectFirst("h4.heading.byline, .heading.byline, h4.byline, h4.heading, .byline, h4, h5");
         Context appCtx = null;
         try {
-            appCtx = AppServices.getAppContext();
+            appCtx = AppServices.getLocalizedAppContext();
         } catch (Throwable ignored) {}
         String author = (appCtx != null)
                 ? appCtx.getString(R.string.ao3_comment_anonymous_author)

@@ -2,6 +2,7 @@ package io.github.lecret4.zreader.util;
 
 import android.content.ContentResolver;
 import android.content.Context;
+import android.content.Intent;
 import android.database.Cursor;
 import android.net.Uri;
 import android.provider.OpenableColumns;
@@ -33,6 +34,24 @@ import java.util.List;
  * 负责 SAF (Storage Access Framework) Uri 解析、文件名美化提取、编码探测、空文件兜底及多格式分流解析
  */
 public class FileUtils {
+
+    /**
+     * 构建系统文件选择器 (ACTION_OPEN_DOCUMENT) 意图，用于获取可持久化的文档读取权限
+     */
+    @NonNull
+    public static Intent createOpenDocumentIntent() {
+        Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+        intent.addCategory(Intent.CATEGORY_OPENABLE);
+        intent.setType("*/*");
+        intent.putExtra(Intent.EXTRA_MIME_TYPES, new String[]{
+                "text/plain",
+                "text/markdown",
+                "text/html",
+                "application/octet-stream",
+                "text/*"
+        });
+        return intent;
+    }
 
     /**
      * 根据 Uri 获取文件的实际显示名称
@@ -95,7 +114,7 @@ public class FileUtils {
     }
 
     private static String resolveUnknownDocumentTitle(Context context) {
-        Context ctx = (context != null) ? context : AppServices.getAppContext();
+        Context ctx = (context != null) ? context : AppServices.getLocalizedAppContext();
         return (ctx != null) ? ctx.getString(io.github.lecret4.zreader.R.string.common_unknown_document) : "Unknown Document";
     }
 
@@ -137,7 +156,7 @@ public class FileUtils {
         } else {
             String path = uri.getPath();
             if (path == null) {
-                Context ctx = (context != null) ? context : AppServices.getAppContext();
+                Context ctx = (context != null) ? context : AppServices.getLocalizedAppContext();
                 String err = (ctx != null)
                         ? ctx.getString(io.github.lecret4.zreader.R.string.reader_err_uri_resolve_failed, String.valueOf(uri))
                         : ("Cannot resolve file path: " + uri);

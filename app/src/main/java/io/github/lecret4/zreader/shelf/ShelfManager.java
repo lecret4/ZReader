@@ -631,7 +631,7 @@ public class ShelfManager {
                 }
             }
             if (changed) {
-                saveToStorage();
+                saveToStorageAsync();
             }
         }
         if (changed) {
@@ -678,6 +678,43 @@ public class ShelfManager {
                     book.setReadProgressPercent(progressPercent);
                     book.setLastAccessTime(now);
                     changed = true;
+                }
+            }
+            if (changed) {
+                saveToStorage();
+            }
+        }
+        if (changed) {
+            notifyListeners();
+        }
+    }
+
+    /**
+     * 更新指定书籍的 AO3 解析元数据并持久化（对 content:// 外部文件卡片识别尤为关键）
+     */
+    public void updateBookAo3Metadata(@Nullable String bookUri,
+                                      @Nullable Ao3Utils.Ao3WorkMetadata meta,
+                                      @Nullable String workId) {
+        if (bookUri == null || bookUri.trim().isEmpty()) return;
+        String cleanWorkId = (workId != null && !workId.trim().isEmpty()) ? workId.trim() : null;
+        if ((meta == null || !meta.isValid()) && cleanWorkId == null) return;
+
+        boolean changed = false;
+        synchronized (lock) {
+            for (Shelf s : shelfList) {
+                ShelfBook book = s.getBook(bookUri);
+                if (book != null) {
+                    if (meta != null && meta.isValid()) {
+                        book.applyMetadata(meta);
+                        changed = true;
+                    }
+                    if (cleanWorkId != null && !book.hasAo3Bind()) {
+                        book.setAo3BindInfo(new AO3BindInfo(cleanWorkId));
+                        changed = true;
+                    }
+                    if (changed) {
+                        s.syncAo3BookMap();
+                    }
                 }
             }
             if (changed) {

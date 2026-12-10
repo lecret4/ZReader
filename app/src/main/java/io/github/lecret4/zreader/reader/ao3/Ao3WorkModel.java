@@ -241,11 +241,16 @@ public class Ao3WorkModel {
 
     public static Ao3WorkModel tryBuild(Document document) {
         if (document == null) return null;
+        Ao3WorkModel cached = document.getCachedAo3WorkModel();
+        if (cached != null) {
+            return cached;
+        }
         try {
             Ao3WorkModel model = new Ao3WorkModel(document);
             if (model.getChapterCount() > 0) {
                 int nodeCount = model.getNodeCount(0);
                 if (nodeCount > 0) {
+                    document.setCachedAo3WorkModel(model);
                     return model;
                 }
             }

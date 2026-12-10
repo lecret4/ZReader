@@ -28,7 +28,7 @@ public class Ao3NetworkErrorClassifier {
      */
     @NonNull
     public static String classify(@Nullable Throwable t) {
-        return classifyToUiText(t).resolveOrNullContext(AppServices.getAppContext());
+        return classifyToUiText(t).resolveOrNullContext(AppServices.getLocalizedAppContext());
     }
 
     @NonNull
@@ -82,7 +82,7 @@ public class Ao3NetworkErrorClassifier {
      */
     @NonNull
     public static String classifyHttpStatus(int statusCode, @Nullable String responseBody) {
-        return classifyHttpStatusToUiText(statusCode, responseBody).resolveOrNullContext(AppServices.getAppContext());
+        return classifyHttpStatusToUiText(statusCode, responseBody).resolveOrNullContext(AppServices.getLocalizedAppContext());
     }
 
     @NonNull

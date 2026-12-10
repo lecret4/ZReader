@@ -2,6 +2,7 @@ package io.github.lecret4.zreader.ao3.ui;
 
 import android.text.Layout;
 import android.text.Spanned;
+import android.view.HapticFeedbackConstants;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewConfiguration;
@@ -10,12 +11,14 @@ import android.widget.TextView;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
+import java.lang.ref.WeakReference;
+
 /**
- * 文本内超链接专属触摸交互监听器 (LinkTouchListener)
+ * 文本内可交互 Span 专属触摸监听器 (LinkTouchListener)
  * 职责：
- * 1. 精准判定点击是否落在 SolidUnderlineSpan 字符范围内；
- * 2. 模拟浏览器网页超链接触摸反馈（按下呈现局部高亮微底色，移出或滑动取消，抬手触发跳转）；
- * 3. 严格隔离非链接文本区域（点击其他空白或前缀文本返回 false，不抢占父级容器滑动与手势）。
+ * 1. 精准判定触摸点是否落在 {@link InteractiveUnderlineSpan} 字符矩形内；
+ * 2. 呈现局部圆角微底色按压反馈，支持点击与长按，移出或滚动取消；
+ * 3. 非可交互区域或未开启点击/长按事件时返回 false，不抢占父容器滚动或外层手势。
  */
 public class LinkTouchListener implements View.OnTouchListener {
 
@@ -25,10 +28,45 @@ public class LinkTouchListener implements View.OnTouchListener {
         return sInstance;
     }
 
-    private SolidUnderlineSpan pressedSpan = null;
+    @Nullable private WeakReference<TextView> pressedViewRef;
+    @Nullable private InteractiveUnderlineSpan pressedSpan;
     private float downX;
     private float downY;
     private int touchSlop = -1;
+    private boolean longPressTriggered = false;
+
+    private final Runnable longPressRunnable = new Runnable() {
+        @Override
+        public void run() {
+            TextView tv = pressedViewRef != null ? pressedViewRef.get() : null;
+            InteractiveUnderlineSpan span = pressedSpan;
+            if (tv == null || span == null || !tv.isAttachedToWindow()) {
+                clearPressedState();
+                return;
+            }
+            if (span.isLongClickable()) {
+                longPressTriggered = true;
+                tv.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS);
+                span.performLongClick(tv);
+            }
+            clearPressedState();
+        }
+    };
+
+    private void clearPressedState() {
+        TextView prevView = pressedViewRef != null ? pressedViewRef.get() : null;
+        if (prevView != null) {
+            prevView.removeCallbacks(longPressRunnable);
+        }
+        if (pressedSpan != null) {
+            pressedSpan.setPressed(false);
+            pressedSpan = null;
+        }
+        pressedViewRef = null;
+        if (prevView != null) {
+            prevView.invalidate();
+        }
+    }
 
     @Override
     public boolean onTouch(View v, MotionEvent event) {
@@ -45,12 +83,20 @@ public class LinkTouchListener implements View.OnTouchListener {
         int action = event.getActionMasked();
         switch (action) {
             case MotionEvent.ACTION_DOWN: {
+                clearPressedState();
+                longPressTriggered = false;
                 downX = event.getX();
                 downY = event.getY();
-                pressedSpan = findSpanAtPoint(tv, spanned, downX, downY);
-                if (pressedSpan != null && pressedSpan.isClickable()) {
-                    pressedSpan.setPressed(true);
+                InteractiveUnderlineSpan hit = findSpanAtPoint(tv, spanned, downX, downY);
+                if (hit != null && hit.isInteractive()) {
+                    pressedSpan = hit;
+                    pressedViewRef = new WeakReference<>(tv);
+                    hit.setPressed(true);
                     tv.invalidate();
+                    if (hit.isLongClickable()) {
+                        tv.postDelayed(longPressRunnable,
+                                io.github.lecret4.zreader.ao3.adapter.Ao3WorkAdapter.getCardLongPressTimeoutMs());
+                    }
                     return true;
                 }
                 return false;
@@ -60,43 +106,35 @@ public class LinkTouchListener implements View.OnTouchListener {
                     float dx = Math.abs(event.getX() - downX);
                     float dy = Math.abs(event.getY() - downY);
                     if (dx > touchSlop || dy > touchSlop) {
-                        pressedSpan.setPressed(false);
-                        pressedSpan = null;
-                        tv.invalidate();
+                        clearPressedState();
                     }
                 }
                 break;
             }
             case MotionEvent.ACTION_UP: {
-                if (pressedSpan != null) {
-                    SolidUnderlineSpan span = pressedSpan;
-                    pressedSpan.setPressed(false);
-                    pressedSpan = null;
-                    tv.invalidate();
-
-                    // 检查松手点是否仍在链接有效区域内
-                    SolidUnderlineSpan upSpan = findSpanAtPoint(tv, spanned, event.getX(), event.getY());
-                    if (upSpan == span && span.isClickable()) {
+                InteractiveUnderlineSpan span = pressedSpan;
+                boolean wasLongPressed = longPressTriggered;
+                longPressTriggered = false;
+                clearPressedState();
+                if (!wasLongPressed && span != null && span.isClickable()) {
+                    InteractiveUnderlineSpan upSpan = findSpanAtPoint(tv, spanned, event.getX(), event.getY());
+                    if (upSpan == span) {
                         span.performClick(tv);
-                        return true;
                     }
                 }
-                break;
+                return span != null || wasLongPressed;
             }
             case MotionEvent.ACTION_CANCEL: {
-                if (pressedSpan != null) {
-                    pressedSpan.setPressed(false);
-                    pressedSpan = null;
-                    tv.invalidate();
-                }
-                break;
+                longPressTriggered = false;
+                clearPressedState();
+                return false;
             }
         }
         return pressedSpan != null;
     }
 
     @Nullable
-    private SolidUnderlineSpan findSpanAtPoint(TextView tv, Spanned spanned, float x, float y) {
+    private InteractiveUnderlineSpan findSpanAtPoint(@NonNull TextView tv, @NonNull Spanned spanned, float x, float y) {
         int xInt = (int) x - tv.getTotalPaddingLeft() + tv.getScrollX();
         int yInt = (int) y - tv.getTotalPaddingTop() + tv.getScrollY();
 
@@ -110,35 +148,46 @@ public class LinkTouchListener implements View.OnTouchListener {
 
         float lineLeft = layout.getLineLeft(line);
         float lineRight = layout.getLineRight(line);
-        if (xInt < lineLeft || xInt > lineRight) {
+        float density = tv.getResources().getDisplayMetrics().density;
+        float edgeTolerance = 2.0f * density;
+        if (xInt < lineLeft - edgeTolerance || xInt > lineRight + edgeTolerance) {
             return null;
         }
 
         int off = layout.getOffsetForHorizontal(line, xInt);
-        SolidUnderlineSpan[] spans = spanned.getSpans(off, off, SolidUnderlineSpan.class);
-        if (spans != null && spans.length > 0) {
-            float density = tv.getResources().getDisplayMetrics().density;
-            for (SolidUnderlineSpan span : spans) {
-                int start = spanned.getSpanStart(span);
-                int end = spanned.getSpanEnd(span);
-                if (off >= start && off <= end) {
-                    int lineStart = Math.max(layout.getLineStart(line), start);
-                    int lineEnd = Math.min(layout.getLineEnd(line), end);
-                    float startX = layout.getPrimaryHorizontal(lineStart);
-                    float endX;
-                    if (lineEnd < layout.getLineEnd(line)) {
-                        endX = layout.getPrimaryHorizontal(lineEnd);
-                    } else {
-                        endX = lineRight;
-                    }
-                    float minX = Math.min(startX, endX);
-                    float maxX = Math.max(startX, endX);
-                    if (xInt >= minX - 4 * density && xInt <= maxX + 4 * density) {
-                        return span;
-                    }
-                }
+        int queryStart = Math.max(0, off - 1);
+        int queryEnd = Math.min(spanned.length(), off + 1);
+        InteractiveUnderlineSpan[] spans = spanned.getSpans(queryStart, queryEnd, InteractiveUnderlineSpan.class);
+        if (spans == null || spans.length == 0) {
+            return null;
+        }
+
+        InteractiveUnderlineSpan fuzzyMatch = null;
+        for (InteractiveUnderlineSpan span : spans) {
+            if (!span.isInteractive()) continue;
+            int start = spanned.getSpanStart(span);
+            int end = spanned.getSpanEnd(span);
+            int lineStart = Math.max(layout.getLineStart(line), start);
+            int lineEnd = Math.min(layout.getLineEnd(line), end);
+            while (lineEnd > lineStart && Character.isWhitespace(spanned.charAt(lineEnd - 1))) {
+                lineEnd--;
+            }
+            if (lineStart >= lineEnd) continue;
+
+            float startX = layout.getPrimaryHorizontal(lineStart);
+            float endX = (lineEnd < layout.getLineEnd(line))
+                    ? layout.getPrimaryHorizontal(lineEnd)
+                    : lineRight;
+            float minX = Math.min(startX, endX);
+            float maxX = Math.max(startX, endX);
+
+            if (xInt >= minX && xInt <= maxX) {
+                return span;
+            }
+            if (fuzzyMatch == null && xInt >= minX - edgeTolerance && xInt <= maxX + edgeTolerance) {
+                fuzzyMatch = span;
             }
         }
-        return null;
+        return fuzzyMatch;
     }
 }

@@ -134,9 +134,9 @@ public class Ao3SeriesDetails implements Serializable, TranslatableUnit {
     public boolean isTranslationEnabled(@Nullable SettingManager settings, @Nullable SettingContext settingCtx) {
         if (settings == null) settings = AppServices.getSettingManager();
         if (settings == null) return true;
-        SettingContext ctx = (settingCtx != null) ? settingCtx : SettingContext.workInfo();
-        return !"ORIGINAL".equalsIgnoreCase(settings.get(SettingKey.AO3_SERIES_TITLE_PRESENTATION, String.class, ctx, "TRANSLATION")) ||
-                !"ORIGINAL".equalsIgnoreCase(settings.get(SettingKey.AO3_SERIES_DESC_PRESENTATION, String.class, ctx, "TRANSLATION"));
+        io.github.lecret4.zreader.ao3.data.Ao3CardRenderConfig cfg =
+                io.github.lecret4.zreader.ao3.data.Ao3CardRenderConfig.get(settings);
+        return cfg.seriesTitleTranslationEnabled || cfg.seriesDescTranslationEnabled;
     }
 
     @Override
@@ -465,8 +465,10 @@ public class Ao3SeriesDetails implements Serializable, TranslatableUnit {
         @NonNull
         public Ao3SeriesDetails.Data createTranslationSkeleton(@NonNull String targetLanguage) {
             SettingManager sm = AppServices.getSettingManager();
-            boolean titleEnabled = (sm == null || !"ORIGINAL".equalsIgnoreCase(sm.get(SettingKey.AO3_SERIES_TITLE_PRESENTATION, String.class, "TRANSLATION")));
-            boolean descEnabled = (sm == null || !"ORIGINAL".equalsIgnoreCase(sm.get(SettingKey.AO3_SERIES_DESC_PRESENTATION, String.class, "TRANSLATION")));
+            io.github.lecret4.zreader.ao3.data.Ao3CardRenderConfig config =
+                    (sm != null) ? io.github.lecret4.zreader.ao3.data.Ao3CardRenderConfig.get(sm) : null;
+            boolean titleEnabled = config == null || config.seriesTitleTranslationEnabled;
+            boolean descEnabled = config == null || config.seriesDescTranslationEnabled;
 
             String skelTitle = (!titleEnabled || title == null || title.trim().isEmpty()) ? Translatable.SKIPPED : null;
             List<String> skelDescLines = createLineSkeleton(descriptionLines, descEnabled);
@@ -513,10 +515,12 @@ public class Ao3SeriesDetails implements Serializable, TranslatableUnit {
             List<String> list = new ArrayList<>(1 + descriptionLines.size() + notesLines.size());
             Ao3SeriesDetails.Data otherData = (other instanceof Ao3SeriesDetails.Data) ? (Ao3SeriesDetails.Data) other : null;
             SettingManager sm = AppServices.getSettingManager();
+            io.github.lecret4.zreader.ao3.data.Ao3CardRenderConfig config =
+                    (sm != null) ? io.github.lecret4.zreader.ao3.data.Ao3CardRenderConfig.get(sm) : null;
 
-            boolean titleEnabled = (sm == null || !"ORIGINAL".equalsIgnoreCase(sm.get(SettingKey.AO3_SERIES_TITLE_PRESENTATION, String.class, "TRANSLATION")));
-            boolean descEnabled = (sm == null || !"ORIGINAL".equalsIgnoreCase(sm.get(SettingKey.AO3_SERIES_DESC_PRESENTATION, String.class, "TRANSLATION")));
-            int seriesDescMask = SimpleStyleCodec.resolveSeriesDescRetainedMask(sm);
+            boolean titleEnabled = config == null || config.seriesTitleTranslationEnabled;
+            boolean descEnabled = config == null || config.seriesDescTranslationEnabled;
+            int seriesDescMask = (config != null) ? config.seriesDescRetainedMask : SimpleStyleCodec.resolveSeriesDescRetainedMask(null);
 
             // Slot 0: Title
             if (!titleEnabled || title == null || title.trim().isEmpty()) {

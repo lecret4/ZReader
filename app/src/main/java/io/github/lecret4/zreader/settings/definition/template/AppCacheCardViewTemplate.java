@@ -32,7 +32,7 @@ import java.util.concurrent.Executors;
 
 /**
  * 应用缓存卡片视图模板 (AppCacheCardViewTemplate)
- * 合并翻译缓存、章节与目录缓存、下载作品三类设置项卡片。
+ * 合并翻译缓存、网络响应缓存、下载作品三类设置项卡片。
  * 现代极简风格：左侧标题与指标数据，右侧小圆角方框操作/导航按键，100% 映射调色盘。
  */
 public class AppCacheCardViewTemplate extends ViewTemplate {
@@ -42,7 +42,7 @@ public class AppCacheCardViewTemplate extends ViewTemplate {
      */
     public enum CardType {
         TRANSLATION,
-        CHAPTER_CATALOG,
+        NETWORK_RESPONSE,
         DOWNLOADED_WORKS
     }
 
@@ -188,8 +188,8 @@ public class AppCacheCardViewTemplate extends ViewTemplate {
     private int resolveDefaultTitleRes() {
         if (cardType == CardType.TRANSLATION) {
             return R.string.settings_cache_card_translation;
-        } else if (cardType == CardType.CHAPTER_CATALOG) {
-            return R.string.settings_cache_card_chapter_catalog;
+        } else if (cardType == CardType.NETWORK_RESPONSE) {
+            return R.string.settings_cache_card_network_response;
         } else {
             return R.string.settings_cache_card_downloaded_works;
         }
@@ -204,10 +204,10 @@ public class AppCacheCardViewTemplate extends ViewTemplate {
             titleRes = R.string.settings_cache_clear_trans_title;
             messageRes = R.string.settings_cache_clear_trans_msg;
             toastTextRes = R.string.settings_cache_clear_trans_toast;
-        } else if (cardType == CardType.CHAPTER_CATALOG) {
-            titleRes = R.string.settings_cache_clear_chapter_title;
-            messageRes = R.string.settings_cache_clear_chapter_msg;
-            toastTextRes = R.string.settings_cache_clear_chapter_toast;
+        } else if (cardType == CardType.NETWORK_RESPONSE) {
+            titleRes = R.string.settings_cache_clear_network_title;
+            messageRes = R.string.settings_cache_clear_network_msg;
+            toastTextRes = R.string.settings_cache_clear_network_toast;
         } else {
             titleRes = R.string.settings_cache_clear_generic_title;
             messageRes = R.string.settings_cache_clear_generic_msg;
@@ -238,8 +238,8 @@ public class AppCacheCardViewTemplate extends ViewTemplate {
             AppServices.cancelScheduledTranslations(null);
             storage.clearAllTranslationsSync();
             AppServices.onTranslationCacheCleared(null);
-        } else if (cardType == CardType.CHAPTER_CATALOG) {
-            storage.clearAllChapterCacheSync();
+        } else if (cardType == CardType.NETWORK_RESPONSE) {
+            storage.clearAllNetworkCacheSync();
         }
     }
 
@@ -296,11 +296,12 @@ public class AppCacheCardViewTemplate extends ViewTemplate {
                 int qty = (int) Math.min(Integer.MAX_VALUE, count);
                 statsText = context.getResources().getQuantityString(
                         R.plurals.cache_metric_items_size, qty, qty, AppCacheDataHelper.formatFileSize(bytes));
-            } else if (cardType == CardType.CHAPTER_CATALOG) {
-                int fileCount = storage.getChapterCacheDistinctFileCount();
-                long bytes = storage.getChapterCacheSizeBytes();
+            } else if (cardType == CardType.NETWORK_RESPONSE) {
+                long responseCount = storage.getNetworkCacheCount();
+                long bytes = storage.getNetworkCacheSizeBytes();
+                int qty = (int) Math.min(Integer.MAX_VALUE, responseCount);
                 statsText = context.getResources().getQuantityString(
-                        R.plurals.cache_metric_works_size, fileCount, fileCount, AppCacheDataHelper.formatFileSize(bytes));
+                        R.plurals.cache_metric_responses_size, qty, qty, AppCacheDataHelper.formatFileSize(bytes));
             } else {
                 AppCacheDataHelper.DownloadedWorksInfo info = AppCacheDataHelper.getDownloadedWorksInfo(context);
                 statsText = context.getResources().getQuantityString(

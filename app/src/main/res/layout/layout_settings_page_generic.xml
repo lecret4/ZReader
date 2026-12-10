@@ -97,5 +97,19 @@
             android:layout_height="wrap_content"
             android:orientation="vertical" />
 
+        <!-- 仅系统设置页底部展示：重置所有设置危险操作按键（透明无卡片，边框与文字使用 errorInfo） -->
+        <TextView
+            android:id="@+id/btn_reset_all_settings"
+            android:layout_width="match_parent"
+            android:layout_height="46dp"
+            android:layout_marginTop="16dp"
+            android:gravity="center"
+            android:text="@string/settings_reset_all_btn"
+            android:textSize="14sp"
+            android:textStyle="bold"
+            android:clickable="true"
+            android:focusable="true"
+            android:visibility="gone" />
+
     </LinearLayout>
 </androidx.core.widget.NestedScrollView>

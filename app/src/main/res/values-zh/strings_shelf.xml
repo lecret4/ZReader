@@ -1,0 +1,236 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 书架页分类下拉与标题：显示全部作品时的默认分类名称 -->
+    <string name="v3_all_books">全部作品</string>
+
+    <!-- 书架页列表空状态：当前书架分类下没有任何作品时的提示文案 -->
+    <string name="v3_shelf_empty">该书架分类下暂无作品</string>
+
+    <!-- 书架管理：新建书架弹窗标题与创建入口文案 -->
+    <string name="v3_new_shelf">新建书架</string>
+
+    <!-- 书架管理：新建书架弹窗中的输入框提示语 -->
+    <string name="v3_input_shelf_name_hint">请输入新书架名称：</string>
+
+    <!-- 书架右上角菜单/操作：导入本地作品按钮文案 -->
+    <string name="v3_action_import_book">导入本地作品</string>
+
+    <!-- 书架主页：顶栏书籍数量初始占位 -->
+    <string name="shelf_book_count_initial">共 0 篇作品</string>
+
+    <!-- 书架主页：导入/更多操作按钮的无障碍描述 -->
+    <string name="shelf_import_more_cd">导入/更多</string>
+
+    <!-- 书架搜索栏：输入框提示文案 -->
+    <string name="shelf_search_hint">搜索作品名...</string>
+
+    <!-- 加入书架弹窗：标识目标书架为当前书架的标签 -->
+    <string name="shelf_current_badge">当前书架</string>
+
+    <!-- 加入书架弹窗：单书架约束底部提示 -->
+    <string name="shelf_single_shelf_rule_hint">* 每篇作品最多只能收纳于单个书架中</string>
+
+    <!-- 加入书架弹窗：确认加入按钮文案 -->
+    <string name="shelf_confirm_add">确定加入</string>
+
+    <!-- 书籍长按菜单弹窗：检查更新操作说明 -->
+    <string name="book_action_check_update_desc">从 AO3 检查本作品是否有新章节或内容修订</string>
+
+    <!-- 作品长按菜单弹窗：重命名作品操作说明 -->
+    <string name="book_action_rename_desc">修改作品在书架中的显示名称（影响本地文件名）</string>
+
+    <!-- 书籍长按菜单弹窗：移动至其它书架操作说明 -->
+    <string name="book_action_move_desc">将本作品从当前书架移动至指定书架</string>
+
+    <!-- 书籍长按菜单弹窗：从书架移除操作说明 -->
+    <string name="book_action_remove_desc">从当前书架移出（本地原文件不受影响）</string>
+
+    <!-- 书籍长按菜单弹窗：彻底删除操作说明 -->
+    <string name="book_action_delete_desc">从书架移除，并彻底删除本地磁盘文件</string>
+
+    <!-- 默认书架名称 -->
+    <string name="shelf_default_name">默认</string>
+
+    <!-- 书架名称回退文本 -->
+    <string name="shelf_fallback_name">书架</string>
+
+    <!-- 书架主页顶部书籍总数格式化文本 -->
+    <plurals name="shelf_count_works">
+        <item quantity="one">共 %d 篇作品</item>
+        <item quantity="other">共 %d 篇作品</item>
+    </plurals>
+
+    <!-- 书架分类下拉菜单项格式（书架名 + 数量） -->
+    <string name="shelf_dropdown_item_format">%1$s (%2$d)</string>
+
+    <!-- 移动书籍选择弹窗：书架藏书数量后缀 -->
+    <plurals name="shelf_book_count_suffix">
+        <item quantity="one">%d篇</item>
+        <item quantity="other">%d篇</item>
+    </plurals>
+
+    <!-- 新建书架弹窗确认按钮 -->
+    <string name="shelf_create_btn">创建</string>
+
+    <!-- 书架命名校检：名称为空提示 -->
+    <string name="shelf_name_empty_toast">书架名称不能为空</string>
+
+    <!-- 新建书架：同名冲突提示 -->
+    <string name="shelf_name_duplicate_hint_toast">已存在同名书架「%s」，请使用其他名称</string>
+
+    <!-- 重命名书架：同名冲突提示 -->
+    <string name="shelf_name_duplicate_toast">已存在同名书架「%s」</string>
+
+    <!-- 新建书架成功提示 -->
+    <string name="shelf_created_toast">书架「%s」创建成功</string>
+
+    <!-- 新建书架失败提示 -->
+    <string name="shelf_create_failed_toast">创建书架失败</string>
+
+    <!-- 书架右上角更多菜单：重命名当前书架 -->
+    <string name="shelf_menu_rename_current">重命名当前书架</string>
+
+    <!-- 书架右上角更多菜单：删除当前书架 -->
+    <string name="shelf_menu_delete_current">删除当前书架</string>
+
+    <!-- 重命名书架弹窗标题 -->
+    <string name="shelf_rename_dialog_title">重命名书架</string>
+
+    <!-- 书架重命名成功提示 -->
+    <string name="shelf_renamed_toast">书架已重命名为「%s」</string>
+
+    <!-- 删除书架确认弹窗标题 -->
+    <string name="shelf_delete_dialog_title">删除书架</string>
+
+    <!-- 删除书架确认弹窗内容（强调不删除本地原文件） -->
+    <string name="shelf_delete_dialog_msg">确定要删除书架「%s」吗？\n（注：删除书架不会影响本地原文件）</string>
+
+    <!-- 删除书架成功提示 -->
+    <string name="shelf_deleted_toast">书架「%s」已删除</string>
+
+    <!-- 书籍长按/足迹弹窗副标题：所属书架格式 -->
+    <string name="book_belong_shelf_format">所属书架：%s</string>
+
+    <!-- 从书架移除书籍成功提示 -->
+    <string name="book_removed_from_shelf_toast">已从「%1$s」移除《%2$s》</string>
+
+    <!-- 重命名作品弹窗标题 -->
+    <string name="book_rename_dialog_title">重命名作品</string>
+
+    <!-- 重命名作品校验：名称为空提示 -->
+    <string name="book_name_empty_toast">作品名称不能为空</string>
+
+    <!-- 重命名作品成功提示 -->
+    <string name="book_renamed_toast">已将作品重命名为《%s》</string>
+
+    <!-- 重命名书籍失败提示 -->
+    <string name="book_rename_failed_toast">重命名失败</string>
+
+    <!-- 移动书籍提示：暂无其它目标书架 -->
+    <string name="book_move_no_other_shelf_toast">暂无其它书架可供移动，请先在主页创建新书架</string>
+
+    <!-- 移动书籍成功提示 -->
+    <string name="book_moved_toast">已将《%1$s》移动至「%2$s」</string>
+
+    <!-- 移动书籍失败提示 -->
+    <string name="book_move_failed_toast">移动失败</string>
+
+    <!-- 彻底删除作品二次确认弹窗标题 -->
+    <string name="book_delete_dialog_title">删除作品</string>
+
+    <!-- 彻底删除书籍二次确认弹窗内容 -->
+    <string name="book_delete_dialog_msg">确定要彻底删除《%s》吗？\n\n该操作将从书架移除本作品，并永久删除本地文件，且无法撤销。</string>
+
+    <!-- 彻底删除书籍确认按钮 -->
+    <string name="book_delete_confirm_btn">彻底删除</string>
+
+    <!-- 彻底删除书籍成功提示 -->
+    <string name="book_deleted_toast">已删除《%s》及本地文件</string>
+
+    <!-- 彻底删除书籍失败提示 -->
+    <string name="book_delete_failed_toast">删除失败</string>
+
+    <!-- 加入/移动书架底部弹窗：移动模式标题 -->
+    <string name="shelf_move_sheet_title">移动至书架</string>
+
+    <!-- 加入/移动书架底部弹窗：移动模式副标题 -->
+    <string name="shelf_move_sheet_subtitle">《%1$s》当前位于「%2$s」，可移动至其它书架：</string>
+
+    <!-- 加入/移动书架底部弹窗：加入模式副标题 -->
+    <string name="shelf_add_sheet_subtitle">选择将《%s》收纳至以下书架：</string>
+
+    <!-- 加入/移动书架底部弹窗：多书架移动规则提示 -->
+    <string name="shelf_rule_hint_can_move">* 每篇作品仅可放于单个书架中，选择其它书架将移动它</string>
+
+    <!-- 加入/移动书架底部弹窗：仅单个书架限制提示 -->
+    <string name="shelf_rule_hint_only_one">* 当前仅有一个书架，无法为该作品额外添加其它书架</string>
+
+    <!-- 加入/移动书架底部弹窗：无可用书架空提示 -->
+    <string name="shelf_empty_hint">暂无书架，请先在主页创建书架后再添加</string>
+
+    <!-- 加入/移动书架底部弹窗：确认移动到所选书架按钮 -->
+    <string name="shelf_confirm_move">移动到该书架</string>
+
+    <!-- 加入/移动书架校验：未选择目标书架 -->
+    <string name="shelf_select_target_toast">请选择目标书架</string>
+
+    <!-- 加入/移动书架校验：目标书架不存在 -->
+    <string name="shelf_target_not_found_toast">目标书架不存在</string>
+
+    <!-- 加入书架成功提示 -->
+    <string name="book_added_to_shelf_toast">已将《%1$s》加入书架「%2$s」</string>
+
+    <!-- 书籍已在指定书架中提示 -->
+    <string name="book_already_in_shelf_named_toast">《%1$s》已在书架「%2$s」中</string>
+
+    <!-- 书籍已在其它书架中提示（单书架互斥） -->
+    <string name="book_already_in_other_shelf_toast">《%1$s》已在书架「%2$s」中，不能同时加入多个书架</string>
+
+    <!-- 书籍已在书架中通用提示 -->
+    <string name="book_already_in_shelf_toast">《%s》已在书架中</string>
+
+    <!-- 加入书架失败通用提示 -->
+    <string name="book_add_failed_toast">加入书架失败</string>
+
+    <!-- content:// URI 长期读取权限失效提示 -->
+    <string name="book_uri_permission_expired_toast">文件授权已失效或原文件不可访问，请重新选择文件</string>
+
+    <!-- 加入书架失败带原因提示 -->
+    <string name="book_add_failed_reason_toast">加入书架失败: %s</string>
+
+    <!-- 下载作品失败带原因提示 -->
+    <string name="book_download_failed_reason_toast">下载失败: %s</string>
+
+    <!-- 进度条全局任务标题：下载 AO3 作品入架 -->
+    <string name="progress_title_download_to_shelf">下载入架: %s</string>
+
+    <!-- 进度条任务完成摘要：已成功加入书架 -->
+    <string name="progress_end_added_to_shelf">已成功加入书架</string>
+
+    <!-- 进度条全局任务标题：下载并准备阅读 AO3 作品 -->
+    <string name="progress_title_prepare_reading">准备阅读: %s</string>
+
+    <!-- 进度条任务完成摘要：作品准备完毕 -->
+    <string name="progress_end_work_ready">作品准备完毕</string>
+
+    <!-- 进度条任务失败标题：准备阅读失败 -->
+    <string name="progress_err_prepare_reading_failed">准备阅读失败</string>
+
+    <!-- 错误日志来源标签：加入书架 -->
+    <string name="error_src_add_to_shelf">加入书架</string>
+
+    <!-- 错误日志原因：本地已有文件加入书架失败 -->
+    <string name="error_msg_add_local_work_failed">本地已有文件加入书架失败</string>
+
+    <!-- 错误日志来源标签：书架管理 -->
+    <string name="error_src_shelf_manager">书架管理</string>
+
+    <!-- 书籍列表条目：已读百分比文案 -->
+    <string name="shelf_progress_read_percent">已读 %d%%</string>
+
+    <!-- 书籍列表条目：未开始阅读状态 -->
+    <string name="shelf_progress_not_started">未开始阅读</string>
+
+    <!-- 书籍/足迹标签：未加入任何书架 -->
+    <string name="shelf_tag_unshelved">未入架</string>
+</resources>

@@ -103,16 +103,15 @@ public class Ao3OriginNode extends Ao3Node {
     }
 
     @Override
-    public void onBindViewHolder(Ao3ViewHolder rawHolder, SettingManager settings,
-                                 @Nullable SettingContext settingCtx,
-                                 PlainTextRenderEngine.OnChapterActionListener listener,
+    public void onBindViewHolder(Ao3ViewHolder rawHolder,
+                                 @NonNull Ao3TypographyStyler styler,
+                                 @Nullable PlainTextRenderEngine.OnChapterActionListener listener,
                                  boolean hasNextBodyNode,
                                  boolean isTranslationActive) {
         if (!(rawHolder instanceof Ao3OriginViewHolder)) return;
         Ao3OriginViewHolder holder = (Ao3OriginViewHolder) rawHolder;
         holder.clearSpinners();
 
-        Ao3TypographyStyler styler = Ao3TypographyStyler.from(holder.itemView, settings, settingCtx);
         styler.setPaddingDp(holder.itemView, 28, 16);
 
         String origTitle = originalData.getTitle();
@@ -120,11 +119,11 @@ public class Ao3OriginNode extends Ao3Node {
         boolean hasTrans = Ao3Node.Data.hasValidTranslation(transTitle);
         boolean isSkipped = Ao3Node.Data.isSkipped(transTitle);
 
+        boolean titleEnabled = isTranslationActive && styler.titleEnabled;
+        boolean isError = titleEnabled && isError();
         if (holder.tvTitle != null) {
-            boolean titleEnabled = isTranslationActive && TranslationUtils.isPartEnabled(settings, settingCtx, "title");
-            boolean isError = titleEnabled && isTranslationActive && isError();
-            boolean isTranslating = titleEnabled && isTranslationActive && isTranslating() && (transTitle == null);
-            boolean bilingual = (settings != null) && Boolean.TRUE.equals(settings.get(SettingKey.AO3_TITLE_PRESENTATION, Boolean.class, settingCtx, true));
+            boolean isTranslating = titleEnabled && isTranslating() && (transTitle == null);
+            boolean bilingual = styler.titleBilingual;
 
             if (isError) {
                 holder.tvTitle.setText(origTitle);
@@ -153,7 +152,7 @@ public class Ao3OriginNode extends Ao3Node {
                 Ao3ViewHolder.setupTapAndSelection(holder.tvTitle, listener);
             }
             holder.tvTitle.setTextColor(styler.palette.textHeavy);
-            holder.tvTitle.setTypeface(styler.tf, Typeface.BOLD);
+            styler.applyTypeface(holder.tvTitle, Typeface.BOLD);
             holder.tvTitle.setLetterSpacing(styler.letterSpacing);
             if (!isTranslating && !isError) {
                 holder.tvTitle.setTextIsSelectable(true);
@@ -161,8 +160,6 @@ public class Ao3OriginNode extends Ao3Node {
         }
 
         if (holder.tvError != null) {
-            boolean titleEnabled = isTranslationActive && TranslationUtils.isPartEnabled(settings, settingCtx, "title");
-            boolean isError = titleEnabled && isTranslationActive && isError();
             if (isError) {
                 holder.tvError.setVisibility(View.VISIBLE);
                 holder.tvError.setText(Ao3ErrorWidget.formatConciseError(getErrorInfo()) + "   " + Ao3ErrorWidget.RETRY_ICON);
@@ -185,8 +182,8 @@ public class Ao3OriginNode extends Ao3Node {
             holder.stopSpinners();
         }
 
-        boolean sourceDeclEnabled = isTranslationActive && TranslationUtils.isPartEnabled(settings, settingCtx, "source_declaration");
-        boolean copyLink = (settings != null) && Boolean.TRUE.equals(settings.get(SettingKey.AO3_SOURCE_COPY_LINK, Boolean.class, settingCtx, false));
+        boolean sourceDeclEnabled = isTranslationActive && styler.sourceDeclarationEnabled;
+        boolean copyLink = styler.sourceCopyLink;
 
         String displayMsg = (translationData != null && sourceDeclEnabled)
                 ? translationData.getMessageText()
@@ -199,7 +196,7 @@ public class Ao3OriginNode extends Ao3Node {
                 holder.tvText.setVisibility(View.VISIBLE);
                 holder.tvText.setText(displayMsg);
                 holder.tvText.setTextColor(styler.palette.textSub);
-                holder.tvText.setTypeface(styler.tf);
+                styler.applyTypeface(holder.tvText);
                 holder.tvText.setLetterSpacing(styler.letterSpacing);
                 holder.tvText.setTextIsSelectable(true);
                 Ao3ViewHolder.setupTapAndSelection(holder.tvText, listener);

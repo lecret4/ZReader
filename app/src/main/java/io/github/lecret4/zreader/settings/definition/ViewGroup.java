@@ -16,6 +16,8 @@ public enum ViewGroup {
     // 1. 正文显示
     EFFECT_PREVIEW(R.string.settings_group_effect_preview),
     APPEARANCE_STYLE(R.string.settings_group_appearance_style),
+    READER_BACKGROUND(R.string.settings_group_reader_background),
+    READER_INTERACTION(R.string.settings_group_reader_interaction),
 
     // 2. 翻译显示 (AO3作品及其各部分专属ViewGroup)
     AO3_WORK_NOTICE(R.string.settings_group_ao3_work_notice),
@@ -57,25 +59,23 @@ public enum ViewGroup {
     // 8. App主题配色
     APP_THEME(R.string.settings_group_app_theme),
 
-    // 9. 章节解析
-    CHAPTER_ANALYSIS(R.string.settings_group_chapter_analysis),
-
     // 10. 应用缓存
     APP_CACHE_OVERVIEW(R.string.settings_group_app_cache_overview),
     TRANSLATION_CACHE(R.string.settings_group_translation_cache),
     DOWNLOADED_WORKS(R.string.settings_group_downloaded_works),
-    CHAPTER_CATALOG_CACHE(R.string.settings_group_chapter_catalog_cache),
+    NETWORK_RESPONSE_CACHE(R.string.settings_group_network_response_cache),
     ORPHAN_WORKS(R.string.settings_group_orphan_works),
 
     // 11. 系统
     SYSTEM(R.string.settings_group_system),
     KUDOS_SETTINGS(R.string.settings_group_kudos_settings),
+    AO3_SEARCH_SETTINGS(R.string.settings_group_search_settings),
+    NETWORK_CACHE_SETTINGS(R.string.settings_group_network_cache_settings),
 
     // 12. 搜索相关与作品卡片自定义
     AO3_CARD_PREVIEW(R.string.settings_group_ao3_card_preview),
     AO3_CARD_STYLE(R.string.settings_group_ao3_card_style);
 
-    public static final ViewGroup CHAPTER_ANALYSIS_CACHE = CHAPTER_CATALOG_CACHE;
     public static final ViewGroup TEXT_DISPLAY = APPEARANCE_STYLE;
     public static final ViewGroup ADVANCED_TRANSLATION = OTHER_TRANSLATION;
     public static final ViewGroup PARAGRAPH_TRANSLATION = TRANSLATION_QUALITY;

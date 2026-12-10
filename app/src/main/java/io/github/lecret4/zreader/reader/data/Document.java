@@ -26,6 +26,8 @@ import java.util.List;
  */
 public class Document implements Closeable {
 
+    public static final int DEFAULT_BLOCK_SIZE = 10000;
+
     private RandomAccessSource source;
     private String title;
     private String fileType;
@@ -39,6 +41,10 @@ public class Document implements Closeable {
 
     // 2. 章节信息
     private final List<Chapter> chapters = new ArrayList<>();
+
+    // 3. AO3 判定与模型缓存（同一 Document 实例内避免重复扫描和重建）
+    private volatile Boolean ao3WorkCached;
+    private volatile io.github.lecret4.zreader.reader.ao3.Ao3WorkModel ao3WorkModelCached;
 
     public static Document fromBookItem(Context context, IBookItem bookItem) throws IOException {
         return FileUtils.parseDocument(context, bookItem);
@@ -113,6 +119,8 @@ public class Document implements Closeable {
 
     public void setTitle(String title) {
         this.title = title != null ? title : resolveUnknownDocumentTitle();
+        this.ao3WorkCached = null;
+        this.ao3WorkModelCached = null;
         if (this.fileType == null && this.title != null) {
             int dot = this.title.lastIndexOf('.');
             if (dot >= 0) {
@@ -122,7 +130,7 @@ public class Document implements Closeable {
     }
 
     private static String resolveUnknownDocumentTitle() {
-        Context appCtx = io.github.lecret4.zreader.util.AppServices.getAppContext();
+        Context appCtx = io.github.lecret4.zreader.util.AppServices.getLocalizedAppContext();
         return (appCtx != null) ? appCtx.getString(io.github.lecret4.zreader.R.string.common_unknown_document) : "Unknown Document";
     }
 
@@ -162,6 +170,8 @@ public class Document implements Closeable {
     public void setCharset(Charset charset) {
         if (charset != null && !charset.equals(this.charset)) {
             this.charset = charset;
+            this.ao3WorkCached = null;
+            this.ao3WorkModelCached = null;
             // 编码变动，失效已解析的碎片以防乱码
             synchronized (textManager) {
                 textManager.clear();
@@ -176,10 +186,30 @@ public class Document implements Closeable {
     public void setParser(DocumentParser parser) {
         if (parser != null) {
             this.parser = parser;
+            this.ao3WorkCached = null;
+            this.ao3WorkModelCached = null;
             synchronized (textManager) {
                 textManager.clear();
             }
         }
+    }
+
+    @androidx.annotation.Nullable
+    public Boolean getCachedAo3WorkFlag() {
+        return ao3WorkCached;
+    }
+
+    public void setCachedAo3WorkFlag(boolean isAo3) {
+        this.ao3WorkCached = isAo3;
+    }
+
+    @androidx.annotation.Nullable
+    public io.github.lecret4.zreader.reader.ao3.Ao3WorkModel getCachedAo3WorkModel() {
+        return ao3WorkModelCached;
+    }
+
+    public void setCachedAo3WorkModel(@androidx.annotation.Nullable io.github.lecret4.zreader.reader.ao3.Ao3WorkModel model) {
+        this.ao3WorkModelCached = model;
     }
 
     public RandomAccessSource getSource() {

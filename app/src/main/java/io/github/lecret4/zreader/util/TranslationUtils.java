@@ -1,5 +1,6 @@
 package io.github.lecret4.zreader.util;
 
+import android.content.Context;
 import android.text.SpannableStringBuilder;
 import android.text.Spanned;
 
@@ -10,6 +11,7 @@ import io.github.lecret4.zreader.reader.engine.PlainTextRenderEngine;
 import io.github.lecret4.zreader.settings.definition.SettingDefinitions;
 import io.github.lecret4.zreader.settings.definition.SettingKey;
 import io.github.lecret4.zreader.settings.definition.template.Ao3WorkTranslationViewTemplate;
+import io.github.lecret4.zreader.settings.helper.AppLanguageHelper;
 import io.github.lecret4.zreader.settings.model.AiConfig;
 import io.github.lecret4.zreader.settings.model.SettingContext;
 import io.github.lecret4.zreader.settings.SettingManager;
@@ -18,7 +20,11 @@ import io.github.lecret4.zreader.translation.glossary.GlossaryManager;
 import io.github.lecret4.zreader.translation.model.Language;
 
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
+import java.util.Locale;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -34,10 +40,31 @@ public final class TranslationUtils {
 
     private TranslationUtils() {}
 
-    public static String getLanguageDisplayName(@Nullable android.content.Context context, @Nullable String code) {
-        android.content.Context ctx = (context != null) ? context : AppServices.getAppContext();
+    /**
+     * 根据当前生效的应用/系统语言推导默认翻译目标语言代码：
+     * 中文系环境默认 "zh-CN"（繁体区域为 "zh-TW"），其余（英文及非中文环境）默认 "en"。
+     */
+    @NonNull
+    public static String getDefaultTargetLanguageCode(@Nullable Context context) {
+        Locale locale = AppLanguageHelper.resolveEffectiveLocale(context);
+        if (AppLanguageHelper.isChineseLocale(locale)) {
+            String country = locale.getCountry();
+            String script = locale.getScript();
+            if ("TW".equalsIgnoreCase(country)
+                    || "HK".equalsIgnoreCase(country)
+                    || "MO".equalsIgnoreCase(country)
+                    || "Hant".equalsIgnoreCase(script)) {
+                return Language.ZH_TW.getCode();
+            }
+            return Language.ZH_CN.getCode();
+        }
+        return Language.EN.getCode();
+    }
+
+    public static String getLanguageDisplayName(@Nullable Context context, @Nullable String code) {
+        Context ctx = (context != null) ? context : AppServices.getLocalizedAppContext();
         if (code == null || code.trim().isEmpty()) {
-            return Language.ZH_CN.getDisplayNameOrFallback(ctx);
+            return Language.from(getDefaultTargetLanguageCode(ctx)).getDisplayNameOrFallback(ctx);
         }
         Language lang = Language.from(code);
         return (lang != Language.UNKNOWN) ? lang.getDisplayNameOrFallback(ctx) : code;
@@ -116,6 +143,22 @@ public final class TranslationUtils {
     }
 
     /**
+     * 基于循环外已预解析好的基础提示词、适用术语列表与模式标识计算单条文本对应的缓存提示词 Key。
+     */
+    @Nullable
+    public static String resolveEffectivePromptForCache(@Nullable String basePrompt,
+                                                        @Nullable List<GlossaryManager.ApplicableTerm> applicableTerms,
+                                                        @Nullable Object method,
+                                                        @NonNull String modeTag,
+                                                        @Nullable String sourceText) {
+        if (sourceText == null || sourceText.trim().isEmpty()) {
+            return basePrompt;
+        }
+        String glossaryTag = GlossaryCacheHelper.buildMatchedCacheTag(applicableTerms, method, modeTag, sourceText);
+        return GlossaryCacheHelper.appendGlossaryTag(basePrompt, glossaryTag);
+    }
+
+    /**
      * 将批量翻译追加提示词模板中的 {to} 替换为实际的目标语言展示名称
      */
     public static String resolveBatchPrompt(SettingManager settings, @Nullable SettingContext ctx, @Nullable Language targetLang) {
@@ -168,7 +211,7 @@ public final class TranslationUtils {
         if (resId == 0) {
             return null;
         }
-        android.content.Context appCtx = AppServices.getAppContext();
+        android.content.Context appCtx = AppServices.getLocalizedAppContext();
         return appCtx != null ? appCtx.getString(resId) : null;
     }
 
@@ -176,15 +219,12 @@ public final class TranslationUtils {
         if (targetLang != null && targetLang != Language.UNKNOWN && targetLang != Language.AUTO) {
             return targetLang.getNativeName();
         }
-        String target = (settings != null) ? settings.get(SettingKey.TRANS_TARGET_LANG, String.class, ctx) : null;
-        if (target == null) {
-            target = SettingDefinitions.getByKey(SettingKey.TRANS_TARGET_LANG, String.class).getDefaultValue();
-        }
+        String target = resolveEffectiveTargetLanguageCode(settings, ctx);
         Language parsed = Language.from(target);
         if (parsed != Language.UNKNOWN && parsed != Language.AUTO) {
             return parsed.getNativeName();
         }
-        return getLanguageDisplayName(AppServices.getAppContext(), target);
+        return getLanguageDisplayName(AppServices.getLocalizedAppContext(), target);
     }
 
     /**
@@ -202,16 +242,33 @@ public final class TranslationUtils {
     }
 
     /**
+     * 解析当前生效的目标语言代码（按 SettingContext 作用域读取 TRANS_TARGET_LANG，未设置时随应用/系统语言自适应）
+     */
+    @NonNull
+    public static String resolveEffectiveTargetLanguageCode(@Nullable SettingManager settings,
+                                                              @Nullable SettingContext ctx) {
+        return resolveEffectiveTargetLanguageCode(settings, ctx, null);
+    }
+
+    @NonNull
+    public static String resolveEffectiveTargetLanguageCode(@Nullable SettingManager settings,
+                                                              @Nullable SettingContext ctx,
+                                                              @Nullable Context androidCtx) {
+        String defaultCode = getDefaultTargetLanguageCode(androidCtx != null ? androidCtx : AppServices.getLocalizedAppContext());
+        if (settings == null) {
+            return defaultCode;
+        }
+        String targetCode = settings.get(SettingKey.TRANS_TARGET_LANG, String.class, ctx, defaultCode);
+        return (targetCode != null && !targetCode.trim().isEmpty()) ? targetCode : defaultCode;
+    }
+
+    /**
      * 解析当前生效的目标语言枚举（按 SettingContext 作用域读取 TRANS_TARGET_LANG）
      */
     @NonNull
     public static Language resolveEffectiveTargetLanguage(@Nullable SettingManager settings,
                                                           @Nullable SettingContext ctx) {
-        String defaultCode = SettingDefinitions.getByKey(SettingKey.TRANS_TARGET_LANG, String.class).getDefaultValue();
-        String targetCode = (settings != null)
-                ? settings.get(SettingKey.TRANS_TARGET_LANG, String.class, ctx, defaultCode)
-                : defaultCode;
-        return Language.from(targetCode);
+        return Language.from(resolveEffectiveTargetLanguageCode(settings, ctx));
     }
 
     /**
@@ -238,7 +295,7 @@ public final class TranslationUtils {
         if (SettingDefinitions.isMachineTranslation(method)) {
             String service = settings.get(SettingKey.MACHINE_TRANSLATION_SERVICE, String.class, ctx,
                     io.github.lecret4.zreader.settings.definition.SettingDefinitions.MACHINE_SERVICE_BING);
-            android.content.Context appCtx = AppServices.getAppContext();
+            android.content.Context appCtx = AppServices.getLocalizedAppContext();
             if (io.github.lecret4.zreader.settings.definition.SettingDefinitions.MACHINE_SERVICE_BING.equals(service)) {
                 return appCtx != null ? appCtx.getString(io.github.lecret4.zreader.R.string.settings_machine_service_bing) : "Bing Translate";
             }
@@ -270,38 +327,24 @@ public final class TranslationUtils {
         return isConfigured(settings, SettingContext.global());
     }
 
+    private static final Pattern OFFSCREEN_NUMBER_PATTERN = Pattern.compile("\\d+");
+
     public static int[] parseOffscreenCounts(String text) {
-        if (text == null || text.trim().isEmpty()) {
-            text = SettingDefinitions.getByKey(SettingKey.TRANS_PARA_OFFSCREEN_COUNT, String.class).getDefaultValue();
-        }
-        int prev = 0;
-        int next = 0;
-        if (text != null) {
-            java.util.regex.Matcher m = java.util.regex.Pattern.compile("\\d+").matcher(text);
-            if (m.find()) {
-                try {
-                    prev = Integer.parseInt(m.group());
-                } catch (Exception ignored) {}
-            }
-            if (m.find()) {
-                try {
-                    next = Integer.parseInt(m.group());
-                } catch (Exception ignored) {}
-            } else {
-                next = prev;
-            }
-        }
-        return new int[]{prev, next};
+        return parseOffscreenCounts(text, SettingKey.TRANS_PARA_OFFSCREEN_COUNT);
     }
 
     public static int[] parseAo3OffscreenCounts(String text) {
+        return parseOffscreenCounts(text, SettingKey.TRANS_AO3_OFFSCREEN);
+    }
+
+    private static int[] parseOffscreenCounts(@Nullable String text, @NonNull SettingKey fallbackKey) {
         if (text == null || text.trim().isEmpty()) {
-            text = SettingDefinitions.getByKey(SettingKey.TRANS_AO3_OFFSCREEN, String.class).getDefaultValue();
+            text = SettingDefinitions.getByKey(fallbackKey, String.class).getDefaultValue();
         }
         int prev = 0;
         int next = 0;
         if (text != null) {
-            java.util.regex.Matcher m = java.util.regex.Pattern.compile("\\d+").matcher(text);
+            Matcher m = OFFSCREEN_NUMBER_PATTERN.matcher(text);
             if (m.find()) {
                 try {
                     prev = Integer.parseInt(m.group());
@@ -455,11 +498,53 @@ public final class TranslationUtils {
      * 2. 完整对照模式：原文块内部按原始分隔符采用行间距或 paraSpacingDp；原文与译文之间采用 origTransSpacingDp；
      * 3. 仅原文 / 仅译文模式：按原始分隔符（{@code \n} 行间距 / {@code \n\n} 段落间距）排版。
      */
+    /**
+     * 简介段落范围标记 Span：用于在无触摸视觉反馈时精准识别点击/长按所属段落索引
+     */
+    public static final class SummaryParagraphSpan {
+        public final int paragraphIndex;
+
+        public SummaryParagraphSpan(int paragraphIndex) {
+            this.paragraphIndex = paragraphIndex;
+        }
+    }
+
     public static CharSequence buildSummarySpannable(
             @NonNull SimpleStyleCodec.SegmentedLines origSeg,
             @Nullable List<String> transLines,
             @NonNull String presentation,
             boolean showOriginalOnly,
+            float paraSpacingDp,
+            float origTransSpacingDp,
+            float density,
+            int retainedStyleMask
+    ) {
+        Set<Integer> overrideAll = null;
+        if (showOriginalOnly && !origSeg.isEmpty()) {
+            overrideAll = new HashSet<>(origSeg.lines.size());
+            for (int i = 0; i < origSeg.lines.size(); i++) {
+                overrideAll.add(i);
+            }
+        }
+        return buildSummarySpannable(
+                origSeg,
+                transLines,
+                presentation,
+                overrideAll,
+                false,
+                paraSpacingDp,
+                origTransSpacingDp,
+                density,
+                retainedStyleMask
+        );
+    }
+
+    public static CharSequence buildSummarySpannable(
+            @NonNull SimpleStyleCodec.SegmentedLines origSeg,
+            @Nullable List<String> transLines,
+            @NonNull String presentation,
+            @Nullable Set<Integer> showingOriginalParaIndices,
+            boolean attachParagraphSpans,
             float paraSpacingDp,
             float origTransSpacingDp,
             float density,
@@ -472,24 +557,52 @@ public final class TranslationUtils {
         int origTransSpacingPx = Math.round(origTransSpacingDp * density);
 
         if ("ORIGINAL".equalsIgnoreCase(presentation) || (!hasValidTrans && !"TRANSLATION".equalsIgnoreCase(presentation))) {
-            return buildSegmentedSingleSpannable(origSeg, null, paraSpacingPx, SimpleStyleCodec.ALL_STYLE_MASK);
+            return buildSegmentedSingleSpannable(origSeg, null, null, attachParagraphSpans, paraSpacingPx, SimpleStyleCodec.ALL_STYLE_MASK);
         }
 
         if ("TRANSLATION".equalsIgnoreCase(presentation)) {
-            boolean showingOrig = showOriginalOnly || !hasValidTrans;
+            if (!hasValidTrans) {
+                return buildSegmentedSingleSpannable(origSeg, null, null, attachParagraphSpans, paraSpacingPx, SimpleStyleCodec.ALL_STYLE_MASK);
+            }
             return buildSegmentedSingleSpannable(
                     origSeg,
-                    showingOrig ? null : transLines,
+                    transLines,
+                    showingOriginalParaIndices,
+                    attachParagraphSpans,
                     paraSpacingPx,
-                    showingOrig ? SimpleStyleCodec.ALL_STYLE_MASK : retainedStyleMask
+                    retainedStyleMask
             );
         }
 
         if ("BILINGUAL_FULL".equalsIgnoreCase(presentation) || "BILINGUAL".equalsIgnoreCase(presentation)) {
             SpannableStringBuilder ssb = new SpannableStringBuilder();
-            appendSegmentedLines(ssb, origSeg, null, paraSpacingPx, SimpleStyleCodec.ALL_STYLE_MASK);
-            appendNewlineWithSpacing(ssb, origTransSpacingPx);
-            appendSegmentedLines(ssb, origSeg, transLines, paraSpacingPx, retainedStyleMask);
+            appendSegmentedLines(ssb, origSeg, null, null, attachParagraphSpans, paraSpacingPx, SimpleStyleCodec.ALL_STYLE_MASK);
+            List<Integer> visibleTransIndices = new ArrayList<>();
+            int count = origSeg.lines.size();
+            for (int i = 0; i < count; i++) {
+                String transLine = (transLines != null && i < transLines.size()) ? transLines.get(i) : null;
+                boolean hidden = showingOriginalParaIndices != null && showingOriginalParaIndices.contains(i);
+                if (!hidden && isValidDisplayLine(transLine)) {
+                    visibleTransIndices.add(i);
+                }
+            }
+            if (!visibleTransIndices.isEmpty()) {
+                appendNewlineWithSpacing(ssb, origTransSpacingPx);
+                for (int k = 0; k < visibleTransIndices.size(); k++) {
+                    int idx = visibleTransIndices.get(k);
+                    String transLine = transLines.get(idx);
+                    int pStart = ssb.length();
+                    ssb.append(SimpleStyleCodec.resolveSpanned(transLine, retainedStyleMask));
+                    int pEnd = ssb.length();
+                    if (attachParagraphSpans && pEnd > pStart) {
+                        ssb.setSpan(new SummaryParagraphSpan(idx), pStart, pEnd, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+                    }
+                    if (k < visibleTransIndices.size() - 1) {
+                        String sep = (idx < origSeg.separators.size()) ? origSeg.separators.get(idx) : "\n\n";
+                        appendNewlineWithSpacing(ssb, "\n\n".equals(sep) ? paraSpacingPx : 0);
+                    }
+                }
+            }
             return ssb;
         }
 
@@ -499,12 +612,18 @@ public final class TranslationUtils {
         for (int i = 0; i < count; i++) {
             String origLine = origSeg.lines.get(i);
             String transLine = (transLines != null && i < transLines.size()) ? transLines.get(i) : null;
-            boolean lineTranslated = isValidDisplayLine(transLine);
+            boolean hiddenByUser = showingOriginalParaIndices != null && showingOriginalParaIndices.contains(i);
+            boolean lineTranslated = !hiddenByUser && isValidDisplayLine(transLine);
 
+            int pStart = ssb.length();
             ssb.append(SimpleStyleCodec.toSpanned(origLine));
             if (lineTranslated) {
                 appendNewlineWithSpacing(ssb, origTransSpacingPx);
                 ssb.append(SimpleStyleCodec.resolveSpanned(transLine, retainedStyleMask));
+            }
+            int pEnd = ssb.length();
+            if (attachParagraphSpans && pEnd > pStart) {
+                ssb.setSpan(new SummaryParagraphSpan(i), pStart, pEnd, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
             }
             if (i < count - 1) {
                 String sep = (i < origSeg.separators.size()) ? origSeg.separators.get(i) : "\n\n";
@@ -530,34 +649,36 @@ public final class TranslationUtils {
     @NonNull
     private static CharSequence buildSegmentedSingleSpannable(@NonNull SimpleStyleCodec.SegmentedLines origSeg,
                                                               @Nullable List<String> transLines,
+                                                              @Nullable Set<Integer> showingOriginalParaIndices,
+                                                              boolean attachParagraphSpans,
                                                               int paraSpacingPx,
                                                               int retainedStyleMask) {
-        if (origSeg.lines.size() == 1) {
-            String origLine = origSeg.lines.get(0);
-            String transLine = (transLines != null && !transLines.isEmpty()) ? transLines.get(0) : null;
-            if (isValidDisplayLine(transLine)) {
-                return SimpleStyleCodec.resolveSpanned(transLine, retainedStyleMask);
-            }
-            return SimpleStyleCodec.toSpanned(origLine);
-        }
         SpannableStringBuilder ssb = new SpannableStringBuilder();
-        appendSegmentedLines(ssb, origSeg, transLines, paraSpacingPx, retainedStyleMask);
+        appendSegmentedLines(ssb, origSeg, transLines, showingOriginalParaIndices, attachParagraphSpans, paraSpacingPx, retainedStyleMask);
         return ssb;
     }
 
     private static void appendSegmentedLines(@NonNull SpannableStringBuilder ssb,
                                              @NonNull SimpleStyleCodec.SegmentedLines origSeg,
                                              @Nullable List<String> transLines,
+                                             @Nullable Set<Integer> showingOriginalParaIndices,
+                                             boolean attachParagraphSpans,
                                              int paraSpacingPx,
                                              int retainedStyleMask) {
         int count = origSeg.lines.size();
         for (int i = 0; i < count; i++) {
             String origLine = origSeg.lines.get(i);
             String transLine = (transLines != null && i < transLines.size()) ? transLines.get(i) : null;
-            if (isValidDisplayLine(transLine)) {
+            boolean forceOrig = showingOriginalParaIndices != null && showingOriginalParaIndices.contains(i);
+            int pStart = ssb.length();
+            if (!forceOrig && isValidDisplayLine(transLine)) {
                 ssb.append(SimpleStyleCodec.resolveSpanned(transLine, retainedStyleMask));
             } else {
                 ssb.append(SimpleStyleCodec.toSpanned(origLine));
+            }
+            int pEnd = ssb.length();
+            if (attachParagraphSpans && pEnd > pStart) {
+                ssb.setSpan(new SummaryParagraphSpan(i), pStart, pEnd, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
             }
             if (i < count - 1) {
                 String sep = (i < origSeg.separators.size()) ? origSeg.separators.get(i) : "\n\n";

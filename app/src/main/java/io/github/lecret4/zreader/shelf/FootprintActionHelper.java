@@ -470,11 +470,23 @@ public final class FootprintActionHelper {
         if (timestamp <= 0) return io.github.lecret4.zreader.common.text.UiText.res(R.string.time_unread);
         long diff = System.currentTimeMillis() - timestamp;
         if (diff < 60 * 1000) return io.github.lecret4.zreader.common.text.UiText.res(R.string.time_just_now);
-        if (diff < 60 * 60 * 1000) return io.github.lecret4.zreader.common.text.UiText.res(R.string.time_minutes_ago, (int) (diff / (60 * 1000)));
-        if (diff < 24 * 60 * 60 * 1000) return io.github.lecret4.zreader.common.text.UiText.res(R.string.time_hours_ago, (int) (diff / (60 * 60 * 1000)));
+        if (diff < 60 * 60 * 1000) {
+            int mins = (int) (diff / (60 * 1000));
+            return io.github.lecret4.zreader.common.text.UiText.plural(R.plurals.time_minutes_ago, mins, mins);
+        }
+        if (diff < 24 * 60 * 60 * 1000) {
+            int hours = (int) (diff / (60 * 60 * 1000));
+            return io.github.lecret4.zreader.common.text.UiText.plural(R.plurals.time_hours_ago, hours, hours);
+        }
         if (diff < 48 * 60 * 60 * 1000) return io.github.lecret4.zreader.common.text.UiText.res(R.string.time_yesterday);
-        if (diff < 7 * 24 * 60 * 60 * 1000) return io.github.lecret4.zreader.common.text.UiText.res(R.string.time_days_ago, (int) (diff / (24 * 60 * 60 * 1000)));
-        if (diff < 30 * 24 * 60 * 60 * 1000) return io.github.lecret4.zreader.common.text.UiText.res(R.string.time_weeks_ago, (int) (diff / (7 * 24 * 60 * 60 * 1000)));
+        if (diff < 7 * 24 * 60 * 60 * 1000) {
+            int days = (int) (diff / (24 * 60 * 60 * 1000));
+            return io.github.lecret4.zreader.common.text.UiText.plural(R.plurals.time_days_ago, days, days);
+        }
+        if (diff < 30 * 24 * 60 * 60 * 1000) {
+            int weeks = (int) (diff / (7 * 24 * 60 * 60 * 1000));
+            return io.github.lecret4.zreader.common.text.UiText.plural(R.plurals.time_weeks_ago, weeks, weeks);
+        }
 
         Date date = REUSABLE_DATE_HOLDER.get();
         date.setTime(timestamp);

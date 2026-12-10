@@ -250,20 +250,22 @@ public class PromptViewTemplate extends ViewTemplate {
                 ? scopeCoordinator.getCurrentSettingContext()
                 : SettingContext.global();
 
-        boolean changed = false;
-        changed |= savePromptExtra(settingsManager, ctx, data,
-                TranslationPromptActivity.EXTRA_RESULT_PROMPT, SettingKey.TRANS_PROMPT,
-                context != null ? context.getString(R.string.prompt_default_base) : null);
-        changed |= savePromptExtra(settingsManager, ctx, data,
-                TranslationPromptActivity.EXTRA_RESULT_BATCH_PROMPT, SettingKey.TRANS_PROMPT_BATCH_APPEND,
-                context != null ? context.getString(R.string.prompt_default_batch_append) : null);
-        changed |= savePromptExtra(settingsManager, ctx, data,
-                TranslationPromptActivity.EXTRA_RESULT_RETAIN_STYLES_PROMPT, SettingKey.TRANS_PROMPT_RETAIN_STYLES_APPEND,
-                context != null ? context.getString(R.string.prompt_default_retain_styles_append) : null);
-        return changed;
+        final boolean[] changed = {false};
+        settingsManager.batchUpdate(batch -> {
+            changed[0] |= savePromptExtra(batch, ctx, data,
+                    TranslationPromptActivity.EXTRA_RESULT_PROMPT, SettingKey.TRANS_PROMPT,
+                    context != null ? context.getString(R.string.prompt_default_base) : null);
+            changed[0] |= savePromptExtra(batch, ctx, data,
+                    TranslationPromptActivity.EXTRA_RESULT_BATCH_PROMPT, SettingKey.TRANS_PROMPT_BATCH_APPEND,
+                    context != null ? context.getString(R.string.prompt_default_batch_append) : null);
+            changed[0] |= savePromptExtra(batch, ctx, data,
+                    TranslationPromptActivity.EXTRA_RESULT_RETAIN_STYLES_PROMPT, SettingKey.TRANS_PROMPT_RETAIN_STYLES_APPEND,
+                    context != null ? context.getString(R.string.prompt_default_retain_styles_append) : null);
+        });
+        return changed[0];
     }
 
-    private static boolean savePromptExtra(@NonNull SettingManager settingsManager,
+    private static boolean savePromptExtra(@NonNull SettingManager.BatchEditor batch,
                                            @NonNull SettingContext ctx,
                                            @NonNull Intent data,
                                            String extraKey,
@@ -277,9 +279,9 @@ public class PromptViewTemplate extends ViewTemplate {
             return false;
         }
         if (ctx.isGlobal() && defaultStr != null && defaultStr.equals(value)) {
-            settingsManager.reset(settingKey, ctx);
+            batch.set(settingKey, null, ctx);
         } else {
-            settingsManager.set(settingKey, value, ctx);
+            batch.set(settingKey, value, ctx);
         }
         return true;
     }

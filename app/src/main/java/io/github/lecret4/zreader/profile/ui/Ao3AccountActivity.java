@@ -19,7 +19,7 @@ import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
-import androidx.appcompat.app.AppCompatActivity;
+import io.github.lecret4.zreader.common.ui.BaseActivity;
 
 import com.google.android.material.button.MaterialButton;
 import com.google.android.material.card.MaterialCardView;
@@ -50,7 +50,7 @@ import java.util.Locale;
  * 3. 以只读密码掩码框 + 眼睛开关形式展示保存的完整 Cookie 文本块（未访问过 AO3 时为空）；
  * 4. 正常状态下展示安全与隐私说明及登录/清理操作按钮；临时切换为游客时隐藏安全说明与退出登录按钮，仅保留身份切换与 Cookie 凭据展示。
  */
-public class Ao3AccountActivity extends AppCompatActivity implements Themable {
+public class Ao3AccountActivity extends BaseActivity implements Themable {
 
     private View rootView;
     private View toolbarContainer;

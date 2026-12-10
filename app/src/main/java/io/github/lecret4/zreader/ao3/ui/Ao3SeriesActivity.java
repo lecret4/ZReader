@@ -21,12 +21,11 @@ import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
-import androidx.appcompat.app.AppCompatActivity;
+import io.github.lecret4.zreader.common.ui.BaseActivity;
 import androidx.appcompat.widget.Toolbar;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
-import com.google.android.material.card.MaterialCardView;
 import io.github.lecret4.zreader.R;
 import io.github.lecret4.zreader.ao3.adapter.Ao3WorkAdapter;
 import io.github.lecret4.zreader.ao3.data.Ao3DataManager;
@@ -39,7 +38,9 @@ import io.github.lecret4.zreader.common.progress.CardProgressVisualView;
 import io.github.lecret4.zreader.common.progress.ProgressVisualManager;
 import io.github.lecret4.zreader.common.progress.ProgressVisualMission;
 import io.github.lecret4.zreader.settings.SettingManager;
+import io.github.lecret4.zreader.settings.background.ReaderBackgroundManager;
 import io.github.lecret4.zreader.settings.definition.SettingKey;
+import io.github.lecret4.zreader.settings.font.CustomFontManager;
 import io.github.lecret4.zreader.settings.model.SettingContext;
 import io.github.lecret4.zreader.shelf.ShelfActionHelper;
 import io.github.lecret4.zreader.shelf.ShelfManager;
@@ -71,7 +72,7 @@ import io.github.lecret4.zreader.common.text.UiText;
  * 5. 标题栏右侧提供与主搜索页面样式及数据互通的翻译开关按钮
  * 6. 接入 Themable 响应全局动态换色
  */
-public class Ao3SeriesActivity extends AppCompatActivity
+public class Ao3SeriesActivity extends BaseActivity
         implements Themable, Ao3WorkAdapter.OnWorkItemActionListener {
 
     public static final String EXTRA_SERIES_ID = "extra_series_id";
@@ -91,22 +92,36 @@ public class Ao3SeriesActivity extends AppCompatActivity
     private SettingManager settingManager;
     private boolean isSeriesResumed = false;
     private String lastWorkInfoTransFingerprint = "";
+    private long lastWorkInfoTransRevision = -1L;
+    private io.github.lecret4.zreader.ao3.data.Ao3CardRenderConfig cachedCardConfig;
     private final TranslationRepository.CacheClearListener cacheClearListener = this::handleTranslationCacheCleared;
     private final GlossaryManager.OnGlossaryChangeListener glossaryChangeListener = event -> handleGlossaryChanged();
     private final ShelfManager.OnShelfChangeListener shelfChangeListener = shelves -> runOnUiThread(this::syncInShelfStatus);
-    private final SettingManager.OnSettingsChangeListener settingsChangeListener = changedCtx -> {
+    private final SettingManager.OnSettingsChangeListener settingsChangeListener = (changedCtx, changedKeys) -> {
         if (settingManager == null || (!changedCtx.isGlobal() && !changedCtx.isWorkInfo())) return;
+        boolean checkTransConfig = io.github.lecret4.zreader.ao3.data.Ao3CardRenderConfig.hasTranslationSwitchOrWorkInfoConfigChange(changedKeys);
+        boolean checkDisplay = io.github.lecret4.zreader.ao3.data.Ao3CardRenderConfig.hasSeriesOrCardDisplayChange(changedKeys);
+        if (!checkTransConfig && !checkDisplay) return;
         boolean enabled = Boolean.TRUE.equals(settingManager.get(SettingKey.AO3_TRANSLATION_ENABLED));
-        String newFingerprint = TranslationUtils.buildWorkInfoTranslationFingerprint(settingManager);
-        boolean configChanged = !newFingerprint.equals(lastWorkInfoTransFingerprint);
-        if (configChanged) {
-            lastWorkInfoTransFingerprint = newFingerprint;
-            TranslationCoordinator.getInstance().stopScopeTasks(SettingContext.workInfo());
+        boolean configChanged = false;
+        if (checkTransConfig) {
+            lastWorkInfoTransRevision = settingManager.getRevision(SettingContext.workInfo());
+            String newFingerprint = TranslationUtils.buildWorkInfoTranslationFingerprint(settingManager);
+            configChanged = !newFingerprint.equals(lastWorkInfoTransFingerprint);
+            if (configChanged) {
+                lastWorkInfoTransFingerprint = newFingerprint;
+                TranslationCoordinator.getInstance().stopScopeTasks(SettingContext.workInfo());
+            }
         }
+        final boolean finalConfigChanged = configChanged;
+        final boolean bgChanged = changedKeys != null && changedKeys.contains(SettingKey.AO3_CARD_BG_IMAGE);
         runOnUiThread(() -> {
             if (isDestroyed() || isFinishing()) return;
+            if (bgChanged) {
+                applyBackgroundImage(null);
+            }
             if (this.isTranslationEnabled != enabled) {
-                if (configChanged) {
+                if (finalConfigChanged) {
                     resetSeriesDetailsTranslation();
                     if (translationController != null) {
                         translationController.resetLoadedWorkTranslations(false);
@@ -115,7 +130,7 @@ public class Ao3SeriesActivity extends AppCompatActivity
                 applyTranslationEnabledState(enabled);
                 return;
             }
-            if (configChanged) {
+            if (finalConfigChanged) {
                 resetSeriesDetailsTranslation();
                 if (seriesDetails != null) {
                     bindSeriesDetails(seriesDetails);
@@ -141,6 +156,7 @@ public class Ao3SeriesActivity extends AppCompatActivity
     private Toolbar toolbar;
     private View btnTranslate;
     private ImageView ivTranslateIcon;
+    private ImageView ivBgImage;
     private RecyclerView rvWorks;
     private View headerView;
     private View footerView;
@@ -152,7 +168,9 @@ public class Ao3SeriesActivity extends AppCompatActivity
     private Button btnRetry;
 
     // Header views
-    private MaterialCardView cardSeriesInfo;
+    private View cardSeriesInfo;
+    private View layoutSeriesCardInner;
+    private View layoutSeriesCardContent;
     private CardProgressVisualView viewSeriesProgress;
     private TextView tvSeriesTitle;
     private TextView tvSeriesAuthor;
@@ -199,6 +217,7 @@ public class Ao3SeriesActivity extends AppCompatActivity
         settingManager = SettingManager.getInstance(this);
         isTranslationEnabled = Boolean.TRUE.equals(settingManager.get(SettingKey.AO3_TRANSLATION_ENABLED));
         lastWorkInfoTransFingerprint = TranslationUtils.buildWorkInfoTranslationFingerprint(settingManager);
+        lastWorkInfoTransRevision = settingManager.getRevision(SettingContext.workInfo());
         settingManager.registerListener(settingsChangeListener);
         GlossaryManager.getInstance(this).addListener(glossaryChangeListener);
         ShelfManager.getInstance(this).addListener(shelfChangeListener);
@@ -232,6 +251,7 @@ public class Ao3SeriesActivity extends AppCompatActivity
         toolbar = findViewById(R.id.toolbar_series);
         btnTranslate = findViewById(R.id.btn_series_translate);
         ivTranslateIcon = findViewById(R.id.iv_series_translate_icon);
+        ivBgImage = findViewById(R.id.iv_series_bg_image);
         rvWorks = findViewById(R.id.rv_series_works);
         layoutLoading = findViewById(R.id.layout_series_loading);
         pbLoading = findViewById(R.id.pb_series_loading);
@@ -264,6 +284,8 @@ public class Ao3SeriesActivity extends AppCompatActivity
     private void setupHeader() {
         headerView = LayoutInflater.from(this).inflate(R.layout.layout_ao3_series_header, rvWorks, false);
         cardSeriesInfo = headerView.findViewById(R.id.card_series_info);
+        layoutSeriesCardInner = headerView.findViewById(R.id.layout_series_card_inner);
+        layoutSeriesCardContent = headerView.findViewById(R.id.layout_series_card_content);
         viewSeriesProgress = headerView.findViewById(R.id.view_series_trans_progress);
         tvSeriesTitle = headerView.findViewById(R.id.tv_series_title);
         tvSeriesAuthor = headerView.findViewById(R.id.tv_series_author);
@@ -378,7 +400,7 @@ public class Ao3SeriesActivity extends AppCompatActivity
 
     private void updateTranslateButtonAppearance() {
         if (btnTranslate == null || ivTranslateIcon == null) return;
-        ThemePalette palette = currentPalette != null ? currentPalette : ThemeManager.getInstance(this).getAppPalette();
+        ThemePalette palette = currentPalette != null ? currentPalette : ThemeManager.getInstance(this).resolveAo3BrowsePalette();
         float density = getResources().getDisplayMetrics().density;
         GradientDrawable bg = new GradientDrawable();
         bg.setCornerRadius(19 * density);
@@ -496,9 +518,25 @@ public class Ao3SeriesActivity extends AppCompatActivity
             }
         }
 
-        String titlePres = (settingManager != null) ? settingManager.get(SettingKey.AO3_SERIES_TITLE_PRESENTATION, String.class, "TRANSLATION") : "TRANSLATION";
-        String descPres = (settingManager != null) ? settingManager.get(SettingKey.AO3_SERIES_DESC_PRESENTATION, String.class, "TRANSLATION") : "TRANSLATION";
-        String metaPres = (settingManager != null) ? settingManager.get(SettingKey.AO3_SERIES_META_PRESENTATION, String.class, "TRANSLATION") : "TRANSLATION";
+        io.github.lecret4.zreader.ao3.data.Ao3CardRenderConfig cardConfig =
+                io.github.lecret4.zreader.ao3.data.Ao3CardRenderConfig.get(settingManager);
+        this.cachedCardConfig = cardConfig;
+        ThemePalette palette = currentPalette != null ? currentPalette : ThemeManager.getInstance(this).resolveAo3BrowsePalette();
+        applySeriesCardSurface(palette, cardConfig);
+        CustomFontManager.ResolvedFont resolvedFont = CustomFontManager.resolveFont(this, cardConfig.cardFontId, cardConfig.cardFontWeight);
+
+        Ao3WorkAdapter.applyCardTextStyle(tvSeriesTitle, cardConfig.titleSize, Typeface.BOLD, cardConfig, resolvedFont, 0.0f);
+        Ao3WorkAdapter.applyCardTextStyle(tvSeriesAuthor, cardConfig.authorSize, Typeface.NORMAL, cardConfig, resolvedFont, 0.0f);
+        Ao3WorkAdapter.applyCardTextStyle(tvSeriesDates, cardConfig.dateSize, Typeface.NORMAL, cardConfig, resolvedFont, 0.0f);
+        Ao3WorkAdapter.applyCardTextStyle(tvSeriesStats, cardConfig.statsSize, Typeface.NORMAL, cardConfig, resolvedFont, 0.0f);
+        Ao3WorkAdapter.applyCardTextStyle(tvDescLabel, cardConfig.summarySize, Typeface.BOLD, cardConfig, resolvedFont, 0.0f);
+        Ao3WorkAdapter.applyCardTextStyle(tvDescription, cardConfig.summarySize, Typeface.NORMAL, cardConfig, resolvedFont, cardConfig.summaryLetterSpacing);
+        Ao3WorkAdapter.applyCardTextStyle(tvNotesLabel, cardConfig.summarySize, Typeface.BOLD, cardConfig, resolvedFont, 0.0f);
+        Ao3WorkAdapter.applyCardTextStyle(tvNotes, cardConfig.summarySize, Typeface.NORMAL, cardConfig, resolvedFont, cardConfig.summaryLetterSpacing);
+
+        String titlePres = cardConfig.seriesTitlePresentation;
+        String descPres = cardConfig.seriesDescPresentation;
+        String metaPres = cardConfig.seriesMetaPresentation;
 
         // 1. 系列名称
         if (!isTranslationEnabled || "ORIGINAL".equalsIgnoreCase(titlePres)) {
@@ -569,7 +607,7 @@ public class Ao3SeriesActivity extends AppCompatActivity
         if (tvWorksCount != null) {
             int count = details.getWorksCount() > 0 ? details.getWorksCount() : totalWorksCount;
             if (translateMeta) {
-                tvWorksCount.setText(getString(R.string.ao3_series_works_count_format, count));
+                tvWorksCount.setText(getResources().getQuantityString(R.plurals.ao3_series_works_count, count, count));
             } else {
                 tvWorksCount.setText(count + (count == 1 ? " work" : " works"));
             }
@@ -577,15 +615,15 @@ public class Ao3SeriesActivity extends AppCompatActivity
 
         // 4. 系列介绍信息 (简介与说明)
         float density = getResources().getDisplayMetrics().density;
-        float paraSpacingDp = (settingManager != null) ? settingManager.get(SettingKey.AO3_CARD_SUMMARY_PARAGRAPH_SPACING, Float.class, 6.0f) : 6.0f;
-        float origTransSpacingDp = (settingManager != null) ? settingManager.get(SettingKey.AO3_CARD_SUMMARY_ORIG_TRANS_SPACING, Float.class, 4.0f) : 4.0f;
+        float paraSpacingDp = cardConfig.summaryParaSpacingDp;
+        float origTransSpacingDp = cardConfig.summaryOrigTransSpacingDp;
 
         SimpleStyleCodec.SegmentedLines origDescSeg = details.getOriginalData().getDescriptionSegments();
         List<String> transDescLines = (details.getTranslationData() != null) ? details.getTranslationData().getDescriptionLines() : null;
         boolean hasTransDesc = isTranslationEnabled && Ao3SeriesDetails.Data.hasValidTranslations(transDescLines);
         String effectiveDescPres = (!hasTransDesc || !isTranslationEnabled) ? "ORIGINAL" : descPres;
 
-        int seriesRetainedMask = SimpleStyleCodec.resolveSeriesDescRetainedMask(settingManager);
+        int seriesRetainedMask = cardConfig.seriesDescRetainedMask;
         if (!origDescSeg.isEmpty()) {
             CharSequence descSpannable = TranslationUtils.buildSummarySpannable(
                     origDescSeg,
@@ -626,6 +664,13 @@ public class Ao3SeriesActivity extends AppCompatActivity
         }
     }
 
+    private void applySeriesCardSurface(@NonNull ThemePalette palette,
+                                        @NonNull io.github.lecret4.zreader.ao3.data.Ao3CardRenderConfig cardConfig) {
+        if (cardSeriesInfo == null) return;
+        float density = getResources().getDisplayMetrics().density;
+        Ao3WorkAdapter.applyCardSurface(cardSeriesInfo, layoutSeriesCardInner, layoutSeriesCardContent, palette, density, cardConfig);
+    }
+
     private void retrySeriesTranslation() {
         if (seriesDetails == null || !isTranslationEnabled || !seriesDetails.isTranslationEnabled(settingManager, SettingContext.workInfo())) return;
         ProgressVisualManager pvm = AppServices.getProgressVisualManager();
@@ -661,7 +706,7 @@ public class Ao3SeriesActivity extends AppCompatActivity
 
     private void updatePaginationViews() {
         if (footerView == null) return;
-        ThemePalette palette = currentPalette != null ? currentPalette : ThemeManager.getInstance(this).getAppPalette();
+        ThemePalette palette = currentPalette != null ? currentPalette : ThemeManager.getInstance(this).resolveAo3BrowsePalette();
         float density = getResources().getDisplayMetrics().density;
 
         String summaryText = getString(
@@ -694,12 +739,7 @@ public class Ao3SeriesActivity extends AppCompatActivity
         }
 
         if (endPage < totalPages) {
-            TextView ellipsis = new TextView(this);
-            ellipsis.setText("…");
-            ellipsis.setTextSize(12f);
-            ellipsis.setTextColor(palette.textMuted);
-            ellipsis.setPadding((int) (4 * density), 0, (int) (4 * density), 0);
-            layoutPageNumbers.addView(ellipsis);
+            layoutPageNumbers.addView(Ao3PaginationHelper.createBaseEllipsisView(this, palette.textMuted, density));
 
             TextView btnLast = createPageNumberButton(totalPages, false, palette, density);
             layoutPageNumbers.addView(btnLast);
@@ -707,14 +747,7 @@ public class Ao3SeriesActivity extends AppCompatActivity
     }
 
     private TextView createPageNumberButton(int pageNum, boolean isActive, ThemePalette palette, float density) {
-        TextView btn = new TextView(this);
-        btn.setText(String.valueOf(pageNum));
-        btn.setTextSize(12f);
-        btn.setGravity(android.view.Gravity.CENTER);
-        int sizePx = (int) (32 * density);
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(sizePx, sizePx);
-        lp.setMargins((int) (2 * density), 0, (int) (2 * density), 0);
-        btn.setLayoutParams(lp);
+        TextView btn = Ao3PaginationHelper.createBasePageNumberButton(this, pageNum, density);
         stylePageButton(btn, isActive, palette, density);
         btn.setOnClickListener(v -> loadSeriesData(pageNum));
         return btn;
@@ -741,7 +774,10 @@ public class Ao3SeriesActivity extends AppCompatActivity
         if (settingManager == null || isDestroyed() || isFinishing()) {
             return;
         }
-        settingsChangeListener.onSettingsChanged(SettingContext.workInfo());
+        settingsChangeListener.onSettingsChanged(
+                SettingContext.workInfo(),
+                java.util.Collections.singleton(SettingKey.TRANS_GLOSSARY_INJECT_PROMPT)
+        );
     }
 
     @Override
@@ -751,14 +787,18 @@ public class Ao3SeriesActivity extends AppCompatActivity
         syncInShelfStatus();
         if (settingManager != null) {
             boolean storedTrans = Boolean.TRUE.equals(settingManager.get(SettingKey.AO3_TRANSLATION_ENABLED));
-            String currentFp = TranslationUtils.buildWorkInfoTranslationFingerprint(settingManager);
-            boolean configChanged = !currentFp.equals(lastWorkInfoTransFingerprint);
-            if (configChanged) {
-                lastWorkInfoTransFingerprint = currentFp;
-                TranslationCoordinator.getInstance().stopScopeTasks(SettingContext.workInfo());
-                resetSeriesDetailsTranslation();
-                if (translationController != null) {
-                    translationController.resetLoadedWorkTranslations(false);
+            long currentRev = settingManager.getRevision(SettingContext.workInfo());
+            if (currentRev != lastWorkInfoTransRevision) {
+                lastWorkInfoTransRevision = currentRev;
+                String currentFp = TranslationUtils.buildWorkInfoTranslationFingerprint(settingManager);
+                boolean configChanged = !currentFp.equals(lastWorkInfoTransFingerprint);
+                if (configChanged) {
+                    lastWorkInfoTransFingerprint = currentFp;
+                    TranslationCoordinator.getInstance().stopScopeTasks(SettingContext.workInfo());
+                    resetSeriesDetailsTranslation();
+                    if (translationController != null) {
+                        translationController.resetLoadedWorkTranslations(false);
+                    }
                 }
             }
             if (storedTrans != isTranslationEnabled) {
@@ -845,7 +885,7 @@ public class Ao3SeriesActivity extends AppCompatActivity
     @NonNull
     @Override
     public ThemeScope getThemeScope() {
-        return ThemeScope.app();
+        return ThemeScope.ao3Browse();
     }
 
     @Override
@@ -884,10 +924,10 @@ public class Ao3SeriesActivity extends AppCompatActivity
 
         updateTranslateButtonAppearance();
 
-        if (cardSeriesInfo != null) {
-            cardSeriesInfo.setCardBackgroundColor(palette.cardBg);
-            cardSeriesInfo.setStrokeColor(palette.divider);
-        }
+        io.github.lecret4.zreader.ao3.data.Ao3CardRenderConfig cardConfig =
+                io.github.lecret4.zreader.ao3.data.Ao3CardRenderConfig.get(settingManager);
+        this.cachedCardConfig = cardConfig;
+        applySeriesCardSurface(palette, cardConfig);
         if (viewSeriesProgress != null) {
             viewSeriesProgress.applyTheme(palette);
         }
@@ -930,6 +970,22 @@ public class Ao3SeriesActivity extends AppCompatActivity
         if (workAdapter != null) {
             workAdapter.applyTheme(palette);
         }
+
+        applyBackgroundImage(palette);
+    }
+
+    private void applyBackgroundImage(@Nullable ThemePalette palette) {
+        ThemePalette p = palette != null ? palette : (currentPalette != null ? currentPalette : ThemePalette.getDefault());
+        String bgFile = settingManager != null
+                ? settingManager.get(SettingKey.AO3_CARD_BG_IMAGE, String.class, "")
+                : "";
+        ReaderBackgroundManager.bindPageBackgroundImageView(this, ivBgImage, bgFile, hasBg -> {
+            if (isDestroyed() || isFinishing()) return;
+            ThemePalette latest = currentPalette != null ? currentPalette : p;
+            if (footerView != null) {
+                footerView.setBackgroundColor(hasBg ? Color.TRANSPARENT : latest.primaryBg);
+            }
+        });
     }
 
     // =========================================================================
@@ -959,6 +1015,34 @@ public class Ao3SeriesActivity extends AppCompatActivity
                 true,
                 null,
                 () -> workAdapter.notifyWorkChanged(work.getId())
+        );
+    }
+
+    @Override
+    public void onReadAndAddShelfClick(@NonNull Ao3WorkItem work, int position) {
+        ShelfActionHelper.downloadAndAddToShelfAndOpenAo3Work(
+                this,
+                work,
+                () -> {
+                    if (workAdapter != null) {
+                        workAdapter.notifyWorkChanged(work.getId());
+                    }
+                }
+        );
+    }
+
+    @Override
+    public void onAuthorClick(@NonNull Ao3WorkItem work) {
+        Ao3CardActionHelper.openAuthorWorks(this, work);
+    }
+
+    @Override
+    public void onFilterAction(@NonNull String targetType,
+                               @NonNull String targetValue,
+                               boolean isOverride,
+                               boolean searchImmediately) {
+        Ao3CardActionHelper.routeFilterFromSecondaryActivity(
+                this, targetType, targetValue, isOverride, searchImmediately
         );
     }
 

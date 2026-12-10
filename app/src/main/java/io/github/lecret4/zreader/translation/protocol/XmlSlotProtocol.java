@@ -230,7 +230,7 @@ public final class XmlSlotProtocol {
         public String buildDiagnosticMessage(@Nullable android.content.Context context) {
             android.content.Context ctx = (context != null)
                     ? context
-                    : io.github.lecret4.zreader.util.AppServices.getAppContext();
+                    : io.github.lecret4.zreader.util.AppServices.getLocalizedAppContext();
             if (rawResponse.trim().isEmpty()) {
                 return ctx != null
                         ? ctx.getString(io.github.lecret4.zreader.R.string.trans_err_xml_empty, expectedCount)
@@ -746,7 +746,7 @@ public final class XmlSlotProtocol {
     public static String getSystemPromptExtension(@Nullable android.content.Context context) {
         android.content.Context ctx = (context != null)
                 ? context
-                : io.github.lecret4.zreader.util.AppServices.getAppContext();
+                : io.github.lecret4.zreader.util.AppServices.getLocalizedAppContext();
         return (ctx != null) ? ctx.getString(DEFAULT_SYSTEM_PROMPT_EXTENSION_RES) : "";
     }
 }

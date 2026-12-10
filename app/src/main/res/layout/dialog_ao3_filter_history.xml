@@ -1,0 +1,108 @@
+<?xml version="1.0" encoding="utf-8"?>
+<view xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/popup_history_root"
+    class="io.github.lecret4.zreader.ao3.ui.Ao3FilterHistoryDialog$PopupRootLayout"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical">
+
+    <!-- 顶栏：紧凑 38dp（barBg + 二选一滑块[历史|收藏] + 清空[仅历史] + 关闭×） -->
+    <LinearLayout
+        android:id="@+id/layout_history_header"
+        android:layout_width="match_parent"
+        android:layout_height="38dp"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingStart="12dp"
+        android:paddingEnd="8dp">
+
+        <FrameLayout
+            android:id="@+id/layout_history_tab_toggle"
+            android:layout_width="wrap_content"
+            android:layout_height="28dp"
+            android:padding="2dp">
+
+            <View
+                android:id="@+id/view_history_tab_thumb"
+                android:layout_width="50dp"
+                android:layout_height="match_parent" />
+
+            <LinearLayout
+                android:layout_width="wrap_content"
+                android:layout_height="match_parent"
+                android:orientation="horizontal">
+
+                <TextView
+                    android:id="@+id/btn_history_tab_history"
+                    android:layout_width="50dp"
+                    android:layout_height="match_parent"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:gravity="center"
+                    android:text="@string/ao3_history_tab_history"
+                    android:textSize="12sp" />
+
+                <TextView
+                    android:id="@+id/btn_history_tab_favorites"
+                    android:layout_width="50dp"
+                    android:layout_height="match_parent"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:gravity="center"
+                    android:text="@string/ao3_history_tab_favorites"
+                    android:textSize="12sp" />
+            </LinearLayout>
+        </FrameLayout>
+
+        <View
+            android:layout_width="0dp"
+            android:layout_height="0dp"
+            android:layout_weight="1" />
+
+        <TextView
+            android:id="@+id/btn_history_clear"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginEnd="12dp"
+            android:clickable="true"
+            android:focusable="true"
+            android:gravity="center"
+            android:minHeight="26dp"
+            android:paddingStart="7dp"
+            android:paddingEnd="7dp"
+            android:text="@string/ao3_history_popup_clear"
+            android:textSize="11.5sp"
+            android:visibility="gone" />
+
+        <TextView
+            android:id="@+id/btn_history_header_close"
+            android:layout_width="28dp"
+            android:layout_height="28dp"
+            android:clickable="true"
+            android:contentDescription="@string/ao3_history_popup_close"
+            android:focusable="true"
+            android:gravity="center"
+            android:includeFontPadding="false"
+            android:text="×"
+            android:textSize="16sp" />
+    </LinearLayout>
+
+    <View
+        android:id="@+id/divider_history_header"
+        android:layout_width="match_parent"
+        android:layout_height="0.8dp" />
+
+    <!-- 中部：支持左右滑动切换的双页容器（历史 / 收藏） -->
+    <FrameLayout
+        android:id="@+id/layout_history_body"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content">
+
+        <androidx.viewpager2.widget.ViewPager2
+            android:id="@+id/vp_history_pages"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:overScrollMode="never" />
+    </FrameLayout>
+
+</view>

@@ -24,7 +24,7 @@ public class Shelf implements Serializable {
      * 解析当前语言下的默认书架名称（纯 JVM 无 Context 测试下回退为 "Default"）
      */
     public static String getDefaultShelfName(android.content.Context context) {
-        android.content.Context ctx = (context != null) ? context : io.github.lecret4.zreader.util.AppServices.getAppContext();
+        android.content.Context ctx = (context != null) ? context : io.github.lecret4.zreader.util.AppServices.getLocalizedAppContext();
         return (ctx != null) ? ctx.getString(io.github.lecret4.zreader.R.string.shelf_default_name) : "Default";
     }
 

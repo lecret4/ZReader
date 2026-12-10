@@ -96,7 +96,7 @@ public class Ao3RateLimiter {
                     ? sCircuitBreakerReason
                     : UiText.res(R.string.ao3_err_rate_limit_reason_default);
             UiText msgText = UiText.res(R.string.ao3_err_circuit_breaker, reasonText, remainingSec);
-            String msg = msgText.resolveOrNullContext(AppServices.getAppContext());
+            String msg = msgText.resolveOrNullContext(AppServices.getLocalizedAppContext());
             throw new Ao3RateLimitException(
                     !msg.isEmpty() ? msg : ("HTTP 429 cooldown: " + remainingSec + "s"),
                     remainingSec,
@@ -126,7 +126,7 @@ public class Ao3RateLimiter {
         sCircuitBreakerUntil = System.currentTimeMillis() + safeDuration;
         sCircuitBreakerReason = reason;
         safeLogW(TAG, "Circuit breaker tripped for " + (safeDuration / 1000) + "s. Reason: "
-                + reason.resolveOrNullContext(AppServices.getAppContext()));
+                + reason.resolveOrNullContext(AppServices.getLocalizedAppContext()));
     }
 
     /**

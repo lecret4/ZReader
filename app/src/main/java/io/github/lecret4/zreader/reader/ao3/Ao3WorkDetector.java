@@ -25,30 +25,33 @@ public class Ao3WorkDetector {
 
     public static boolean isAo3Work(Document document) {
         if (document == null) return false;
+        Boolean cached = document.getCachedAo3WorkFlag();
+        if (cached != null) {
+            return cached;
+        }
 
         // 1. 扩展名校验
         String fileType = document.getFileType();
         if (fileType == null || (!fileType.equalsIgnoreCase(".html") && !fileType.equalsIgnoreCase(".htm"))) {
+            document.setCachedAo3WorkFlag(false);
             return false;
         }
 
-        // 2. 特征快速匹配 (首部 32KB 采样)
+        // 2. 特征快速匹配（支持流式跳过超大 <head>/<style> 后采样正文首部）
         try {
-            long totalLen = document.getSourceLength();
-            if (totalLen <= 0) return false;
-            long sampleLen = Math.min(32768, totalLen);
-            CharSequence sample = document.getText(0, sampleLen);
-            if (sample == null || sample.length() == 0) return false;
-            String header = sample.toString();
-
-            if (!Ao3Utils.isAo3Work(header)) {
+            String header = Ao3Utils.readCandidateHtml(document, false);
+            if (header.isEmpty() || !Ao3Utils.isAo3Work(header)) {
+                document.setCachedAo3WorkFlag(false);
                 return false;
             }
 
-            // 3. 试着建立 AO3 作品模型；出错异常则无感平滑回退为纯文本 (返回 false)
+            // 3. 试着建立 AO3 作品模型（结果会缓存在 Document 上）；出错异常则无感平滑回退为纯文本
             Ao3WorkModel model = Ao3WorkModel.tryBuild(document);
-            return model != null && model.getChapterCount() > 0;
+            boolean result = model != null && model.getChapterCount() > 0;
+            document.setCachedAo3WorkFlag(result);
+            return result;
         } catch (Throwable t) {
+            document.setCachedAo3WorkFlag(false);
             return false;
         }
     }
@@ -89,18 +92,18 @@ public class Ao3WorkDetector {
             } catch (Exception ignored) {}
         }
 
-        // 3. 直接从 Document 采样首部提取 (最直接可靠，不依赖模型构建成功与否)
+        // 3. 直接从 Document 采样提取（优先复用缓存模型，否则通过跳过 <style> 后的候选区域提取）
         if (document != null) {
             try {
-                long totalLen = document.getSourceLength();
-                if (totalLen > 0) {
-                    long sampleLen = Math.min(65536, totalLen);
-                    CharSequence sample = document.getText(0, sampleLen);
-                    if (sample != null && sample.length() > 0) {
-                        String wId = Ao3Utils.extractWorkId(sample.toString());
-                        if (wId != null && !wId.trim().isEmpty()) {
-                            return wId.trim();
-                        }
+                Ao3WorkModel cachedModel = document.getCachedAo3WorkModel();
+                if (cachedModel != null && cachedModel.getAo3WorkId() != null && !cachedModel.getAo3WorkId().trim().isEmpty()) {
+                    return cachedModel.getAo3WorkId().trim();
+                }
+                String sample = Ao3Utils.readCandidateHtml(document, false);
+                if (!sample.isEmpty()) {
+                    String wId = Ao3Utils.extractWorkId(sample);
+                    if (wId != null && !wId.trim().isEmpty()) {
+                        return wId.trim();
                     }
                 }
             } catch (Exception ignored) {}

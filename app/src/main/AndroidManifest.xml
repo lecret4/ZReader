@@ -6,6 +6,7 @@
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
 
     <application
+        android:name="io.github.lecret4.zreader.ZReaderApplication"
         android:allowBackup="true"
         android:dataExtractionRules="@xml/data_extraction_rules"
         android:fullBackupContent="@xml/backup_rules"
@@ -14,8 +15,9 @@
         android:roundIcon="@mipmap/ic_launcher_round"
         android:supportsRtl="true"
         android:usesCleartextTraffic="true"
+        android:localeConfig="@xml/locales_config"
         android:theme="@style/Theme.ZReader"
-        tools:targetApi="31">
+        tools:targetApi="33">
 
         <!-- 主入口 Activity -->
         <activity
@@ -87,6 +89,13 @@
             android:screenOrientation="portrait"
             android:theme="@style/Theme.ZReader" />
 
+        <!-- AO3 作者作品二级详情页 Activity -->
+        <activity
+            android:name="io.github.lecret4.zreader.ao3.ui.Ao3AuthorActivity"
+            android:exported="false"
+            android:screenOrientation="portrait"
+            android:theme="@style/Theme.ZReader" />
+
         <!-- 全部阅读足迹二级页面 Activity -->
         <activity
             android:name="io.github.lecret4.zreader.profile.ui.FootprintActivity"
@@ -144,6 +153,16 @@
             android:name="com.google.mlkit.common.internal.MlKitInitProvider"
             android:authorities="${applicationId}.mlkitinitprovider"
             tools:node="remove" />
+
+        <!-- AndroidX AppCompat 语言持久化服务（支持 API 24-32 自动保存应用内语言选择） -->
+        <service
+            android:name="androidx.appcompat.app.AppLocalesMetadataHolderService"
+            android:enabled="false"
+            android:exported="false">
+            <meta-data
+                android:name="autoStoreLocales"
+                android:value="true" />
+        </service>
 
     </application>
 

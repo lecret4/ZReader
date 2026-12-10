@@ -48,7 +48,7 @@ public class ChapterParser {
         List<Chapter> chapters = new ArrayList<>();
         int chapterIndex = 0;
         long currentChapterStart = 0;
-        android.content.Context appContext = io.github.lecret4.zreader.util.AppServices.getAppContext();
+        android.content.Context appContext = io.github.lecret4.zreader.util.AppServices.getLocalizedAppContext();
         String currentChapterTitle = (appContext != null)
                 ? appContext.getString(io.github.lecret4.zreader.R.string.reader_prologue_title)
                 : "Prologue";

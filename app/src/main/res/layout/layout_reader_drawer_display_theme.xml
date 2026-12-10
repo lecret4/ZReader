@@ -1,0 +1,256 @@
+<?xml version="1.0" encoding="utf-8"?>
+<androidx.core.widget.NestedScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/scroll_display_theme"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:overScrollMode="never"
+    android:scrollbars="none">
+
+    <LinearLayout
+        android:id="@+id/content_display_theme"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:paddingStart="18dp"
+        android:paddingEnd="18dp"
+        android:paddingTop="12dp"
+        android:paddingBottom="12dp"
+        android:clipChildren="false"
+        android:clipToPadding="false">
+
+        <!-- 行 1: 5 主题药丸 + 展开/收起色块按键 -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="36dp"
+            android:orientation="horizontal"
+            android:gravity="center_vertical"
+            android:clipChildren="false"
+            android:clipToPadding="false">
+
+            <TextView
+                android:id="@+id/pill_theme_tab_parchment"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1"
+                android:gravity="center"
+                android:paddingStart="2dp"
+                android:paddingEnd="2dp"
+                android:maxLines="1"
+                android:text="@string/theme_parchment"
+                android:textSize="11sp"
+                android:textStyle="bold"
+                android:textColor="#26221D"
+                android:clickable="true"
+                android:focusable="true" />
+
+            <TextView
+                android:id="@+id/pill_theme_tab_white"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1"
+                android:layout_marginStart="6dp"
+                android:gravity="center"
+                android:maxLines="1"
+                android:text="@string/theme_white"
+                android:textSize="11sp"
+                android:textStyle="bold"
+                android:textColor="#14171A"
+                android:clickable="true"
+                android:focusable="true" />
+
+            <TextView
+                android:id="@+id/pill_theme_tab_night"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1"
+                android:layout_marginStart="6dp"
+                android:gravity="center"
+                android:maxLines="1"
+                android:text="@string/theme_night"
+                android:textSize="11sp"
+                android:textStyle="bold"
+                android:textColor="#A0A5B1"
+                android:clickable="true"
+                android:focusable="true" />
+
+            <TextView
+                android:id="@+id/pill_theme_tab_green"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1"
+                android:layout_marginStart="6dp"
+                android:gravity="center"
+                android:maxLines="1"
+                android:text="@string/theme_green"
+                android:textSize="11sp"
+                android:textStyle="bold"
+                android:textColor="#143527"
+                android:clickable="true"
+                android:focusable="true" />
+
+            <TextView
+                android:id="@+id/pill_theme_tab_custom"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1"
+                android:layout_marginStart="6dp"
+                android:gravity="center"
+                android:maxLines="1"
+                android:text="@string/theme_custom"
+                android:textSize="11sp"
+                android:textStyle="bold"
+                android:textColor="#3E5F75"
+                android:clickable="true"
+                android:focusable="true" />
+
+            <FrameLayout
+                android:id="@+id/btn_theme_toggle_colors"
+                android:layout_width="36dp"
+                android:layout_height="36dp"
+                android:layout_marginStart="6dp"
+                android:background="@drawable/bg_stepper_btn"
+                android:contentDescription="@string/reader_display_theme_toggle_colors_cd"
+                android:clickable="true"
+                android:focusable="true">
+
+                <ImageView
+                    android:id="@+id/iv_theme_toggle_colors"
+                    android:layout_width="18dp"
+                    android:layout_height="18dp"
+                    android:layout_gravity="center"
+                    android:rotation="180"
+                    android:src="@drawable/ic_expand_more"
+                    app:tint="#7A7266" />
+            </FrameLayout>
+        </LinearLayout>
+
+        <!-- 9 个主题色块修改区 (默认展开，临时收起不持久化) -->
+        <LinearLayout
+            android:id="@+id/layout_theme_color_swatches"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="10dp"
+            android:orientation="vertical"
+            android:paddingStart="10dp"
+            android:paddingEnd="10dp"
+            android:paddingTop="8dp"
+            android:paddingBottom="8dp"
+            android:visibility="visible" />
+
+        <!-- 背景图片区：未设置时显示单个“导入背景图片”按钮；已设置时显示“更换”+“移除”+“遮罩浓度” -->
+        <LinearLayout
+            android:id="@+id/btn_drawer_bg_import"
+            android:layout_width="match_parent"
+            android:layout_height="34dp"
+            android:layout_marginTop="10dp"
+            android:orientation="horizontal"
+            android:gravity="center"
+            android:background="@drawable/bg_carved_button"
+            android:clickable="true"
+            android:focusable="true">
+
+            <ImageView
+                android:id="@+id/iv_drawer_bg_import"
+                android:layout_width="15dp"
+                android:layout_height="15dp"
+                android:src="@drawable/ic_image"
+                app:tint="#3E5F75" />
+
+            <TextView
+                android:id="@+id/tv_drawer_bg_import"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="6dp"
+                android:text="@string/reader_display_bg_import"
+                android:textSize="12sp"
+                android:textStyle="bold"
+                android:textColor="#3E5F75" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/layout_bg_active_controls"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="10dp"
+            android:orientation="vertical"
+            android:visibility="gone">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="34dp"
+                android:orientation="horizontal"
+                android:gravity="center_vertical">
+
+                <LinearLayout
+                    android:id="@+id/btn_drawer_bg_replace"
+                    android:layout_width="0dp"
+                    android:layout_height="match_parent"
+                    android:layout_weight="1"
+                    android:orientation="horizontal"
+                    android:gravity="center"
+                    android:background="@drawable/bg_carved_button"
+                    android:clickable="true"
+                    android:focusable="true">
+
+                    <ImageView
+                        android:id="@+id/iv_drawer_bg_replace"
+                        android:layout_width="15dp"
+                        android:layout_height="15dp"
+                        android:src="@drawable/ic_folder_open"
+                        app:tint="#3E5F75" />
+
+                    <TextView
+                        android:id="@+id/tv_drawer_bg_replace"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="6dp"
+                        android:text="@string/reader_display_bg_replace"
+                        android:textSize="12sp"
+                        android:textStyle="bold"
+                        android:textColor="#3E5F75" />
+                </LinearLayout>
+
+                <LinearLayout
+                    android:id="@+id/btn_drawer_bg_remove"
+                    android:layout_width="wrap_content"
+                    android:layout_height="match_parent"
+                    android:layout_marginStart="8dp"
+                    android:paddingStart="12dp"
+                    android:paddingEnd="12dp"
+                    android:orientation="horizontal"
+                    android:gravity="center"
+                    android:background="@drawable/bg_carved_button"
+                    android:clickable="true"
+                    android:focusable="true">
+
+                    <ImageView
+                        android:id="@+id/iv_drawer_bg_remove"
+                        android:layout_width="14dp"
+                        android:layout_height="14dp"
+                        android:src="@drawable/ic_delete"
+                        app:tint="#B3261E" />
+
+                    <TextView
+                        android:id="@+id/tv_drawer_bg_remove"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="4dp"
+                        android:text="@string/reader_display_bg_remove"
+                        android:textSize="11.5sp"
+                        android:textStyle="bold"
+                        android:textColor="#B3261E" />
+                </LinearLayout>
+            </LinearLayout>
+
+            <include
+                android:id="@+id/row_bg_overlay_alpha"
+                layout="@layout/item_reader_drawer_slider"
+                android:layout_width="match_parent"
+                android:layout_height="34dp"
+                android:layout_marginTop="10dp" />
+
+        </LinearLayout>
+
+    </LinearLayout>
+</androidx.core.widget.NestedScrollView>

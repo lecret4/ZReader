@@ -1,0 +1,133 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/layout_ao3_sticky_filter_bar"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_gravity="top"
+    android:orientation="vertical"
+    android:elevation="6dp"
+    android:clickable="true"
+    android:focusable="true"
+    android:visibility="gone">
+
+    <!-- 上层：最多两行可左右滑动筛选胶囊 + 竖分割线 + 打开筛选器按键 -->
+    <LinearLayout
+        android:id="@+id/layout_sticky_filters_top"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal"
+        android:gravity="center_vertical"
+        android:paddingTop="6dp"
+        android:paddingBottom="4dp"
+        android:paddingEnd="4dp">
+
+        <io.github.lecret4.zreader.ao3.ui.TwoRowTagScrollView
+            android:id="@+id/hsv_sticky_pills"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:scrollbars="none"
+            android:overScrollMode="never"
+            android:requiresFadingEdge="horizontal"
+            android:fadingEdgeLength="12dp"
+            android:paddingStart="14dp"
+            android:paddingEnd="6dp"
+            android:clipToPadding="false">
+
+            <io.github.lecret4.zreader.ao3.ui.TwoRowHorizontalTagLayout
+                android:id="@+id/flow_sticky_pills"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content" />
+
+        </io.github.lecret4.zreader.ao3.ui.TwoRowTagScrollView>
+
+        <View
+            android:id="@+id/divider_sticky_filters_vertical"
+            android:layout_width="0.8dp"
+            android:layout_height="42dp"
+            android:layout_gravity="center_vertical" />
+
+        <FrameLayout
+            android:id="@+id/btn_sticky_open_filter"
+            android:layout_width="52dp"
+            android:layout_height="48dp"
+            android:layout_gravity="center_vertical"
+            android:clickable="true"
+            android:focusable="true">
+
+            <ImageView
+                android:id="@+id/iv_sticky_open_filter_icon"
+                android:layout_width="24dp"
+                android:layout_height="24dp"
+                android:layout_gravity="center"
+                android:src="@drawable/ic_filter"
+                app:tint="#736152"
+                android:contentDescription="@string/ao3_filter_expand_cd" />
+
+        </FrameLayout>
+
+    </LinearLayout>
+
+    <!-- 横向分割线 -->
+    <View
+        android:id="@+id/divider_sticky_filters"
+        android:layout_width="match_parent"
+        android:layout_height="0.8dp"
+        android:layout_marginStart="16dp"
+        android:layout_marginEnd="16dp"
+        android:layout_marginTop="2dp"
+        android:layout_marginBottom="6dp" />
+
+    <!-- 下层：居中「应用新的筛选」按钮 + 贴右「重置」图标按钮 -->
+    <FrameLayout
+        android:id="@+id/layout_sticky_apply_bar"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:paddingEnd="4dp"
+        android:paddingBottom="8dp">
+
+        <TextView
+            android:id="@+id/btn_sticky_apply_new_filter"
+            android:layout_width="wrap_content"
+            android:layout_height="36dp"
+            android:layout_gravity="center"
+            android:paddingStart="22dp"
+            android:paddingEnd="22dp"
+            android:gravity="center"
+            android:text="@string/ao3_apply_new_filters"
+            android:textSize="13sp"
+            android:textStyle="bold"
+            android:textColor="#FFFFFF"
+            android:clickable="true"
+            android:focusable="true" />
+
+        <FrameLayout
+            android:id="@+id/btn_sticky_reset_filter"
+            android:layout_width="36dp"
+            android:layout_height="36dp"
+            android:layout_gravity="end|center_vertical"
+            android:layout_marginEnd="8dp"
+            android:clickable="true"
+            android:focusable="true">
+
+            <ImageView
+                android:id="@+id/iv_sticky_reset_filter_icon"
+                android:layout_width="22dp"
+                android:layout_height="22dp"
+                android:layout_gravity="center"
+                android:src="@drawable/ic_ao3_reset"
+                app:tint="#736152"
+                android:contentDescription="@string/ao3_reset_filters_cd" />
+
+        </FrameLayout>
+
+    </FrameLayout>
+
+    <!-- 底部边缘分割线 -->
+    <View
+        android:id="@+id/divider_sticky_bottom_edge"
+        android:layout_width="match_parent"
+        android:layout_height="0.8dp" />
+
+</LinearLayout>

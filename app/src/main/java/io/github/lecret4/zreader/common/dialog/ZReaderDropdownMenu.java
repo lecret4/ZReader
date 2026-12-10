@@ -249,6 +249,11 @@ public final class ZReaderDropdownMenu {
     public void show() {
         if (anchor != null) {
             popupWindow.showAsDropDown(anchor, xOffset, yOffset);
+            View contentView = popupWindow.getContentView();
+            if (contentView != null) {
+                io.github.lecret4.zreader.common.ui.AppBrightnessHelper.applyToRootView(
+                        anchor.getContext(), contentView);
+            }
         }
     }
 

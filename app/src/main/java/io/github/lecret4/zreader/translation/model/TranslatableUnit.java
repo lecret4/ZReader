@@ -151,6 +151,13 @@ public interface TranslatableUnit {
     boolean isTranslationEnabled(@Nullable SettingManager settings, @Nullable SettingContext settingCtx);
 
     /**
+     * 判定该单元是否包含跨作品全局共享缓存的槽位（用于局部清理时快速预判）。
+     */
+    default boolean hasCrossWorkSlots() {
+        return false;
+    }
+
+    /**
      * 判定指定槽位是否允许跨作品全局共享缓存（如圈名、角色、配对、标签等通用元数据）。
      * 默认返回 false（即绑定所属作品）。
      *

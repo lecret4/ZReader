@@ -7,6 +7,8 @@ import android.graphics.Color;
 import android.graphics.ColorFilter;
 import android.graphics.Paint;
 import android.graphics.PixelFormat;
+import android.graphics.PorterDuff;
+import android.graphics.PorterDuffXfermode;
 import android.graphics.Rect;
 import android.graphics.RectF;
 import android.graphics.drawable.Drawable;
@@ -14,7 +16,7 @@ import android.graphics.drawable.Drawable;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
-import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.Map;
 
 /**
@@ -52,33 +54,65 @@ public class Ao3CardShadowDrawable extends Drawable {
         }
     }
 
-    private static final Map<String, ShadowTemplate> sTemplateCache = new HashMap<>();
+    private static final int MAX_TEMPLATE_CACHE_SIZE = 24;
+    private static final Map<String, ShadowTemplate> sTemplateCache = new LinkedHashMap<String, ShadowTemplate>(32, 0.75f, true) {
+        @Override
+        protected boolean removeEldestEntry(Map.Entry<String, ShadowTemplate> eldest) {
+            return size() > MAX_TEMPLATE_CACHE_SIZE;
+        }
+    };
 
     private final ShadowTemplate template;
     private final Rect srcRect = new Rect();
-    private final RectF dstRect = new RectF();
-    private final Paint bmpPaint = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
+    private final Rect dstRect = new Rect();
+    private final Paint bmpPaint = new Paint(0);
 
     public Ao3CardShadowDrawable(int contentBg, int dividerColor, int paperBase, boolean isDark,
                                  float strokeWidth,
                                  float shadowPadLeft, float shadowPadTop,
                                  float shadowPadRight, float shadowPadBottom, float density) {
-        this.template = getOrCreateTemplate(contentBg, dividerColor, paperBase, isDark,
+        this(contentBg, getCardStrokeColor(paperBase, isDark), paperBase, isDark,
+                strokeWidth, shadowPadLeft, shadowPadTop, shadowPadRight, shadowPadBottom, density, true);
+    }
+
+    private Ao3CardShadowDrawable(int contentBg, int strokeColor, int paperBase, boolean isDark,
+                                  float strokeWidth,
+                                  float shadowPadLeft, float shadowPadTop,
+                                  float shadowPadRight, float shadowPadBottom, float density,
+                                  boolean explicitStroke) {
+        this.template = getOrCreateTemplate(contentBg, strokeColor, paperBase, isDark,
                 strokeWidth, shadowPadLeft, shadowPadTop, shadowPadRight, shadowPadBottom, density);
     }
 
-    private static ShadowTemplate getOrCreateTemplate(int contentBg, int dividerColor, int paperBase, boolean isDark,
+    @NonNull
+    public static Ao3CardShadowDrawable createWithStrokeColor(int contentBg, int strokeColor,
+                                                              int paperBase, boolean isDark,
+                                                              float strokeWidth,
+                                                              float shadowPadLeft, float shadowPadTop,
+                                                              float shadowPadRight, float shadowPadBottom,
+                                                              float density) {
+        return new Ao3CardShadowDrawable(contentBg, strokeColor, paperBase, isDark,
+                strokeWidth, shadowPadLeft, shadowPadTop, shadowPadRight, shadowPadBottom, density, true);
+    }
+
+    private static ShadowTemplate getOrCreateTemplate(int contentBg, int strokeColor, int paperBase, boolean isDark,
                                                       float strokeWidth,
                                                       float shadowPadLeft, float shadowPadTop,
                                                       float shadowPadRight, float shadowPadBottom, float density) {
-        String key = contentBg + "_" + dividerColor + "_" + paperBase + "_" + isDark + "_" + strokeWidth + "_" + density;
+        int padL = Math.max(0, Math.round(shadowPadLeft));
+        int padT = Math.max(0, Math.round(shadowPadTop));
+        int padR = Math.max(0, Math.round(shadowPadRight));
+        int padB = Math.max(0, Math.round(shadowPadBottom));
+        int strokeW = strokeWidth > 0f ? Math.max(1, Math.round(strokeWidth)) : 0;
+        String key = contentBg + "_" + strokeColor + "_" + paperBase + "_" + isDark
+                + "_" + strokeW + "_" + padL + "_" + padT + "_" + padR + "_" + padB + "_" + density;
         synchronized (sTemplateCache) {
             ShadowTemplate cached = sTemplateCache.get(key);
             if (cached != null && cached.bmp != null && !cached.bmp.isRecycled()) {
                 return cached;
             }
-            ShadowTemplate created = createTemplate(contentBg, dividerColor, paperBase, isDark,
-                    strokeWidth, shadowPadLeft, shadowPadTop, shadowPadRight, shadowPadBottom, density);
+            ShadowTemplate created = createTemplate(contentBg, strokeColor, paperBase, isDark,
+                    strokeW, padL, padT, padR, padB, density);
             sTemplateCache.put(key, created);
             return created;
         }
@@ -102,19 +136,19 @@ public class Ao3CardShadowDrawable extends Drawable {
         return Color.rgb(strokeR, strokeG, strokeB);
     }
 
-    private static ShadowTemplate createTemplate(int contentBg, int dividerColor, int paperBase, boolean isDark,
-                                                 float strokeWidth,
-                                                 float shadowPadLeft, float shadowPadTop,
-                                                 float shadowPadRight, float shadowPadBottom, float density) {
+    private static ShadowTemplate createTemplate(int contentBg, int strokeColor, int paperBase, boolean isDark,
+                                                 int strokeW,
+                                                 int padL, int padT,
+                                                 int padR, int padB, float density) {
         float ambientBlur = 2.4f * density;
         float directionalBlur = 3.6f * density;
         float dx = 2.0f * density;
         float dy = 2.6f * density;
 
-        int cL = (int) Math.ceil(shadowPadLeft + 16f * density);
-        int cR = (int) Math.ceil(shadowPadRight + 16f * density);
-        int cT = (int) Math.ceil(shadowPadTop + 16f * density);
-        int cB = (int) Math.ceil(shadowPadBottom + 16f * density);
+        int cL = (int) Math.ceil(padL + Math.max(strokeW, 16f * density));
+        int cR = (int) Math.ceil(padR + Math.max(strokeW, 16f * density));
+        int cT = (int) Math.ceil(padT + Math.max(strokeW, 16f * density));
+        int cB = (int) Math.ceil(padB + Math.max(strokeW, 16f * density));
         int centerW = (int) Math.ceil(4f * density);
         int centerH = (int) Math.ceil(4f * density);
         int bmpW = cL + centerW + cR;
@@ -139,9 +173,11 @@ public class Ao3CardShadowDrawable extends Drawable {
         int ambientShadowColor = Color.argb(ambientAlpha, baseR, baseG, baseB);
         int directionalShadowColor = Color.argb(directionalAlpha, baseR, baseG, baseB);
 
-        int strokeColor = getCardStrokeColor(paperBase, isDark);
-
-        RectF templateCardRect = new RectF(shadowPadLeft, shadowPadTop, bmpW - shadowPadRight, bmpH - shadowPadBottom);
+        int cardLeft = padL;
+        int cardTop = padT;
+        int cardRight = bmpW - padR;
+        int cardBottom = bmpH - padB;
+        RectF templateCardRect = new RectF(cardLeft, cardTop, cardRight, cardBottom);
 
         // 1. 绘制第一层：全向微弱漫反射阴影 (提供左侧和上侧微量柔影)
         Paint ambPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -163,25 +199,45 @@ public class Ao3CardShadowDrawable extends Drawable {
         );
         c.drawRect(dirShadowRect, dirPaint);
 
-        // 3. 绘制卡片底色主体 (覆盖内部阴影，保证卡片内部纯净)
-        Paint bgPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-        bgPaint.setStyle(Paint.Style.FILL);
-        bgPaint.setColor(contentBg);
-        c.drawRect(templateCardRect, bgPaint);
+        // 2.5 整数像素对齐清除卡片主体内部阴影，彻底消除亚像素阴影渗入与留缝溢色
+        Rect cardRectInt = new Rect(cardLeft, cardTop, cardRight, cardBottom);
+        Paint clearPaint = new Paint();
+        clearPaint.setXfermode(new PorterDuffXfermode(PorterDuff.Mode.CLEAR));
+        clearPaint.setStyle(Paint.Style.FILL);
+        c.drawRect(cardRectInt, clearPaint);
 
-        // 4. 绘制温润直角描边 (加宽至 1.6dp，避免细黑锐利)
-        Paint strokePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-        strokePaint.setStyle(Paint.Style.STROKE);
-        strokePaint.setColor(strokeColor);
-        strokePaint.setStrokeWidth(strokeWidth);
-        float halfStroke = strokeWidth / 2f;
-        RectF strokeRect = new RectF(
-                templateCardRect.left + halfStroke,
-                templateCardRect.top + halfStroke,
-                templateCardRect.right - halfStroke,
-                templateCardRect.bottom - halfStroke
-        );
-        c.drawRect(strokeRect, strokePaint);
+        // 3. 绘制卡片底色主体 (仅填充边框内侧，避免与半透明描边叠加产生接缝色差)
+        if (Color.alpha(contentBg) > 0) {
+            Rect innerRectInt = new Rect(
+                    cardLeft + strokeW,
+                    cardTop + strokeW,
+                    cardRight - strokeW,
+                    cardBottom - strokeW
+            );
+            if (innerRectInt.right > innerRectInt.left && innerRectInt.bottom > innerRectInt.top) {
+                Paint bgPaint = new Paint();
+                bgPaint.setStyle(Paint.Style.FILL);
+                bgPaint.setColor(contentBg);
+                c.drawRect(innerRectInt, bgPaint);
+            }
+        }
+
+        // 4. 分四条整数像素矩形绘制直角描边 (角落互不重叠，消除半透明边框角部叠加与亚像素渗色)
+        if (strokeW > 0 && Color.alpha(strokeColor) > 0) {
+            Paint strokePaint = new Paint();
+            strokePaint.setStyle(Paint.Style.FILL);
+            strokePaint.setColor(strokeColor);
+            // 上边与下边覆盖全宽
+            c.drawRect(cardLeft, cardTop, cardRight, cardTop + strokeW, strokePaint);
+            c.drawRect(cardLeft, cardBottom - strokeW, cardRight, cardBottom, strokePaint);
+            // 左边与右边仅覆盖上下边之间的区间
+            int sideTop = cardTop + strokeW;
+            int sideBottom = cardBottom - strokeW;
+            if (sideBottom > sideTop) {
+                c.drawRect(cardLeft, sideTop, cardLeft + strokeW, sideBottom, strokePaint);
+                c.drawRect(cardRight - strokeW, sideTop, cardRight, sideBottom, strokePaint);
+            }
+        }
 
         return new ShadowTemplate(templateBmp, bmpW, bmpH, cL, cR, cT, cB, centerW, centerH);
     }
@@ -192,10 +248,10 @@ public class Ao3CardShadowDrawable extends Drawable {
         Rect bounds = getBounds();
         if (bounds.isEmpty()) return;
 
-        float dstL = bounds.left + template.cL;
-        float dstR = bounds.right - template.cR;
-        float dstT = bounds.top + template.cT;
-        float dstB = bounds.bottom - template.cB;
+        int dstL = bounds.left + template.cL;
+        int dstR = bounds.right - template.cR;
+        int dstT = bounds.top + template.cT;
+        int dstB = bounds.bottom - template.cB;
 
         if (dstR <= dstL || dstB <= dstT) {
             dstRect.set(bounds.left, bounds.top, bounds.right, bounds.bottom);
@@ -213,15 +269,15 @@ public class Ao3CardShadowDrawable extends Drawable {
         int srcY2 = template.cT + template.centerH;
         int srcY3 = template.bmpH;
 
-        float dstX0 = bounds.left;
-        float dstX1 = dstL;
-        float dstX2 = dstR;
-        float dstX3 = bounds.right;
+        int dstX0 = bounds.left;
+        int dstX1 = dstL;
+        int dstX2 = dstR;
+        int dstX3 = bounds.right;
 
-        float dstY0 = bounds.top;
-        float dstY1 = dstT;
-        float dstY2 = dstB;
-        float dstY3 = bounds.bottom;
+        int dstY0 = bounds.top;
+        int dstY1 = dstT;
+        int dstY2 = dstB;
+        int dstY3 = bounds.bottom;
 
         // 1. Top-Left
         drawSlice(canvas, srcX0, srcY0, srcX1, srcY1, dstX0, dstY0, dstX1, dstY1);
@@ -246,7 +302,7 @@ public class Ao3CardShadowDrawable extends Drawable {
     }
 
     private void drawSlice(Canvas canvas, int sl, int st, int sr, int sb,
-                           float dl, float dt, float dr, float db) {
+                           int dl, int dt, int dr, int db) {
         if (sr <= sl || sb <= st || dr <= dl || db <= dt) return;
         srcRect.set(sl, st, sr, sb);
         dstRect.set(dl, dt, dr, db);

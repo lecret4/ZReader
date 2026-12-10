@@ -10,6 +10,7 @@ import io.github.lecret4.zreader.storage.IStorageService;
 import io.github.lecret4.zreader.storage.StorageManager;
 import io.github.lecret4.zreader.translation.model.TranslationConstants;
 import io.github.lecret4.zreader.util.AppServices;
+import io.github.lecret4.zreader.util.TranslationUtils;
 
 import java.util.Collections;
 import java.util.List;
@@ -225,7 +226,7 @@ public class TranslationRepository {
     @Nullable
     public String getTranslatedTag(@Nullable SettingManager settings, @Nullable SettingContext settingCtx, @Nullable String tag) {
         if (tag == null) return null;
-        String targetLang = (settings != null) ? settings.get(SettingKey.TRANS_TARGET_LANG, String.class, settingCtx, "zh-CN") : "zh-CN";
+        String targetLang = TranslationUtils.resolveEffectiveTargetLanguageCode(settings, settingCtx);
         return getTranslation(tag, TranslationConstants.GLOBAL_WORK_ID, targetLang, null);
     }
 

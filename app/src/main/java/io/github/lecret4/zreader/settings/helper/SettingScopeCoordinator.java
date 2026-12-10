@@ -414,6 +414,7 @@ public class SettingScopeCoordinator {
         int xOffset = (int) (-130 * density);
         int yOffset = (int) (4 * density);
         scopePopupWindow.showAsDropDown(anchor, xOffset, yOffset);
+        io.github.lecret4.zreader.common.ui.AppBrightnessHelper.applyToRootView(context, popupView);
     }
 
     private void applyPopupTheme(View popupView, ThemePalette palette) {
@@ -496,11 +497,24 @@ public class SettingScopeCoordinator {
         }
     }
 
+    private SettingContext cachedEffectiveContext;
+    private long cachedEffectiveRevision = -1L;
+    private LevelSettings cachedEffectiveSettings;
+
     /**
      * 根据当前选中的作用域解析最终生效的配置
      */
     public LevelSettings getEffectiveSettings() {
-        return settingsManager.getEffectiveSettings(getCurrentSettingContext());
+        SettingContext ctx = getCurrentSettingContext();
+        long rev = settingsManager.getRevision(ctx);
+        if (cachedEffectiveSettings != null && cachedEffectiveRevision == rev && ctx.equals(cachedEffectiveContext)) {
+            return cachedEffectiveSettings;
+        }
+        LevelSettings fresh = settingsManager.getEffectiveSettings(ctx);
+        cachedEffectiveContext = ctx;
+        cachedEffectiveRevision = rev;
+        cachedEffectiveSettings = fresh;
+        return fresh;
     }
 
     public void setBookTarget(Uri uri, String title) {

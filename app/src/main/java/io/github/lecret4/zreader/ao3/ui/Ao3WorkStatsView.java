@@ -1,6 +1,7 @@
 package io.github.lecret4.zreader.ao3.ui;
 
 import android.content.Context;
+import android.graphics.Typeface;
 import android.text.Layout;
 import android.text.SpannableStringBuilder;
 import android.text.Spanned;
@@ -18,6 +19,7 @@ import androidx.annotation.Nullable;
 import io.github.lecret4.zreader.ao3.data.Ao3WorkItem;
 import io.github.lecret4.zreader.settings.SettingManager;
 import io.github.lecret4.zreader.settings.definition.SettingKey;
+import io.github.lecret4.zreader.settings.font.CustomFontManager;
 import io.github.lecret4.zreader.settings.model.SettingContext;
 import io.github.lecret4.zreader.translation.dictionary.StaticDictionary;
 import io.github.lecret4.zreader.util.AppServices;
@@ -45,13 +47,22 @@ public class Ao3WorkStatsView extends LinearLayout {
     private TextView tvLine2;
 
     private int mLastAppliedWidth = 0;
+    private float mMaxSp = MAX_SP;
+    private float mFontWeight = CustomFontManager.FONT_WEIGHT_DEFAULT;
+    private float mLetterSpacing = 0.0f;
+    private Typeface mTypeface = Typeface.DEFAULT;
+    private boolean mWeightAppliedNatively = true;
 
     private String mLabelLang = "Language: ";
     private String mLanguage = "English";
     private String mLabelWords = "Words: ";
     private String mWords = "0";
+    private String mLabelWorks = "Works: ";
+    private String mWorksCount = "0";
     private String mLabelChapters = "Chapters: ";
     private String mChapters = "1/1";
+
+    private boolean mIsSeriesCard = false;
 
     private String mLabelComments = "Comments: ";
     private String mComments = "0";
@@ -108,25 +119,86 @@ public class Ao3WorkStatsView extends LinearLayout {
         addView(tvLine2, lp2);
     }
 
-    public void setStats(@NonNull Ao3WorkItem work, int textColor) {
+    public void setStats(@NonNull Ao3WorkItem work, int textColor,
+                         @Nullable io.github.lecret4.zreader.ao3.data.Ao3CardRenderConfig config) {
+        if (work.isSeriesCard()) {
+            setSeriesStats(work.getWordsFormatted(), work.getSeriesWorksCount(), work.getBookmarksFormatted(), textColor, config);
+            return;
+        }
         setStats(work.getLanguage(), work.getWordsFormatted(), work.getChapterProgress(),
                  work.getCommentsFormatted(), work.getKudosFormatted(),
-                 work.getBookmarksFormatted(), work.getHitsFormatted(), textColor);
+                 work.getBookmarksFormatted(), work.getHitsFormatted(), textColor, config);
+    }
+
+    public void setSeriesStats(String words, int worksCount, String bookmarks,
+                               int textColor,
+                               @Nullable io.github.lecret4.zreader.ao3.data.Ao3CardRenderConfig config) {
+        this.mIsSeriesCard = true;
+        tvLine1.setTextColor(textColor);
+        tvLine2.setVisibility(GONE);
+
+        if (config == null) {
+            config = io.github.lecret4.zreader.ao3.data.Ao3CardRenderConfig.get(AppServices.getSettingManager());
+        }
+        android.content.Context ctx = getContext();
+        mMaxSp = Math.max(1.0f, config.statsSize);
+        mFontWeight = config.cardFontWeight;
+        mLetterSpacing = config.cardLetterSpacing;
+        CustomFontManager.ResolvedFont resolvedFont = CustomFontManager.resolveFont(ctx, config.cardFontId, mFontWeight);
+        mTypeface = resolvedFont.typeface;
+        mWeightAppliedNatively = resolvedFont.weightAppliedNatively;
+        tvLine1.setLetterSpacing(mLetterSpacing);
+
+        boolean translateStats = "TRANSLATION".equalsIgnoreCase(config.statsPresentation);
+        String statsTargetLang = translateStats ? config.targetLang : null;
+
+        this.mLabelWords = translateStats
+                ? io.github.lecret4.zreader.common.text.UiText.res(io.github.lecret4.zreader.R.string.ao3_stats_label_words).resolveForLanguage(ctx, statsTargetLang)
+                : "Words: ";
+        this.mWords = (words != null && !words.trim().isEmpty()) ? words.trim() : "0";
+        this.mLabelWorks = translateStats
+                ? io.github.lecret4.zreader.common.text.UiText.res(io.github.lecret4.zreader.R.string.ao3_stats_label_works).resolveForLanguage(ctx, statsTargetLang)
+                : "Works: ";
+        this.mWorksCount = String.format(java.util.Locale.US, "%,d", Math.max(0, worksCount));
+        this.mLabelBookmarks = translateStats
+                ? io.github.lecret4.zreader.common.text.UiText.res(io.github.lecret4.zreader.R.string.ao3_stats_label_bookmarks).resolveForLanguage(ctx, statsTargetLang)
+                : "Bookmarks: ";
+        this.mBookmarks = (bookmarks != null && !bookmarks.trim().isEmpty()) ? bookmarks.trim() : "0";
+
+        if (sLastAvailableWidth > 0) {
+            mLastAppliedWidth = sLastAvailableWidth;
+            applyStatsLayout(sLastAvailableWidth);
+        } else {
+            mLastAppliedWidth = 0;
+            applyStatsLayout(0);
+        }
     }
 
     public void setStats(String language, String words, String chapters,
                          String comments, String kudos, String bookmarks, String hits,
-                         int textColor) {
+                         int textColor,
+                         @Nullable io.github.lecret4.zreader.ao3.data.Ao3CardRenderConfig config) {
+        this.mIsSeriesCard = false;
+        tvLine2.setVisibility(VISIBLE);
         tvLine1.setTextColor(textColor);
         tvLine2.setTextColor(textColor);
 
-        SettingManager sm = AppServices.getSettingManager();
-        String statsPresentation = (sm != null) ? sm.get(SettingKey.AO3_CARD_STATS_PRESENTATION, String.class, "ORIGINAL") : "ORIGINAL";
-        boolean translateStats = "TRANSLATION".equalsIgnoreCase(statsPresentation);
-        String statsTargetLang = translateStats
-                ? ((sm != null) ? sm.get(SettingKey.TRANS_TARGET_LANG, String.class, SettingContext.workInfo(), "zh-CN") : "zh-CN")
-                : null;
+        if (config == null) {
+            config = io.github.lecret4.zreader.ao3.data.Ao3CardRenderConfig.get(AppServices.getSettingManager());
+        }
         android.content.Context ctx = getContext();
+        mMaxSp = Math.max(1.0f, config.statsSize);
+        mFontWeight = config.cardFontWeight;
+        mLetterSpacing = config.cardLetterSpacing;
+        CustomFontManager.ResolvedFont resolvedFont = CustomFontManager.resolveFont(ctx, config.cardFontId, mFontWeight);
+        mTypeface = resolvedFont.typeface;
+        mWeightAppliedNatively = resolvedFont.weightAppliedNatively;
+        tvLine1.setLetterSpacing(mLetterSpacing);
+        tvLine2.setLetterSpacing(mLetterSpacing);
+
+        String statsPresentation = config.statsPresentation;
+        boolean translateStats = "TRANSLATION".equalsIgnoreCase(statsPresentation);
+        String statsTargetLang = translateStats ? config.targetLang : null;
 
         this.mLabelLang = translateStats
                 ? io.github.lecret4.zreader.common.text.UiText.res(io.github.lecret4.zreader.R.string.ao3_stats_label_language).resolveForLanguage(ctx, statsTargetLang)
@@ -241,30 +313,94 @@ public class Ao3WorkStatsView extends LinearLayout {
         return sb2;
     }
 
+    private SpannableStringBuilder buildSeriesLine1(String labelWords, String words,
+                                                    String labelWorks, String worksCount,
+                                                    String labelBookmarks, String bookmarks,
+                                                    String sep) {
+        SpannableStringBuilder sb = new SpannableStringBuilder();
+        sb.append(labelWords).append(words);
+        sb.append(sep);
+        sb.append(labelWorks);
+        int wStart = sb.length();
+        sb.append(worksCount);
+        sb.setSpan(new UnderlineSpan(), wStart, sb.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        sb.append(sep);
+        sb.append(labelBookmarks);
+        int bStart = sb.length();
+        sb.append(bookmarks);
+        sb.setSpan(new UnderlineSpan(), bStart, sb.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        return sb;
+    }
+
     private void applyStatsLayout(int availableWidth) {
         float density = getResources().getDisplayMetrics().density;
         float scaledDensity = getResources().getDisplayMetrics().scaledDensity;
-        float maxPx = MAX_SP * scaledDensity;
-        float minPx = MIN_SP * scaledDensity;
+        float targetMaxSp = Math.max(1.0f, mMaxSp);
+        float targetMinSp = Math.min(targetMaxSp, MIN_SP);
+        float maxPx = targetMaxSp * scaledDensity;
+        float minPx = targetMinSp * scaledDensity;
 
         float safetyBuffer = 2f * density;
         float usableWidth = Math.max(0, availableWidth - safetyBuffer);
 
         String baseSep = buildSpaces(BASE_SPACE_COUNT);
+        if (mIsSeriesCard) {
+            SpannableStringBuilder sbSeriesBase = buildSeriesLine1(
+                    mLabelWords, mWords, mLabelWorks, mWorksCount, mLabelBookmarks, mBookmarks, baseSep);
+            if (usableWidth <= 0) {
+                tvLine1.setText(sbSeriesBase);
+                applyLinesStyle(maxPx);
+                return;
+            }
+            TextPaint paint = new TextPaint(tvLine1.getPaint());
+            paint.setTypeface(mTypeface);
+            paint.setLetterSpacing(mLetterSpacing);
+            paint.setTextSize(maxPx);
+            float wBase = measureLineWidth(paint, sbSeriesBase);
+            if (wBase <= usableWidth) {
+                float spaceWidth = measureLineWidth(paint, "\u00A0");
+                int spaces = BASE_SPACE_COUNT;
+                float surplus = usableWidth - wBase;
+                if (surplus > usableWidth * 0.15f && spaceWidth > 0) {
+                    int extra = Math.round((surplus * 0.35f) / (2f * spaceWidth));
+                    spaces = Math.min(MAX_SPACE_COUNT, BASE_SPACE_COUNT + Math.max(0, extra));
+                }
+                SpannableStringBuilder sb = (spaces == BASE_SPACE_COUNT) ? sbSeriesBase
+                        : buildSeriesLine1(mLabelWords, mWords, mLabelWorks, mWorksCount, mLabelBookmarks, mBookmarks, buildSpaces(spaces));
+                while (measureLineWidth(paint, sb) > usableWidth && spaces > BASE_SPACE_COUNT) {
+                    spaces--;
+                    sb = buildSeriesLine1(mLabelWords, mWords, mLabelWorks, mWorksCount, mLabelBookmarks, mBookmarks, buildSpaces(spaces));
+                }
+                tvLine1.setText(sb);
+                applyLinesStyle(maxPx);
+            } else {
+                tvLine1.setText(sbSeriesBase);
+                float targetPx = maxPx * (usableWidth / wBase);
+                paint.setTextSize(targetPx);
+                while (measureLineWidth(paint, sbSeriesBase) > usableWidth && targetPx > minPx) {
+                    targetPx -= 0.5f;
+                    paint.setTextSize(targetPx);
+                }
+                if (targetPx < minPx) {
+                    targetPx = minPx;
+                }
+                applyLinesStyle(targetPx);
+            }
+            return;
+        }
         SpannableStringBuilder sb1Base = buildLine1(mLabelLang, mLanguage, mLabelWords, mWords, mLabelChapters, mChapters, baseSep);
         SpannableStringBuilder sb2Base = buildLine2(mLabelComments, mComments, mLabelKudos, mKudos, mLabelBookmarks, mBookmarks, mLabelHits, mHits, baseSep);
 
         if (usableWidth <= 0) {
             tvLine1.setText(sb1Base);
             tvLine2.setText(sb2Base);
-            if (Math.abs(tvLine1.getTextSize() - maxPx) > 0.1f) {
-                tvLine1.setTextSize(TypedValue.COMPLEX_UNIT_PX, maxPx);
-                tvLine2.setTextSize(TypedValue.COMPLEX_UNIT_PX, maxPx);
-            }
+            applyLinesStyle(maxPx);
             return;
         }
 
         TextPaint paint = new TextPaint(tvLine1.getPaint());
+        paint.setTypeface(mTypeface);
+        paint.setLetterSpacing(mLetterSpacing);
         paint.setTextSize(maxPx);
 
         float w1Base = measureLineWidth(paint, sb1Base);
@@ -305,11 +441,7 @@ public class Ao3WorkStatsView extends LinearLayout {
 
             tvLine1.setText(sb1);
             tvLine2.setText(sb2);
-
-            if (Math.abs(tvLine1.getTextSize() - maxPx) > 0.1f) {
-                tvLine1.setTextSize(TypedValue.COMPLEX_UNIT_PX, maxPx);
-                tvLine2.setTextSize(TypedValue.COMPLEX_UNIT_PX, maxPx);
-            }
+            applyLinesStyle(maxPx);
         } else {
             // 文本宽度超过可用空间，维持基准 4 空格间距，等比下调统一字号
             tvLine1.setText(sb1Base);
@@ -326,12 +458,19 @@ public class Ao3WorkStatsView extends LinearLayout {
             if (targetPx < minPx) {
                 targetPx = minPx;
             }
-
-            if (Math.abs(tvLine1.getTextSize() - targetPx) > 0.1f) {
-                tvLine1.setTextSize(TypedValue.COMPLEX_UNIT_PX, targetPx);
-                tvLine2.setTextSize(TypedValue.COMPLEX_UNIT_PX, targetPx);
-            }
+            applyLinesStyle(targetPx);
         }
+    }
+
+    private void applyLinesStyle(float textSizePx) {
+        if (Math.abs(tvLine1.getTextSize() - textSizePx) > 0.1f) {
+            tvLine1.setTextSize(TypedValue.COMPLEX_UNIT_PX, textSizePx);
+            tvLine2.setTextSize(TypedValue.COMPLEX_UNIT_PX, textSizePx);
+        }
+        tvLine1.setLetterSpacing(mLetterSpacing);
+        tvLine2.setLetterSpacing(mLetterSpacing);
+        CustomFontManager.applyFont(tvLine1, mTypeface, Typeface.NORMAL, mFontWeight, mWeightAppliedNatively);
+        CustomFontManager.applyFont(tvLine2, mTypeface, Typeface.NORMAL, mFontWeight, mWeightAppliedNatively);
     }
 
     private float measureLineWidth(TextPaint paint, @Nullable CharSequence text) {

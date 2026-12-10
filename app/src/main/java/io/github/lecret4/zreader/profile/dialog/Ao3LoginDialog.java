@@ -9,6 +9,8 @@ import android.graphics.Typeface;
 import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.GradientDrawable;
 import android.net.Uri;
+import android.os.Handler;
+import android.os.Looper;
 import android.util.Log;
 import android.view.Gravity;
 import android.view.View;
@@ -44,6 +46,9 @@ import io.github.lecret4.zreader.theme.ThemePalette;
 import org.json.JSONObject;
 import org.json.JSONTokener;
 
+import java.util.LinkedHashSet;
+import java.util.Set;
+
 /**
  * AO3 内置 WebView 登录对话框 (Ao3LoginDialog)
  * 职责：
@@ -56,6 +61,149 @@ public class Ao3LoginDialog {
 
     private static final String TAG = "Ao3LoginDialog";
     private static final String LOGIN_URL = "https://archiveofourown.org/users/login";
+    private static final long POLL_INTERVAL_MS = 1000L;
+
+    private static final String LOGIN_STATE_CHECK_JS =
+            "(function() {" +
+            "  var title = document.title || '';" +
+            "  var bodyText = document.body ? (document.body.innerText || '') : '';" +
+            "  var isChallenge = typeof window._cf_chl_opt !== 'undefined' ||" +
+            "      typeof window.turnstile !== 'undefined' ||" +
+            "      !!document.querySelector('script[src*=\"cdn-cgi/challenge-platform\"], script[src*=\"challenges.cloudflare.com\"], iframe[src*=\"challenges.cloudflare.com\"], iframe[src*=\"challenge-platform\"], #challenge-stage, #challenge-form, #challenge-running, #challenge-spinner, #turnstile-wrapper, .cf-turnstile') ||" +
+            "      title.indexOf('Just a moment') !== -1 ||" +
+            "      title.indexOf('Shields are up') !== -1 ||" +
+            "      title.indexOf('Attention Required') !== -1 ||" +
+            "      (bodyText && (bodyText.indexOf('Verifying you are human') !== -1 || bodyText.indexOf('Verify you are human') !== -1));" +
+            "  var greeting = document.querySelector('#greeting, li.user.dropdown');" +
+            "  var logoutLink = document.querySelector('#greeting a[href*=\"/users/logout\"], #greeting form[action*=\"/users/logout\"], #header a[href*=\"/users/logout\"], #header form[action*=\"/users/logout\"], a[href*=\"/users/logout\"], form[action*=\"/users/logout\"]');" +
+            "  if (!logoutLink && greeting) {" +
+            "    var gBtns = greeting.querySelectorAll('a, button, input[type=\"submit\"]');" +
+            "    for (var k = 0; k < gBtns.length; k++) {" +
+            "      var lbl = (gBtns[k].innerText || gBtns[k].textContent || gBtns[k].value || '').trim().toLowerCase();" +
+            "      if (lbl === 'log out' || lbl === 'sign out') {" +
+            "        logoutLink = gBtns[k];" +
+            "        break;" +
+            "      }" +
+            "    }" +
+            "  }" +
+            "  var hasLogout = !!logoutLink;" +
+            "  var user = '';" +
+            "  var blacklist = ['password', 'login', 'logout', 'new', 'edit', 'sign_in', 'sign_up', 'users', 'sessions', 'confirm_logout'];" +
+            "  function isAllowedUser(u) {" +
+            "    if (!u) return false;" +
+            "    var clean = u.trim();" +
+            "    if (!clean) return false;" +
+            "    return blacklist.indexOf(clean.toLowerCase()) === -1;" +
+            "  }" +
+            "  var meta = document.querySelector('meta[name=\"current-user\"]');" +
+            "  if (meta && meta.getAttribute('content') && isAllowedUser(meta.getAttribute('content'))) {" +
+            "    user = meta.getAttribute('content').trim();" +
+            "  }" +
+            "  function extractFromAnchors(root) {" +
+            "    if (!root) return '';" +
+            "    var anchors = root.querySelectorAll('a[href*=\"/users/\"]');" +
+            "    for (var i = 0; i < anchors.length; i++) {" +
+            "      var a = anchors[i];" +
+            "      if (a.closest && a.closest('#login, #small_login')) continue;" +
+            "      var href = a.getAttribute('href') || '';" +
+            "      var mHref = href.match(/\\/users\\/([^/?#]+)/);" +
+            "      if (mHref) {" +
+            "        var candidate = '';" +
+            "        try { candidate = decodeURIComponent(mHref[1]).trim(); } catch (e) { candidate = mHref[1].trim(); }" +
+            "        if (isAllowedUser(candidate)) return candidate;" +
+            "      }" +
+            "      var rawText = (a.innerText || a.textContent || '').trim();" +
+            "      var mGreet = rawText.match(/\\bHi,\\s*([^!\\r\\n]+?)(?:!|\\r|\\n|$)/i);" +
+            "      if (mGreet && isAllowedUser(mGreet[1])) return mGreet[1].trim();" +
+            "    }" +
+            "    return '';" +
+            "  }" +
+            "  if (!user && greeting) user = extractFromAnchors(greeting);" +
+            "  if (!user && greeting) {" +
+            "    var gText = (greeting.innerText || greeting.textContent || '').trim();" +
+            "    var mText = gText.match(/\\bHi,\\s*([^!\\r\\n]+?)(?:!|\\r|\\n|$)/i);" +
+            "    if (mText && isAllowedUser(mText[1])) user = mText[1].trim();" +
+            "  }" +
+            "  if (!user && hasLogout) {" +
+            "    user = extractFromAnchors(document.querySelector('#header'));" +
+            "  }" +
+            "  var pathname = (window.location.pathname || '').replace(/\\/+$/, '');" +
+            "  if (!user && hasLogout) {" +
+            "    var mPath = pathname.match(/^\\/users\\/([^/?#]+)/);" +
+            "    if (mPath) {" +
+            "      var pUser = '';" +
+            "      try { pUser = decodeURIComponent(mPath[1]).trim(); } catch (e) { pUser = mPath[1].trim(); }" +
+            "      if (isAllowedUser(pUser)) user = pUser;" +
+            "    }" +
+            "  }" +
+            "  var isLoginPath = /^\\/users\\/(?:login|sign_in)$/i.test(pathname) || /^\\/login$/i.test(pathname);" +
+            "  var hasMainLoginForm = !!document.querySelector('#main form[action*=\"/users/login\"], #login form[action*=\"/users/login\"], form#new_user[action*=\"/users/login\"]');" +
+            "  var hasHeaderLoginBox = !!document.querySelector('#header #login, #header #small_login');" +
+            "  var authenticated = !isChallenge && (!isLoginPath || (hasLogout && !hasMainLoginForm)) && (hasLogout || (!!greeting && !hasHeaderLoginBox)) && !!user;" +
+            "  return JSON.stringify({ authenticated: authenticated, user: user, hasLogout: hasLogout, isLogin: isLoginPath && !hasLogout, isChallenge: isChallenge });" +
+            "})();";
+
+    public static final class LoginEvalState {
+        public final boolean authenticated;
+        @NonNull
+        public final String username;
+        public final boolean isLogin;
+        public final boolean isChallenge;
+
+        public LoginEvalState(boolean authenticated, @NonNull String username, boolean isLogin, boolean isChallenge) {
+            this.authenticated = authenticated;
+            this.username = username;
+            this.isLogin = isLogin;
+            this.isChallenge = isChallenge;
+        }
+    }
+
+    @NonNull
+    public static LoginEvalState parseLoginEvalResult(@Nullable String jsonResult) {
+        if (jsonResult == null || jsonResult.isEmpty() || "null".equals(jsonResult)) {
+            return new LoginEvalState(false, "", false, false);
+        }
+        try {
+            Object parsed = new JSONTokener(jsonResult).nextValue();
+            JSONObject obj = (parsed instanceof JSONObject)
+                    ? (JSONObject) parsed
+                    : new JSONObject(String.valueOf(parsed));
+            boolean authenticated = obj.optBoolean("authenticated", false);
+            String cleanUser = obj.optString("user", "").trim();
+            boolean isLogin = obj.optBoolean("isLogin", false);
+            boolean isChallenge = obj.optBoolean("isChallenge", false);
+            if (!Ao3SessionManager.isValidUsername(cleanUser)) {
+                cleanUser = "";
+                authenticated = false;
+            }
+            return new LoginEvalState(authenticated, cleanUser, isLogin, isChallenge);
+        } catch (Exception e) {
+            try {
+                Log.w(TAG, "Failed parsing login evaluation result: " + jsonResult, e);
+            } catch (Throwable ignored) {}
+            return new LoginEvalState(false, "", false, false);
+        }
+    }
+
+    @NonNull
+    static Set<String> collectSyncCandidateUrls(@Nullable String currentUrl) {
+        Set<String> urls = new LinkedHashSet<>();
+        urls.add("https://archiveofourown.org");
+        if (currentUrl != null && !currentUrl.trim().isEmpty()) {
+            try {
+                Uri uri = Uri.parse(currentUrl.trim());
+                String scheme = uri.getScheme();
+                String host = uri.getHost();
+                if (("http".equalsIgnoreCase(scheme) || "https".equalsIgnoreCase(scheme))
+                        && host != null
+                        && (host.endsWith("archiveofourown.org") || host.endsWith("transformativeworks.org"))) {
+                    urls.add(currentUrl.trim());
+                    urls.add("https://" + host);
+                }
+            } catch (Throwable ignored) {}
+        }
+        return urls;
+    }
 
     public interface LoginCallback {
         void onSuccess(@NonNull String username);
@@ -167,6 +315,7 @@ public class Ao3LoginDialog {
             window.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
             window.setGravity(Gravity.CENTER);
             window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
+            io.github.lecret4.zreader.common.ui.AppBrightnessHelper.applyToWindow(activity, window);
         }
 
         // 配置 WebSettings
@@ -184,111 +333,60 @@ public class Ao3LoginDialog {
         IStorageService storage = StorageManager.getInstance(activity);
         storage.prepareWebViewCookies(webView);
 
-        // 先将底层已有默认或防盾 Cookie 同步到 WebKit
-        Ao3CookieManager.getInstance(activity).syncToWebKit();
+        // 打开登录页前仅保留防盾等非会话 Cookie，清理旧 guest/过期会话 Cookie 以防与新登录 Cookie 冲突
+        Ao3CookieManager.getInstance(activity).prepareWebKitForLogin();
 
+        final Handler mainHandler = new Handler(Looper.getMainLooper());
         final boolean[] isCompleted = {false};
+        final boolean[] isAutoEvalInFlight = {false};
         final boolean[] hasRetriedCookieSync = {false};
 
         Runnable[] syncActionHolder = new Runnable[1];
         java.util.function.Consumer<Boolean> performSync = (isManualClick) -> {
-            if (isCompleted[0] || !dialog.isShowing()) return;
-
-            storage.flushWebKitCookies();
-
-            Ao3CookieManager ao3CookieManager = Ao3CookieManager.getInstance(activity);
-            ao3CookieManager.syncFromWebKit("https://archiveofourown.org");
-            String currentUrl = webView.getUrl();
-            if (currentUrl != null && currentUrl.contains("archiveofourown.org")) {
-                ao3CookieManager.syncFromWebKit(currentUrl);
+            if (isCompleted[0] || !dialog.isShowing() || activity.isFinishing() || activity.isDestroyed()) {
+                return;
+            }
+            final boolean manual = Boolean.TRUE.equals(isManualClick);
+            if (!manual) {
+                if (isAutoEvalInFlight[0]) {
+                    return;
+                }
+                isAutoEvalInFlight[0] = true;
             }
 
-            // 提取用户名与登录特征（优先 meta -> /users/<name> 链接 -> 问候语文本）
             webView.evaluateJavascript(
-                    "(function() {" +
-                    "  var greeting = document.querySelector('#greeting, li.user.dropdown');" +
-                    "  var logoutLink = document.querySelector('a[href*=\"/users/logout\"], form[action*=\"/users/logout\"]');" +
-                    "  var hasLogout = !!logoutLink;" +
-                    "  var user = '';" +
-                    "  var blacklist = ['password', 'login', 'logout', 'new', 'edit', 'sign_in', 'sign_up', 'users'];" +
-                    "  var meta = document.querySelector('meta[name=\"current-user\"]');" +
-                    "  if (meta && meta.getAttribute('content')) {" +
-                    "    var mVal = meta.getAttribute('content').trim();" +
-                    "    if (mVal && blacklist.indexOf(mVal.toLowerCase()) === -1) user = mVal;" +
-                    "  }" +
-                    "  if (!user && greeting) {" +
-                    "    var anchors = greeting.querySelectorAll('a[href*=\"/users/\"]');" +
-                    "    for (var i = 0; i < anchors.length; i++) {" +
-                    "      var a = anchors[i];" +
-                    "      var href = a.getAttribute('href') || '';" +
-                    "      var mHref = href.match(/\\/users\\/([^/?#]+)/);" +
-                    "      var candidate = '';" +
-                    "      if (mHref) {" +
-                    "        try { candidate = decodeURIComponent(mHref[1]).trim(); } catch (e) { candidate = mHref[1].trim(); }" +
-                    "      }" +
-                    "      if (candidate && blacklist.indexOf(candidate.toLowerCase()) === -1) {" +
-                    "        user = candidate;" +
-                    "        break;" +
-                    "      }" +
-                    "      var rawText = (a.innerText || a.textContent || '').trim();" +
-                    "      var mGreet = rawText.match(/Hi,\\s*([^\\s!]+)/i);" +
-                    "      if (mGreet) {" +
-                    "        var gVal = mGreet[1].trim();" +
-                    "        if (gVal && blacklist.indexOf(gVal.toLowerCase()) === -1) {" +
-                    "          user = gVal;" +
-                    "          break;" +
-                    "        }" +
-                    "      }" +
-                    "    }" +
-                    "  }" +
-                    "  var isLogin = window.location.pathname.indexOf('/users/login') !== -1 || window.location.pathname.indexOf('/users/sign_in') !== -1;" +
-                    "  var hasLoginLink = !!document.querySelector('#login a[href*=\"/users/login\"], #header a[href*=\"/users/login\"]');" +
-                    "  var authenticated = (hasLogout || (!!greeting && !hasLoginLink)) && !!user;" +
-                    "  return JSON.stringify({ authenticated: authenticated, user: user, hasLogout: hasLogout, isLogin: isLogin });" +
-                    "})();",
+                    LOGIN_STATE_CHECK_JS,
                     jsonResult -> {
-                        if (isCompleted[0] || !dialog.isShowing()) return;
-
-                        boolean authenticated = false;
-                        String cleanUser = "";
-                        boolean isLogin = false;
-                        if (jsonResult != null && !jsonResult.equals("null") && !jsonResult.isEmpty()) {
-                            try {
-                                String unescaped = jsonResult.startsWith("\"") && jsonResult.endsWith("\"")
-                                        ? new JSONTokener(jsonResult).nextValue().toString()
-                                        : jsonResult;
-                                JSONObject obj = new JSONObject(unescaped);
-                                authenticated = obj.optBoolean("authenticated", false);
-                                cleanUser = obj.optString("user", "").trim();
-                                isLogin = obj.optBoolean("isLogin", false);
-                            } catch (Exception ignored) {}
+                        if (!manual) {
+                            isAutoEvalInFlight[0] = false;
+                        }
+                        if (isCompleted[0] || !dialog.isShowing() || activity.isFinishing() || activity.isDestroyed()) {
+                            return;
                         }
 
-                        if (!Ao3SessionManager.isValidUsername(cleanUser)) {
-                            cleanUser = "";
-                            authenticated = false;
-                        }
+                        LoginEvalState state = parseLoginEvalResult(jsonResult);
+                        if (!state.isChallenge && !state.isLogin && state.authenticated && !state.username.isEmpty()) {
+                            storage.flushWebKitCookies();
+                            Ao3CookieManager ao3CookieManager = Ao3CookieManager.getInstance(activity);
+                            String currentUrl = webView.getUrl();
+                            boolean hasSessionCookie = ao3CookieManager.commitLoginCookiesFromWebKit(
+                                    collectSyncCandidateUrls(currentUrl));
 
-                        // 再次确认 WebKit 已经写入核心登录态 Cookie (_otwarchive_session)
-                        storage.flushWebKitCookies();
-                        ao3CookieManager.syncFromWebKit("https://archiveofourown.org");
-                        boolean hasSessionCookie = ao3CookieManager.hasSessionCookie();
-
-                        if (!isLogin && authenticated && !cleanUser.isEmpty() && hasSessionCookie) {
-                            isCompleted[0] = true;
-                            Ao3SessionManager.getInstance(activity).updateUsername(cleanUser);
-                            try {
-                                if (dialog.isShowing()) dialog.dismiss();
-                            } catch (Exception ignored) {}
-                            callback.onSuccess(cleanUser);
-                        } else if (!isLogin && authenticated && !cleanUser.isEmpty() && !hasSessionCookie) {
-                            if (Boolean.TRUE.equals(isManualClick)) {
+                            if (hasSessionCookie) {
+                                isCompleted[0] = true;
+                                mainHandler.removeCallbacksAndMessages(null);
+                                Ao3SessionManager.getInstance(activity).updateUsername(state.username);
+                                try {
+                                    if (dialog.isShowing()) dialog.dismiss();
+                                } catch (Exception ignored) {}
+                                callback.onSuccess(state.username);
+                            } else if (manual) {
                                 Toast.makeText(activity, R.string.ao3_login_cookie_missing_toast, Toast.LENGTH_SHORT).show();
                             } else if (!hasRetriedCookieSync[0] && syncActionHolder[0] != null) {
                                 hasRetriedCookieSync[0] = true;
-                                webView.postDelayed(syncActionHolder[0], 350L);
+                                mainHandler.postDelayed(syncActionHolder[0], 350L);
                             }
-                        } else if (Boolean.TRUE.equals(isManualClick)) {
+                        } else if (manual) {
                             Toast.makeText(activity, R.string.ao3_login_not_logged_in_toast, Toast.LENGTH_SHORT).show();
                         } else {
                             Log.d(TAG, "Waiting for user to submit login on AO3...");
@@ -297,6 +395,19 @@ public class Ao3LoginDialog {
             );
         };
         syncActionHolder[0] = () -> performSync.accept(false);
+
+        Runnable pollRunnable = new Runnable() {
+            @Override
+            public void run() {
+                if (isCompleted[0] || !dialog.isShowing() || activity.isFinishing() || activity.isDestroyed()) {
+                    return;
+                }
+                performSync.accept(false);
+                if (!isCompleted[0] && dialog.isShowing()) {
+                    mainHandler.postDelayed(this, POLL_INTERVAL_MS);
+                }
+            }
+        };
 
         btnManualSync.setOnClickListener(v -> performSync.accept(true));
         btnCancel.setOnClickListener(v -> dialog.dismiss());
@@ -309,6 +420,15 @@ public class Ao3LoginDialog {
                     progressBar.setVisibility(View.GONE);
                 } else {
                     progressBar.setVisibility(View.VISIBLE);
+                }
+            }
+
+            @Override
+            public void onReceivedTitle(WebView view, String title) {
+                super.onReceivedTitle(view, title);
+                String url = view != null ? view.getUrl() : null;
+                if (url != null && !url.startsWith("about:")) {
+                    performSync.accept(false);
                 }
             }
         });
@@ -326,9 +446,7 @@ public class Ao3LoginDialog {
             public void onPageFinished(WebView view, String url) {
                 super.onPageFinished(view, url);
                 Log.d(TAG, "Login WebView onPageFinished: " + url);
-                Ao3CookieManager.getInstance(activity).syncFromWebKit("https://archiveofourown.org");
-
-                if (url != null && !url.contains("/users/login") && !url.contains("/users/sign_in") && !url.startsWith("about:")) {
+                if (url != null && !url.startsWith("about:")) {
                     performSync.accept(false);
                 }
             }
@@ -348,6 +466,7 @@ public class Ao3LoginDialog {
         });
 
         dialog.setOnDismissListener(d -> {
+            mainHandler.removeCallbacksAndMessages(null);
             try {
                 webView.stopLoading();
                 webView.destroy();
@@ -361,6 +480,7 @@ public class Ao3LoginDialog {
             dialog.show();
             webView.requestFocus(View.FOCUS_DOWN);
             webView.loadUrl(LOGIN_URL);
+            mainHandler.postDelayed(pollRunnable, POLL_INTERVAL_MS);
         } catch (Throwable e) {
             io.github.lecret4.zreader.log.ErrorLogManager.getInstance().recordOtherException(
                     UiText.res(R.string.error_src_ao3_login_dialog),

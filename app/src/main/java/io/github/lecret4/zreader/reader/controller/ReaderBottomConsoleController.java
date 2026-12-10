@@ -8,6 +8,7 @@ import android.graphics.drawable.GradientDrawable;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.ViewStub;
 import android.view.animation.DecelerateInterpolator;
 import android.view.inputmethod.InputMethodManager;
 import android.widget.FrameLayout;
@@ -22,6 +23,7 @@ import androidx.recyclerview.widget.RecyclerView;
 import androidx.viewpager2.widget.ViewPager2;
 
 import io.github.lecret4.zreader.R;
+import io.github.lecret4.zreader.reader.ao3.Ao3WorkDetector;
 import io.github.lecret4.zreader.reader.data.Chapter;
 import io.github.lecret4.zreader.reader.data.Document;
 import io.github.lecret4.zreader.reader.drawer.ReaderDrawerCatalogView;
@@ -57,12 +59,30 @@ public class ReaderBottomConsoleController {
         void onChapterSelected(int index, Chapter chapter);
         void onParseChaptersRequested();
         void onChangeParseRulesRequested();
-        void onFontSizeChanged(int fontSize);
+        void onBrightnessChanged(float brightnessPercent);
+        void onFontSizeChanged(float fontSize);
         void onLineSpacingChanged(float lineSpacing);
         void onParagraphSpacingChanged(int paragraphSpacing);
+        void onOrigTransSpacingChanged(float origTransSpacing);
+        void onScreenHorizontalMarginChanged(int marginDp);
+        void onParagraphIndentChanged(int indentSpaces);
+        void onFontFamilyChanged(@NonNull String fontId);
+        void onFontWeightChanged(float fontWeight);
+        void onLetterSpacingChanged(float letterSpacing);
+        void onImportFontRequested();
+        void onCustomFontsMutated(@Nullable String fallbackFontId);
         void onThemeChanged(ThemeType themeType);
+        void onThemeSettingChanged(@NonNull io.github.lecret4.zreader.settings.model.ThemeSetting themeSetting);
+        void onImportBgImageRequested();
+        void onRemoveBgImageRequested();
+        void onBgOverlayAlphaChanged(int alphaPercent);
+        void onKeepScreenOnChanged(boolean enabled);
+        void onHideStatusBarChanged(boolean enabled);
+        void onHideNavBarChanged(boolean enabled);
+        void onVolumeKeyTurnChanged(boolean enabled);
+        void onPageAnimationChanged(@NonNull io.github.lecret4.zreader.settings.model.PageAnimation pageAnimation);
+        void onCommentPreviewMaxCharsChanged(int maxChars);
         void onOpenSettingsRequested();
-        void onOpenReadingSettingsRequested();
         void onRuleUpdated();
         void onToggleTranslationRequested();
         void onTranslateEntireBookRequested();
@@ -75,105 +95,192 @@ public class ReaderBottomConsoleController {
     }
 
     private final Context context;
-    private final View bottomConsoleDock;
+    @Nullable
+    private ViewStub stubBottomConsole;
+    @Nullable
+    private View bottomConsoleDock;
     private final View drawerBackdrop;
     private final OnBottomConsoleActionListener listener;
 
     // 进度条区
-    private final LinearLayout progressSection;
-    private final View btnPrevChapter;
-    private final ImageView ivPrevCh;
-    private final TextView tvPrevCh;
-    private final SeekBar seekBarProgress;
-    private final TextView tvBottomProgressVal;
-    private final View btnNextChapter;
-    private final TextView tvNextCh;
-    private final ImageView ivNextCh;
-    private final View progressSectionDivider;
+    @Nullable private LinearLayout progressSection;
+    @Nullable private View btnPrevChapter;
+    @Nullable private ImageView ivPrevCh;
+    @Nullable private TextView tvPrevCh;
+    @Nullable private SeekBar seekBarProgress;
+    @Nullable private TextView tvBottomProgressVal;
+    @Nullable private View btnNextChapter;
+    @Nullable private TextView tvNextCh;
+    @Nullable private ImageView ivNextCh;
+    @Nullable private View progressSectionDivider;
 
-    // 抽屉视口
-    private final FrameLayout drawerViewport;
+    // 抽屉视口与懒加载占位 Stub
+    @Nullable private FrameLayout drawerViewport;
+    @Nullable private ViewStub stubSheetCatalog;
+    @Nullable private ViewStub stubSheetDisplay;
+    @Nullable private ViewStub stubSheetTranslate;
 
-    // 解耦的三大抽屉独立视图类
-    private final ReaderDrawerCatalogView catalogView;
-    private final ReaderDrawerDisplayView displayView;
-    private final View sheetTranslate;
-    private final ViewPager2 vpTranslateDrawer;
-    private final ReaderDrawerTranslateView translateView;
-    private final ReaderDrawerGlossaryView glossaryView;
+    // 解耦的三大抽屉独立视图类（按需懒加载实例化）
+    @Nullable private ReaderDrawerCatalogView catalogView;
+    @Nullable private ReaderDrawerDisplayView displayView;
+    @Nullable private View sheetTranslate;
+    @Nullable private ViewPager2 vpTranslateDrawer;
+    @Nullable private ReaderDrawerTranslateView translateView;
+    @Nullable private ReaderDrawerGlossaryView glossaryView;
 
     // 底部 4 键
-    private final View actionRowTopDivider;
-    private final View tabBtnCatalog;
-    private final ImageView ivActionCatalog;
-    private final TextView tvActionCatalog;
-    private final View indicatorTabCatalog;
+    @Nullable private View actionRowTopDivider;
+    @Nullable private View tabBtnCatalog;
+    @Nullable private ImageView ivActionCatalog;
+    @Nullable private TextView tvActionCatalog;
+    @Nullable private View indicatorTabCatalog;
 
-    private final View tabBtnDisplay;
-    private final ImageView ivActionDisplay;
-    private final TextView tvActionDisplay;
-    private final View indicatorTabDisplay;
+    @Nullable private View tabBtnDisplay;
+    @Nullable private ImageView ivActionDisplay;
+    @Nullable private TextView tvActionDisplay;
+    @Nullable private View indicatorTabDisplay;
 
-    private final View tabBtnTranslate;
-    private final ImageView ivActionTranslate;
-    private final TextView tvActionTranslate;
-    private final View indicatorTabTranslate;
+    @Nullable private View tabBtnTranslate;
+    @Nullable private ImageView ivActionTranslate;
+    @Nullable private TextView tvActionTranslate;
+    @Nullable private View indicatorTabTranslate;
 
-    private final View tabBtnSettings;
-    private final ImageView ivActionSettings;
-    private final TextView tvActionSettings;
-    private final View indicatorTabSettings;
+    @Nullable private View tabBtnSettings;
+    @Nullable private ImageView ivActionSettings;
+    @Nullable private TextView tvActionSettings;
+    @Nullable private View indicatorTabSettings;
 
-    private final View navBarSpacer;
+    @Nullable private View navBarSpacer;
 
-    // 状态
+    // 状态与延迟绑定的数据缓存
     private boolean isDockVisible = false;
     private String currentActiveTab = null;
     private boolean suppressNextGlossaryPageInit = false;
     private boolean isTranslationActive = false;
     private boolean isUserDraggingProgress = false;
     private int currentChapterIndex = 0;
+    private int cachedTotalChapters = 0;
+    private String cachedChapterTitle = "";
+    private int cachedProgressPercent = 0;
+    private int cachedNavBarHeight = 0;
     private Document currentDocument = null;
     private ReaderThemePalette currentPalette;
+    @Nullable private SettingManager cachedSettingsManager;
+    @Nullable private SettingContext cachedSettingCtx;
+    @Nullable private String cachedBookKey;
+    @Nullable private String cachedBookUri;
+    @Nullable private String cachedBookShelfId;
+    @Nullable private String cachedBookShelfName;
 
     private ValueAnimator viewportAnimator = null;
 
     public ReaderBottomConsoleController(@NonNull View root, @NonNull OnBottomConsoleActionListener listener) {
         this.context = root.getContext();
         this.listener = listener;
-
-        this.bottomConsoleDock = root.findViewById(R.id.bottom_console_dock);
         this.drawerBackdrop = root.findViewById(R.id.drawer_scrim_backdrop);
-
-        // 消费底座与抽屉空白点击，阻止误触收起抽屉
-        if (bottomConsoleDock != null) {
-            bottomConsoleDock.setClickable(true);
-            bottomConsoleDock.setFocusable(true);
-            bottomConsoleDock.setOnClickListener(v -> {});
+        if (drawerBackdrop != null) {
+            drawerBackdrop.setOnClickListener(v -> closeDrawer());
         }
 
-        // 进度区
-        this.progressSection = root.findViewById(R.id.reader_progress_section);
-        this.btnPrevChapter = root.findViewById(R.id.btn_step_prev_chapter);
-        this.ivPrevCh = root.findViewById(R.id.iv_prev_ch);
-        this.tvPrevCh = root.findViewById(R.id.tv_prev_ch);
-        this.seekBarProgress = root.findViewById(R.id.reader_progress_bar);
-        this.tvBottomProgressVal = root.findViewById(R.id.tv_bottom_progress_val);
-        this.btnNextChapter = root.findViewById(R.id.btn_step_next_chapter);
-        this.tvNextCh = root.findViewById(R.id.tv_next_ch);
-        this.ivNextCh = root.findViewById(R.id.iv_next_ch);
-        this.progressSectionDivider = root.findViewById(R.id.progress_section_divider);
+        this.stubBottomConsole = root.findViewById(R.id.stub_reader_bottom_console);
+        View existingDock = root.findViewById(R.id.bottom_console_dock);
+        if (existingDock != null) {
+            bindDockViews(existingDock);
+        }
+    }
 
-        // 抽屉视口
-        this.drawerViewport = root.findViewById(R.id.drawer_viewport);
+    private void ensureDockInflated() {
+        if (bottomConsoleDock != null || stubBottomConsole == null) {
+            return;
+        }
+        View inflated = stubBottomConsole.inflate();
+        stubBottomConsole = null;
+        if (inflated != null) {
+            bindDockViews(inflated);
+            applyCachedDockState();
+        }
+    }
+
+    private void bindDockViews(@NonNull View dock) {
+        this.bottomConsoleDock = dock;
+
+        // 消费底座空白点击，阻止误触收起抽屉
+        dock.setClickable(true);
+        dock.setFocusable(true);
+        dock.setOnClickListener(v -> {});
+
+        // 进度区
+        this.progressSection = dock.findViewById(R.id.reader_progress_section);
+        this.btnPrevChapter = dock.findViewById(R.id.btn_step_prev_chapter);
+        this.ivPrevCh = dock.findViewById(R.id.iv_prev_ch);
+        this.tvPrevCh = dock.findViewById(R.id.tv_prev_ch);
+        this.seekBarProgress = dock.findViewById(R.id.reader_progress_bar);
+        this.tvBottomProgressVal = dock.findViewById(R.id.tv_bottom_progress_val);
+        this.btnNextChapter = dock.findViewById(R.id.btn_step_next_chapter);
+        this.tvNextCh = dock.findViewById(R.id.tv_next_ch);
+        this.ivNextCh = dock.findViewById(R.id.iv_next_ch);
+        this.progressSectionDivider = dock.findViewById(R.id.progress_section_divider);
+
+        // 抽屉视口与懒加载 Stub
+        this.drawerViewport = dock.findViewById(R.id.drawer_viewport);
         if (drawerViewport != null) {
             drawerViewport.setClickable(true);
             drawerViewport.setFocusable(true);
             drawerViewport.setOnClickListener(v -> {});
         }
+        this.stubSheetCatalog = dock.findViewById(R.id.stub_sheet_catalog);
+        this.stubSheetDisplay = dock.findViewById(R.id.stub_sheet_display);
+        this.stubSheetTranslate = dock.findViewById(R.id.stub_sheet_translate);
 
-        // 实例化解耦的三大独立抽屉类
-        this.catalogView = new ReaderDrawerCatalogView(root, new ReaderDrawerCatalogView.OnCatalogActionListener() {
+        // 底部 4 键
+        this.actionRowTopDivider = dock.findViewById(R.id.action_row_top_divider);
+        this.tabBtnCatalog = dock.findViewById(R.id.tab_btn_catalog);
+        this.ivActionCatalog = dock.findViewById(R.id.iv_action_catalog);
+        this.tvActionCatalog = dock.findViewById(R.id.tv_action_catalog);
+        this.indicatorTabCatalog = dock.findViewById(R.id.indicator_tab_catalog);
+
+        this.tabBtnDisplay = dock.findViewById(R.id.tab_btn_display);
+        this.ivActionDisplay = dock.findViewById(R.id.iv_action_display);
+        this.tvActionDisplay = dock.findViewById(R.id.tv_action_display);
+        this.indicatorTabDisplay = dock.findViewById(R.id.indicator_tab_display);
+
+        this.tabBtnTranslate = dock.findViewById(R.id.tab_btn_translate);
+        this.ivActionTranslate = dock.findViewById(R.id.iv_action_translate);
+        this.tvActionTranslate = dock.findViewById(R.id.tv_action_translate);
+        this.indicatorTabTranslate = dock.findViewById(R.id.indicator_tab_translate);
+
+        this.tabBtnSettings = dock.findViewById(R.id.tab_btn_settings);
+        this.ivActionSettings = dock.findViewById(R.id.iv_action_settings);
+        this.tvActionSettings = dock.findViewById(R.id.tv_action_settings);
+        this.indicatorTabSettings = dock.findViewById(R.id.indicator_tab_settings);
+
+        this.navBarSpacer = dock.findViewById(R.id.nav_bar_spacer);
+
+        initListeners();
+    }
+
+    private void applyCachedDockState() {
+        setNavBarHeight(cachedNavBarHeight);
+        setProgress(cachedProgressPercent);
+        updateChapter(currentChapterIndex, cachedTotalChapters, cachedChapterTitle);
+        if (currentPalette != null) {
+            applyTheme(currentPalette);
+        }
+    }
+
+    private void ensureCatalogView() {
+        ensureDockInflated();
+        if (catalogView != null || bottomConsoleDock == null) {
+            return;
+        }
+        if (stubSheetCatalog != null) {
+            stubSheetCatalog.inflate();
+            stubSheetCatalog = null;
+        }
+        if (bottomConsoleDock.findViewById(R.id.sheet_catalog) == null) {
+            return;
+        }
+        this.catalogView = new ReaderDrawerCatalogView(bottomConsoleDock, new ReaderDrawerCatalogView.OnCatalogActionListener() {
             @Override
             public void onChapterSelected(int index, Chapter chapter) {
                 currentChapterIndex = index;
@@ -204,10 +311,41 @@ public class ReaderBottomConsoleController {
                 }
             }
         });
+        if (currentDocument != null) {
+            catalogView.setAo3Work(Ao3WorkDetector.isAo3Work(currentDocument));
+            catalogView.setChapters(currentDocument.getChapters(), currentChapterIndex);
+        } else {
+            catalogView.setAo3Work(false);
+        }
+        catalogView.updateChapter(currentChapterIndex, cachedTotalChapters, cachedChapterTitle);
+        if (cachedSettingsManager != null || cachedSettingCtx != null) {
+            catalogView.setScopeContext(cachedSettingsManager, cachedSettingCtx);
+        }
+        if (currentPalette != null) {
+            catalogView.applyTheme(currentPalette);
+        }
+    }
 
-        this.displayView = new ReaderDrawerDisplayView(root, new ReaderDrawerDisplayView.OnDisplayActionListener() {
+    private void ensureDisplayView() {
+        ensureDockInflated();
+        if (displayView != null || bottomConsoleDock == null) {
+            return;
+        }
+        if (stubSheetDisplay != null) {
+            stubSheetDisplay.inflate();
+            stubSheetDisplay = null;
+        }
+        if (bottomConsoleDock.findViewById(R.id.sheet_display) == null) {
+            return;
+        }
+        this.displayView = new ReaderDrawerDisplayView(bottomConsoleDock, new ReaderDrawerDisplayView.OnDisplayActionListener() {
             @Override
-            public void onFontSizeChanged(int fontSize) {
+            public void onBrightnessChanged(float brightnessPercent) {
+                if (listener != null) listener.onBrightnessChanged(brightnessPercent);
+            }
+
+            @Override
+            public void onFontSizeChanged(float fontSize) {
                 if (listener != null) listener.onFontSizeChanged(fontSize);
             }
 
@@ -222,19 +360,131 @@ public class ReaderBottomConsoleController {
             }
 
             @Override
+            public void onOrigTransSpacingChanged(float origTransSpacing) {
+                if (listener != null) listener.onOrigTransSpacingChanged(origTransSpacing);
+            }
+
+            @Override
+            public void onScreenHorizontalMarginChanged(int marginDp) {
+                if (listener != null) listener.onScreenHorizontalMarginChanged(marginDp);
+            }
+
+            @Override
+            public void onParagraphIndentChanged(int indentSpaces) {
+                if (listener != null) listener.onParagraphIndentChanged(indentSpaces);
+            }
+
+            @Override
+            public void onFontFamilyChanged(@NonNull String fontId) {
+                if (listener != null) listener.onFontFamilyChanged(fontId);
+            }
+
+            @Override
+            public void onFontWeightChanged(float fontWeight) {
+                if (listener != null) listener.onFontWeightChanged(fontWeight);
+            }
+
+            @Override
+            public void onLetterSpacingChanged(float letterSpacing) {
+                if (listener != null) listener.onLetterSpacingChanged(letterSpacing);
+            }
+
+            @Override
+            public void onImportFontRequested() {
+                if (listener != null) listener.onImportFontRequested();
+            }
+
+            @Override
+            public void onCustomFontsMutated(@Nullable String fallbackFontId) {
+                if (listener != null) listener.onCustomFontsMutated(fallbackFontId);
+            }
+
+            @Override
             public void onThemeChanged(ThemeType themeType) {
                 if (listener != null) listener.onThemeChanged(themeType);
             }
 
             @Override
-            public void onOpenSettingsRequested() {
-                closeDrawer();
-                if (listener != null) listener.onOpenReadingSettingsRequested();
+            public void onThemeSettingChanged(@NonNull io.github.lecret4.zreader.settings.model.ThemeSetting themeSetting) {
+                if (listener != null) listener.onThemeSettingChanged(themeSetting);
+            }
+
+            @Override
+            public void onImportBgImageRequested() {
+                if (listener != null) listener.onImportBgImageRequested();
+            }
+
+            @Override
+            public void onRemoveBgImageRequested() {
+                if (listener != null) listener.onRemoveBgImageRequested();
+            }
+
+            @Override
+            public void onBgOverlayAlphaChanged(int alphaPercent) {
+                if (listener != null) listener.onBgOverlayAlphaChanged(alphaPercent);
+            }
+
+            @Override
+            public void onKeepScreenOnChanged(boolean enabled) {
+                if (listener != null) listener.onKeepScreenOnChanged(enabled);
+            }
+
+            @Override
+            public void onHideStatusBarChanged(boolean enabled) {
+                if (listener != null) listener.onHideStatusBarChanged(enabled);
+            }
+
+            @Override
+            public void onHideNavBarChanged(boolean enabled) {
+                if (listener != null) listener.onHideNavBarChanged(enabled);
+            }
+
+            @Override
+            public void onVolumeKeyTurnChanged(boolean enabled) {
+                if (listener != null) listener.onVolumeKeyTurnChanged(enabled);
+            }
+
+            @Override
+            public void onPageAnimationChanged(@NonNull io.github.lecret4.zreader.settings.model.PageAnimation pageAnimation) {
+                if (listener != null) listener.onPageAnimationChanged(pageAnimation);
+            }
+
+            @Override
+            public void onCommentPreviewMaxCharsChanged(int maxChars) {
+                if (listener != null) listener.onCommentPreviewMaxCharsChanged(maxChars);
+            }
+
+            @Override
+            public void onDrawerContentHeightChanged(int targetHeightPx) {
+                if ("display".equals(currentActiveTab)) {
+                    animateViewportHeight(targetHeightPx);
+                }
             }
         });
+        if (cachedSettingsManager != null || cachedSettingCtx != null) {
+            displayView.setScopeContext(cachedSettingsManager, cachedSettingCtx);
+        } else {
+            displayView.refreshSettings();
+        }
+        if (currentPalette != null) {
+            displayView.applyTheme(currentPalette);
+        }
+    }
 
-        this.sheetTranslate = root.findViewById(R.id.sheet_translate);
-        this.vpTranslateDrawer = root.findViewById(R.id.vp_translate_drawer);
+    private void ensureTranslateDrawer() {
+        ensureDockInflated();
+        if (translateView != null || bottomConsoleDock == null) {
+            return;
+        }
+        if (stubSheetTranslate != null) {
+            stubSheetTranslate.inflate();
+            stubSheetTranslate = null;
+        }
+        this.sheetTranslate = bottomConsoleDock.findViewById(R.id.sheet_translate);
+        this.vpTranslateDrawer = bottomConsoleDock.findViewById(R.id.vp_translate_drawer);
+        if (sheetTranslate == null) {
+            return;
+        }
 
         LayoutInflater inflater = LayoutInflater.from(context);
         View translatePageView = inflater.inflate(R.layout.layout_reader_drawer_translate_page, vpTranslateDrawer, false);
@@ -329,31 +579,17 @@ public class ReaderBottomConsoleController {
             });
         }
 
-        // 底部 4 键
-        this.actionRowTopDivider = root.findViewById(R.id.action_row_top_divider);
-        this.tabBtnCatalog = root.findViewById(R.id.tab_btn_catalog);
-        this.ivActionCatalog = root.findViewById(R.id.iv_action_catalog);
-        this.tvActionCatalog = root.findViewById(R.id.tv_action_catalog);
-        this.indicatorTabCatalog = root.findViewById(R.id.indicator_tab_catalog);
-
-        this.tabBtnDisplay = root.findViewById(R.id.tab_btn_display);
-        this.ivActionDisplay = root.findViewById(R.id.iv_action_display);
-        this.tvActionDisplay = root.findViewById(R.id.tv_action_display);
-        this.indicatorTabDisplay = root.findViewById(R.id.indicator_tab_display);
-
-        this.tabBtnTranslate = root.findViewById(R.id.tab_btn_translate);
-        this.ivActionTranslate = root.findViewById(R.id.iv_action_translate);
-        this.tvActionTranslate = root.findViewById(R.id.tv_action_translate);
-        this.indicatorTabTranslate = root.findViewById(R.id.indicator_tab_translate);
-
-        this.tabBtnSettings = root.findViewById(R.id.tab_btn_settings);
-        this.ivActionSettings = root.findViewById(R.id.iv_action_settings);
-        this.tvActionSettings = root.findViewById(R.id.tv_action_settings);
-        this.indicatorTabSettings = root.findViewById(R.id.indicator_tab_settings);
-
-        this.navBarSpacer = root.findViewById(R.id.nav_bar_spacer);
-
-        initListeners();
+        if (cachedBookKey != null || cachedBookUri != null || cachedBookShelfId != null || cachedBookShelfName != null) {
+            glossaryView.setBookContext(cachedBookKey, cachedBookUri, cachedBookShelfId, cachedBookShelfName);
+        }
+        if (cachedSettingsManager != null || cachedSettingCtx != null) {
+            translateView.setScopeContext(cachedSettingsManager, cachedSettingCtx);
+        }
+        translateView.setTranslationActive(isTranslationActive);
+        if (currentPalette != null) {
+            translateView.applyTheme(currentPalette);
+            glossaryView.applyTheme(currentPalette);
+        }
     }
 
     private void initListeners() {
@@ -398,10 +634,7 @@ public class ReaderBottomConsoleController {
             });
         }
 
-        // 遮罩点击收起
-        if (drawerBackdrop != null) {
-            drawerBackdrop.setOnClickListener(v -> closeDrawer());
-        }
+        // 遮罩点击收起已在构造阶段绑定，此处不重复绑定
 
         // 底部 4 键
         if (tabBtnCatalog != null) {
@@ -436,10 +669,21 @@ public class ReaderBottomConsoleController {
 
     private void openDrawer(String tabKey, int translatePageIndex) {
         if (tabKey == null) return;
+        ensureDockInflated();
+        if ("catalog".equals(tabKey)) {
+            ensureCatalogView();
+        } else if ("display".equals(tabKey)) {
+            ensureDisplayView();
+        } else if ("translate".equals(tabKey)) {
+            ensureTranslateDrawer();
+        }
         currentActiveTab = tabKey;
 
         if ("catalog".equals(tabKey) && catalogView != null) {
             catalogView.resetToCatalogListMode();
+        }
+        if ("display".equals(tabKey) && displayView != null) {
+            displayView.resetToDefaultTab();
         }
         if ("translate".equals(tabKey) && vpTranslateDrawer != null && vpTranslateDrawer.getCurrentItem() != translatePageIndex) {
             vpTranslateDrawer.setCurrentItem(translatePageIndex, false);
@@ -466,6 +710,7 @@ public class ReaderBottomConsoleController {
     }
 
     public void openGlossaryDrawer(@Nullable String selectedSnippet) {
+        ensureTranslateDrawer();
         suppressNextGlossaryPageInit = vpTranslateDrawer != null && vpTranslateDrawer.getCurrentItem() != 1;
         if (glossaryView != null) {
             if (selectedSnippet != null && !selectedSnippet.trim().isEmpty()) {
@@ -493,6 +738,10 @@ public class ReaderBottomConsoleController {
                                @Nullable String bookUri,
                                @Nullable String shelfId,
                                @Nullable String shelfName) {
+        this.cachedBookKey = bookKey;
+        this.cachedBookUri = bookUri;
+        this.cachedBookShelfId = shelfId;
+        this.cachedBookShelfName = shelfName;
         if (glossaryView != null) {
             glossaryView.setBookContext(bookKey, bookUri, shelfId, shelfName);
         }
@@ -507,6 +756,9 @@ public class ReaderBottomConsoleController {
 
         if (catalogView != null) {
             catalogView.resetToCatalogListMode();
+        }
+        if (displayView != null) {
+            displayView.clearInputFocusAndCommit();
         }
 
         // 进度条归位
@@ -537,6 +789,8 @@ public class ReaderBottomConsoleController {
     }
 
     public void setScopeContext(SettingManager settingsManager, @Nullable SettingContext settingCtx) {
+        this.cachedSettingsManager = settingsManager;
+        this.cachedSettingCtx = settingCtx;
         if (catalogView != null) {
             catalogView.setScopeContext(settingsManager, settingCtx);
         }
@@ -661,7 +915,9 @@ public class ReaderBottomConsoleController {
 
     private int getDrawerTargetHeight(String tabKey) {
         if ("display".equals(tabKey)) {
-            return (int) dpToPx(172); // 显示抽屉松散舒展高度
+            return displayView != null
+                    ? displayView.computeDesiredHeightPx()
+                    : (int) dpToPx(ReaderDrawerDisplayView.MAX_DRAWER_HEIGHT_DP);
         }
         if ("translate".equals(tabKey)) {
             return (int) dpToPx(138); // 翻译抽屉黄金比例紧凑高度 (严格遵循设计稿 138dp)
@@ -679,6 +935,7 @@ public class ReaderBottomConsoleController {
     }
 
     public void setProgress(int percent) {
+        this.cachedProgressPercent = percent;
         if (!isUserDraggingProgress && seekBarProgress != null) {
             seekBarProgress.setProgress(percent);
             if (tvBottomProgressVal != null) {
@@ -689,8 +946,10 @@ public class ReaderBottomConsoleController {
 
     public void updateChapter(int index, int totalChapters, String title) {
         this.currentChapterIndex = index;
+        this.cachedTotalChapters = totalChapters;
+        this.cachedChapterTitle = title != null ? title : "";
         if (catalogView != null) {
-            catalogView.updateChapter(index, totalChapters, title);
+            catalogView.updateChapter(index, totalChapters, this.cachedChapterTitle);
         }
         boolean hasPrev = index > 0;
         boolean hasNext = totalChapters > 0 && index < totalChapters - 1;
@@ -708,6 +967,7 @@ public class ReaderBottomConsoleController {
         this.currentDocument = doc;
         this.currentChapterIndex = currentChapterIndex;
         if (catalogView != null) {
+            catalogView.setAo3Work(doc != null && Ao3WorkDetector.isAo3Work(doc));
             catalogView.setChapters(doc != null ? doc.getChapters() : null, currentChapterIndex);
         }
         int totalChapters = (doc != null) ? doc.getChapterCount() : 0;
@@ -724,7 +984,21 @@ public class ReaderBottomConsoleController {
         }
     }
 
+    public void hideImmediate() {
+        isDockVisible = false;
+        currentActiveTab = null;
+        if (drawerBackdrop != null) {
+            drawerBackdrop.animate().cancel();
+            drawerBackdrop.setVisibility(View.GONE);
+        }
+        if (bottomConsoleDock != null) {
+            bottomConsoleDock.animate().cancel();
+            bottomConsoleDock.setVisibility(View.GONE);
+        }
+    }
+
     public void show() {
+        ensureDockInflated();
         if (bottomConsoleDock == null) return;
         isDockVisible = true;
         bottomConsoleDock.setVisibility(View.VISIBLE);
@@ -739,8 +1013,8 @@ public class ReaderBottomConsoleController {
     }
 
     public void hide() {
-        if (bottomConsoleDock == null) return;
         isDockVisible = false;
+        if (bottomConsoleDock == null) return;
         closeDrawer();
 
         bottomConsoleDock.animate()
@@ -750,7 +1024,9 @@ public class ReaderBottomConsoleController {
                 .setListener(new AnimatorListenerAdapter() {
                     @Override
                     public void onAnimationEnd(Animator animation) {
-                        bottomConsoleDock.setVisibility(View.GONE);
+                        if (bottomConsoleDock != null) {
+                            bottomConsoleDock.setVisibility(View.GONE);
+                        }
                     }
                 })
                 .start();
@@ -774,6 +1050,7 @@ public class ReaderBottomConsoleController {
     }
 
     public void setNavBarHeight(int height) {
+        this.cachedNavBarHeight = height;
         if (navBarSpacer != null) {
             if (height > 0) {
                 navBarSpacer.setVisibility(View.VISIBLE);

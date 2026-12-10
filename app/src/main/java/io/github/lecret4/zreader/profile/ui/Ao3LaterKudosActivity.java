@@ -14,7 +14,7 @@ import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
-import androidx.appcompat.app.AppCompatActivity;
+import io.github.lecret4.zreader.common.ui.BaseActivity;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
@@ -45,7 +45,7 @@ import java.util.Locale;
  * 3. 支持「全部清空」（二次确认弹窗）与「全部重试 / 停止重试」（全局后台静默循环执行）；
  * 4. 实时展示后台重试状态与后端冷却倒计时。
  */
-public class Ao3LaterKudosActivity extends AppCompatActivity
+public class Ao3LaterKudosActivity extends BaseActivity
         implements LaterKudosAdapter.OnItemActionListener, Themable {
 
     private Ao3LaterKudosManager laterKudosManager;
@@ -259,7 +259,7 @@ public class Ao3LaterKudosActivity extends AppCompatActivity
         boolean batchRunning = laterKudosManager.isBatchRetrying();
 
         if (tvCountText != null) {
-            tvCountText.setText(getString(R.string.later_kudos_count_format, count));
+            tvCountText.setText(getResources().getQuantityString(R.plurals.later_kudos_count, count, count));
         }
         if (layoutEmpty != null) {
             layoutEmpty.setVisibility(isEmpty ? View.VISIBLE : View.GONE);

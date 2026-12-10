@@ -89,7 +89,7 @@
         android:layout_height="wrap_content"
         android:layout_marginTop="8dp"
         android:layout_marginBottom="6dp"
-        tools:text="共 8 本在架书籍"
+        tools:text="8 books on shelf"
         android:textSize="11sp"
         android:textColor="@color/text_secondary" />
 

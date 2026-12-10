@@ -16,7 +16,7 @@ import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
-import androidx.appcompat.app.AppCompatActivity;
+import io.github.lecret4.zreader.common.ui.BaseActivity;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
@@ -42,7 +42,7 @@ import java.util.Locale;
 /**
  * 运行期错误日志页面（仅显示本次运行开启记录后收集到的翻译、网络及其它异常）。
  */
-public class ErrorLogActivity extends AppCompatActivity implements Themable {
+public class ErrorLogActivity extends BaseActivity implements Themable {
 
     private ErrorLogManager errorLogManager;
 
@@ -225,9 +225,11 @@ public class ErrorLogActivity extends AppCompatActivity implements Themable {
         adapter.setItems(filtered);
 
         if (tvStats != null) {
-            tvStats.setText(getString(
-                    R.string.error_log_stats_format,
-                    allEntries.size(),
+            int entryCount = allEntries.size();
+            tvStats.setText(getResources().getQuantityString(
+                    R.plurals.error_log_stats,
+                    entryCount,
+                    entryCount,
                     errorLogManager.getCurrentTotalChars(),
                     errorLogManager.getMaxTotalChars()
             ));

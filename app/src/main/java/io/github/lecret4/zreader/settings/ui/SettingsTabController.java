@@ -1,6 +1,7 @@
 package io.github.lecret4.zreader.settings.ui;
 
 import android.app.Activity;
+import android.content.ActivityNotFoundException;
 import android.content.Intent;
 import android.content.res.ColorStateList;
 import android.net.Uri;
@@ -13,6 +14,7 @@ import android.widget.TextView;
 
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
 
 import com.google.android.material.button.MaterialButton;
 import com.google.android.material.button.MaterialButtonToggleGroup;
@@ -20,10 +22,13 @@ import io.github.lecret4.zreader.R;
 import io.github.lecret4.zreader.common.dialog.ZReaderConfirmDialog;
 import io.github.lecret4.zreader.settings.SettingsActivity;
 import io.github.lecret4.zreader.settings.SettingManager;
+import io.github.lecret4.zreader.settings.background.ReaderBackgroundManager;
 import io.github.lecret4.zreader.settings.definition.SettingKey;
 import io.github.lecret4.zreader.settings.definition.template.PromptViewTemplate;
 import io.github.lecret4.zreader.settings.dialog.ShelfBookPickerDialog;
+import io.github.lecret4.zreader.settings.font.CustomFontManager;
 import io.github.lecret4.zreader.settings.helper.SettingScopeCoordinator;
+import io.github.lecret4.zreader.settings.model.SettingContext;
 import io.github.lecret4.zreader.settings.model.SettingScope;
 import io.github.lecret4.zreader.settings.definition.SettingsCategory;
 import io.github.lecret4.zreader.settings.model.ShelfBookPickerItem;
@@ -112,16 +117,25 @@ public class SettingsTabController implements
     private boolean prewarmCompleted = false;
 
     private ActivityResultLauncher<Intent> settingsPageLauncher;
+    @Nullable
+    private final ActivityResultLauncher<String[]> fontPickerLauncher;
+    @Nullable
+    private final ActivityResultLauncher<Intent> backgroundGalleryLauncher;
+    @Nullable
+    private SettingKey pendingImportKey;
 
-    public SettingsTabController(Activity activity, View pageSettings, ActivityResultLauncher<Intent> promptLauncher) {
-        this(activity, pageSettings, promptLauncher, null);
-    }
-
-    public SettingsTabController(Activity activity, View pageSettings, ActivityResultLauncher<Intent> promptLauncher, ActivityResultLauncher<Intent> settingsPageLauncher) {
+    public SettingsTabController(Activity activity,
+                                 View pageSettings,
+                                 ActivityResultLauncher<Intent> promptLauncher,
+                                 ActivityResultLauncher<Intent> settingsPageLauncher,
+                                 @Nullable ActivityResultLauncher<String[]> fontPickerLauncher,
+                                 @Nullable ActivityResultLauncher<Intent> backgroundGalleryLauncher) {
         this.activity = activity;
         this.pageSettings = pageSettings;
         this.promptLauncher = promptLauncher;
         this.settingsPageLauncher = settingsPageLauncher;
+        this.fontPickerLauncher = fontPickerLauncher;
+        this.backgroundGalleryLauncher = backgroundGalleryLauncher;
         this.shelfManager = ShelfManager.getInstance(activity);
         this.settingsManager = SettingManager.getInstance(activity);
 
@@ -317,6 +331,7 @@ public class SettingsTabController implements
                         scopeCoordinator,
                         settingsManager,
                         promptLauncher,
+                        this::requestImportFile,
                         this::refreshCurrentPage
                 );
                 ThemeManager.getInstance(activity).register(genericSubPage);
@@ -342,6 +357,7 @@ public class SettingsTabController implements
                         splitView,
                         scopeCoordinator,
                         settingsManager,
+                        this::requestImportFile,
                         this::refreshCurrentPage
                 );
                 ThemeManager.getInstance(activity).register(splitSubPage);
@@ -359,6 +375,7 @@ public class SettingsTabController implements
                 .setPositiveButton(R.string.common_ok, dialog -> {
                     dialog.dismiss();
                     settingsManager.resetSearchSettings();
+                    ReaderBackgroundManager.getInstance(activity).pruneUnusedFilesAsync(settingsManager);
                     if (splitSubPage != null) {
                         splitSubPage.refreshUi();
                     }
@@ -974,6 +991,11 @@ public class SettingsTabController implements
         return currentCategory != null;
     }
 
+    @Nullable
+    public SettingsCategory getCurrentCategory() {
+        return currentCategory;
+    }
+
     public void startSettingsPage(String targetPage) {
         if (targetPage == null) return;
         for (SettingsCategory sc : SettingsCategory.values()) {
@@ -1100,6 +1122,41 @@ public class SettingsTabController implements
         }
     }
 
+    private void requestImportFile(@NonNull SettingKey targetKey, @NonNull SettingContext targetContext) {
+        pendingImportKey = targetKey;
+        if (targetKey == SettingKey.READER_BG_IMAGE || targetKey == SettingKey.AO3_CARD_BG_IMAGE) {
+            if (backgroundGalleryLauncher != null) {
+                try {
+                    backgroundGalleryLauncher.launch(ReaderBackgroundManager.createGalleryPickerIntent());
+                } catch (ActivityNotFoundException e) {
+                    backgroundGalleryLauncher.launch(ReaderBackgroundManager.createFallbackImageGetContentIntent());
+                }
+            }
+        } else if (fontPickerLauncher != null) {
+            fontPickerLauncher.launch(CustomFontManager.FONT_PICKER_MIME_TYPES);
+        }
+    }
+
+    public void handleFontPicked(@Nullable Uri uri) {
+        SettingKey key = pendingImportKey != null ? pendingImportKey : SettingKey.FONT_FAMILY;
+        pendingImportKey = null;
+        if (uri == null) return;
+        SettingContext ctx = (scopeCoordinator != null)
+                ? scopeCoordinator.getCurrentSettingContext()
+                : SettingContext.global();
+        CustomFontManager.importAndApplyAsync(activity, uri, settingsManager, key, ctx, this::refreshCurrentPage);
+    }
+
+    public void handleBackgroundImagePicked(@Nullable Uri uri) {
+        SettingKey key = pendingImportKey != null ? pendingImportKey : SettingKey.READER_BG_IMAGE;
+        pendingImportKey = null;
+        if (uri == null) return;
+        SettingContext ctx = (scopeCoordinator != null)
+                ? scopeCoordinator.getCurrentSettingContext()
+                : SettingContext.global();
+        ReaderBackgroundManager.importAndApplyAsync(activity, uri, settingsManager, key, ctx, this::refreshCurrentPage);
+    }
+
     @Override
     public void onScopeChanged(SettingScope newScope) {
         currentSettingsScope = newScope;
@@ -1127,6 +1184,9 @@ public class SettingsTabController implements
     public void onResume() {
         updateSettingsTabScopeUi();
         refreshAppCachePage();
+        if (currentCategory == SettingsCategory.TEXT_DISPLAY || currentCategory == SettingsCategory.SEARCH) {
+            refreshCurrentPage();
+        }
     }
 
     private void refreshAppCachePage() {

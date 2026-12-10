@@ -7,6 +7,7 @@ import android.os.Looper;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
+import io.github.lecret4.zreader.settings.model.AiConfig;
 import io.github.lecret4.zreader.storage.IStorageService;
 import io.github.lecret4.zreader.storage.StorageManager;
 
@@ -14,7 +15,10 @@ import org.json.JSONArray;
 import org.json.JSONObject;
 
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
@@ -41,6 +45,8 @@ public class AIProfileManager {
     private final List<Runnable> onLoadedListeners = new ArrayList<>();
     private volatile boolean isLoaded = false;
     private volatile boolean warmUpQueued = false;
+    private volatile Map<String, AiConfig> resolvedAiConfigMap = Collections.emptyMap();
+    private volatile AiConfig defaultResolvedAiConfig = new AiConfig();
 
     private AIProfileManager(@NonNull IStorageService storage) {
         this.storage = storage;
@@ -171,7 +177,7 @@ public class AIProfileManager {
 
     @NonNull
     public static String getBlankDefaultProfileName() {
-        android.content.Context ctx = io.github.lecret4.zreader.util.AppServices.getAppContext();
+        android.content.Context ctx = io.github.lecret4.zreader.util.AppServices.getLocalizedAppContext();
         return (ctx != null)
                 ? ctx.getString(io.github.lecret4.zreader.R.string.ai_profile_default_name)
                 : "Default";
@@ -284,6 +290,8 @@ public class AIProfileManager {
         if (cachedProfiles.isEmpty()) {
             cachedProfiles.add(createDefaultProfile());
             persistProfiles();
+        } else {
+            rebuildResolvedAiConfigCache();
         }
 
         isLoaded = true;
@@ -315,6 +323,39 @@ public class AIProfileManager {
         }
     }
 
+    @NonNull
+    public AiConfig resolveAiConfig(@Nullable String profileId) {
+        if (!isLoaded) {
+            synchronized (this) {
+                ensureLoaded();
+            }
+        }
+        Map<String, AiConfig> map = this.resolvedAiConfigMap;
+        if (profileId != null && !profileId.trim().isEmpty()) {
+            AiConfig found = map.get(profileId);
+            if (found != null) {
+                return found;
+            }
+        }
+        return this.defaultResolvedAiConfig;
+    }
+
+    private void rebuildResolvedAiConfigCache() {
+        Map<String, AiConfig> nextMap = new HashMap<>(Math.max(4, cachedProfiles.size() * 2));
+        AiConfig first = null;
+        for (AIProfile p : cachedProfiles) {
+            AiConfig cfg = new AiConfig(p.getId(), p.getEndpoint(), p.getApiKey(), p.getModel());
+            if (first == null) {
+                first = cfg;
+            }
+            if (p.getId() != null) {
+                nextMap.put(p.getId(), cfg);
+            }
+        }
+        this.defaultResolvedAiConfig = (first != null) ? first : new AiConfig();
+        this.resolvedAiConfigMap = Collections.unmodifiableMap(nextMap);
+    }
+
     private AIProfile createDefaultProfile() {
         return new AIProfile(
                 java.util.UUID.randomUUID().toString(),
@@ -326,6 +367,7 @@ public class AIProfileManager {
     }
 
     private void persistProfiles() {
+        rebuildResolvedAiConfigCache();
         JSONArray arr = new JSONArray();
         for (AIProfile p : cachedProfiles) {
             arr.put(p.toJson());

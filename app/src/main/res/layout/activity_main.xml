@@ -1,19 +1,17 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
     android:id="@+id/main_root_container"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:orientation="vertical"
     android:background="@color/v3_page_bg">
 
     <!-- 主视口页面容器 (4 个 Tab 页面切换) -->
     <FrameLayout
         android:id="@+id/phone_app_viewport"
         android:layout_width="match_parent"
-        android:layout_height="0dp"
-        android:layout_weight="1">
+        android:layout_height="match_parent">
 
         <!-- 1. 书架页 (方案 A 极简现代单本排版) -->
         <include layout="@layout/layout_page_shelf" />
@@ -44,143 +42,179 @@
 
     </FrameLayout>
 
-    <!-- 底部导航顶部分割线 -->
+    <!-- 底部系统导航栏背景条（全屏但保留系统导航栏时提供纯色底） -->
     <View
-        android:id="@+id/divider_bottom_nav"
+        android:id="@+id/view_main_nav_bar_bg"
         android:layout_width="match_parent"
-        android:layout_height="1dp"
-        android:background="@color/v3_border_nav" />
+        android:layout_height="0dp"
+        android:layout_gravity="bottom"
+        android:visibility="gone" />
 
-    <!-- 底部四栏导航栏 (书架、AO3、设置、我的) -->
-    <LinearLayout
-        android:id="@+id/bottom_nav_bar"
+    <!-- 底部导航裁剪容器（约束收起终点在系统导航栏上边界，不穿过系统导航栏） -->
+    <FrameLayout
+        android:id="@+id/bottom_nav_clip_container"
         android:layout_width="match_parent"
-        android:layout_height="56dp"
-        android:orientation="horizontal"
-        android:background="@color/white"
-        android:elevation="4dp">
+        android:layout_height="wrap_content"
+        android:layout_gravity="bottom"
+        android:clipChildren="true"
+        android:clipToPadding="true">
 
-        <!-- Tab 1: 书架 -->
+        <!-- 底部导航容器 (分割线 + 四栏导航栏，全屏时整体向下收起) -->
         <LinearLayout
-            android:id="@+id/btn_nav_shelf"
-            android:layout_width="0dp"
-            android:layout_height="match_parent"
-            android:layout_weight="1"
-            android:orientation="vertical"
-            android:gravity="center"
-            android:clickable="true"
-            android:focusable="true"
-            android:background="?attr/selectableItemBackground">
+            android:id="@+id/bottom_nav_container"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical">
 
-            <ImageView
-                android:id="@+id/iv_nav_shelf"
-                android:layout_width="22dp"
-                android:layout_height="22dp"
-                android:src="@drawable/ic_nav_shelf"
-                app:tint="@color/v3_nav_active"
-                android:contentDescription="@string/v3_nav_shelf" />
+        <!-- 底部导航顶部分割线 -->
+        <View
+            android:id="@+id/divider_bottom_nav"
+            android:layout_width="match_parent"
+            android:layout_height="1dp"
+            android:background="@color/v3_border_nav" />
 
-            <TextView
-                android:id="@+id/tv_nav_shelf"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="2dp"
-                android:text="@string/v3_nav_shelf"
-                android:textSize="10.5sp"
-                android:textStyle="bold"
-                android:textColor="@color/v3_nav_active" />
+        <!-- 底部四栏导航栏 (书架、AO3、设置、我的) -->
+        <LinearLayout
+            android:id="@+id/bottom_nav_bar"
+            android:layout_width="match_parent"
+            android:layout_height="56dp"
+            android:orientation="horizontal"
+            android:background="@color/white"
+            android:elevation="4dp">
+
+            <!-- Tab 1: 书架 -->
+            <LinearLayout
+                android:id="@+id/btn_nav_shelf"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1"
+                android:orientation="vertical"
+                android:gravity="center"
+                android:clickable="true"
+                android:focusable="true"
+                android:background="?attr/selectableItemBackground">
+
+                <ImageView
+                    android:id="@+id/iv_nav_shelf"
+                    android:layout_width="22dp"
+                    android:layout_height="22dp"
+                    android:src="@drawable/ic_nav_shelf"
+                    app:tint="@color/v3_nav_active"
+                    android:contentDescription="@string/v3_nav_shelf" />
+
+                <TextView
+                    android:id="@+id/tv_nav_shelf"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="2dp"
+                    android:text="@string/v3_nav_shelf"
+                    android:textSize="10.5sp"
+                    android:textStyle="bold"
+                    android:textColor="@color/v3_nav_active" />
+            </LinearLayout>
+
+            <!-- Tab 2: AO3 -->
+            <LinearLayout
+                android:id="@+id/btn_nav_ao3"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1"
+                android:orientation="vertical"
+                android:gravity="center"
+                android:clickable="true"
+                android:focusable="true"
+                android:background="?attr/selectableItemBackground">
+
+                <ImageView
+                    android:id="@+id/iv_nav_ao3"
+                    android:layout_width="22dp"
+                    android:layout_height="22dp"
+                    android:src="@drawable/ic_nav_ao3"
+                    app:tint="@color/v3_nav_inactive"
+                    android:contentDescription="@string/v3_nav_ao3" />
+
+                <TextView
+                    android:id="@+id/tv_nav_ao3"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="2dp"
+                    android:text="@string/v3_nav_ao3"
+                    android:textSize="10.5sp"
+                    android:textColor="@color/v3_nav_inactive" />
+            </LinearLayout>
+
+            <!-- Tab 3: 设置 -->
+            <LinearLayout
+                android:id="@+id/btn_nav_settings"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1"
+                android:orientation="vertical"
+                android:gravity="center"
+                android:clickable="true"
+                android:focusable="true"
+                android:background="?attr/selectableItemBackground">
+
+                <ImageView
+                    android:id="@+id/iv_nav_settings"
+                    android:layout_width="22dp"
+                    android:layout_height="22dp"
+                    android:src="@drawable/ic_nav_settings"
+                    app:tint="@color/v3_nav_inactive"
+                    android:contentDescription="@string/v3_nav_settings" />
+
+                <TextView
+                    android:id="@+id/tv_nav_settings"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="2dp"
+                    android:text="@string/v3_nav_settings"
+                    android:textSize="10.5sp"
+                    android:textColor="@color/v3_nav_inactive" />
+            </LinearLayout>
+
+            <!-- Tab 4: 我的 -->
+            <LinearLayout
+                android:id="@+id/btn_nav_profile"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1"
+                android:orientation="vertical"
+                android:gravity="center"
+                android:clickable="true"
+                android:focusable="true"
+                android:background="?attr/selectableItemBackground">
+
+                <ImageView
+                    android:id="@+id/iv_nav_profile"
+                    android:layout_width="22dp"
+                    android:layout_height="22dp"
+                    android:src="@drawable/ic_nav_profile"
+                    app:tint="@color/v3_nav_inactive"
+                    android:contentDescription="@string/v3_nav_profile" />
+
+                <TextView
+                    android:id="@+id/tv_nav_profile"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="2dp"
+                    android:text="@string/v3_nav_profile"
+                    android:textSize="10.5sp"
+                    android:textColor="@color/v3_nav_inactive" />
+            </LinearLayout>
+
         </LinearLayout>
 
-        <!-- Tab 2: AO3 -->
-        <LinearLayout
-            android:id="@+id/btn_nav_ao3"
-            android:layout_width="0dp"
-            android:layout_height="match_parent"
-            android:layout_weight="1"
-            android:orientation="vertical"
-            android:gravity="center"
-            android:clickable="true"
-            android:focusable="true"
-            android:background="?attr/selectableItemBackground">
-
-            <ImageView
-                android:id="@+id/iv_nav_ao3"
-                android:layout_width="22dp"
-                android:layout_height="22dp"
-                android:src="@drawable/ic_nav_ao3"
-                app:tint="@color/v3_nav_inactive"
-                android:contentDescription="@string/v3_nav_ao3" />
-
-            <TextView
-                android:id="@+id/tv_nav_ao3"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="2dp"
-                android:text="@string/v3_nav_ao3"
-                android:textSize="10.5sp"
-                android:textColor="@color/v3_nav_inactive" />
         </LinearLayout>
 
-        <!-- Tab 3: 设置 -->
-        <LinearLayout
-            android:id="@+id/btn_nav_settings"
-            android:layout_width="0dp"
-            android:layout_height="match_parent"
-            android:layout_weight="1"
-            android:orientation="vertical"
-            android:gravity="center"
-            android:clickable="true"
-            android:focusable="true"
-            android:background="?attr/selectableItemBackground">
+    </FrameLayout>
 
-            <ImageView
-                android:id="@+id/iv_nav_settings"
-                android:layout_width="22dp"
-                android:layout_height="22dp"
-                android:src="@drawable/ic_nav_settings"
-                app:tint="@color/v3_nav_inactive"
-                android:contentDescription="@string/v3_nav_settings" />
+    <!-- 顶部状态栏背景色带覆盖层 -->
+    <View
+        android:id="@+id/view_main_status_bar_bg"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_gravity="top"
+        android:visibility="gone" />
 
-            <TextView
-                android:id="@+id/tv_nav_settings"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="2dp"
-                android:text="@string/v3_nav_settings"
-                android:textSize="10.5sp"
-                android:textColor="@color/v3_nav_inactive" />
-        </LinearLayout>
-
-        <!-- Tab 4: 我的 -->
-        <LinearLayout
-            android:id="@+id/btn_nav_profile"
-            android:layout_width="0dp"
-            android:layout_height="match_parent"
-            android:layout_weight="1"
-            android:orientation="vertical"
-            android:gravity="center"
-            android:clickable="true"
-            android:focusable="true"
-            android:background="?attr/selectableItemBackground">
-
-            <ImageView
-                android:id="@+id/iv_nav_profile"
-                android:layout_width="22dp"
-                android:layout_height="22dp"
-                android:src="@drawable/ic_nav_profile"
-                app:tint="@color/v3_nav_inactive"
-                android:contentDescription="@string/v3_nav_profile" />
-
-            <TextView
-                android:id="@+id/tv_nav_profile"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="2dp"
-                android:text="@string/v3_nav_profile"
-                android:textSize="10.5sp"
-                android:textColor="@color/v3_nav_inactive" />
-        </LinearLayout>
-
-    </LinearLayout>
-
-</LinearLayout>
+</FrameLayout>

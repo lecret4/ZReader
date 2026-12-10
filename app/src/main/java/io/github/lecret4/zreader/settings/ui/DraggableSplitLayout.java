@@ -19,7 +19,7 @@ import io.github.lecret4.zreader.theme.ThemeScope;
  * 1. 上半区滚动页面 (Top Pane, 承载作品预览卡片)；
  * 2. 中间可拖拽指示把手分割条 (SplitterHandleView)；
  * 3. 下半区滚动页面 (Bottom Pane, 承载动态依赖属性卡片)。
- * 深度支持：双向最小高度保护安全边界、平滑实时重绘、比例持久化记忆及 ThemePalette 配色。
+ * 深度支持：允许自由拖拽调节至最顶部（收起上半区）或最底部（收起下半区）、平滑实时重绘、比例持久化记忆及 ThemePalette 配色。
  */
 public class DraggableSplitLayout extends ViewGroup implements Themable, SplitterHandleView.OnSplitterDragListener {
 
@@ -27,11 +27,11 @@ public class DraggableSplitLayout extends ViewGroup implements Themable, Splitte
     private static final String KEY_SPLIT_RATIO = "ao3_card_split_ratio";
 
     private static final float DEFAULT_RATIO = 0.44f;
-    private static final float MIN_RATIO = 0.20f;
-    private static final float MAX_RATIO = 0.92f;
+    private static final float MIN_RATIO = 0.0f;
+    private static final float MAX_RATIO = 1.0f;
 
-    private static final int MIN_TOP_DP = 130;
-    private static final int MIN_BOTTOM_DP = 75;
+    private static final int MIN_TOP_DP = 0;
+    private static final int MIN_BOTTOM_DP = 0;
 
     private View topPane;
     private SplitterHandleView splitterBar;
@@ -57,7 +57,7 @@ public class DraggableSplitLayout extends ViewGroup implements Themable, Splitte
 
     private void init(Context context) {
         this.splitRatio = StorageManager.getInstance(context).loadSettingsSplitRatio(DEFAULT_RATIO);
-        if (this.splitRatio < MIN_RATIO || this.splitRatio > MAX_RATIO) {
+        if (Float.isNaN(this.splitRatio) || this.splitRatio < MIN_RATIO || this.splitRatio > MAX_RATIO) {
             this.splitRatio = DEFAULT_RATIO;
         }
     }
@@ -83,7 +83,9 @@ public class DraggableSplitLayout extends ViewGroup implements Themable, Splitte
 
     public void setSplitRatio(float ratio) {
         float clamped = Math.max(MIN_RATIO, Math.min(MAX_RATIO, ratio));
-        if (Math.abs(this.splitRatio - clamped) > 0.001f) {
+        boolean hitBoundary = (clamped == MIN_RATIO && this.splitRatio != MIN_RATIO)
+                || (clamped == MAX_RATIO && this.splitRatio != MAX_RATIO);
+        if (Math.abs(this.splitRatio - clamped) > 0.001f || hitBoundary) {
             this.splitRatio = clamped;
             requestLayout();
         }

@@ -94,9 +94,14 @@ public class ReaderThemePalette {
         this.isDark = isDark;
     }
 
-    public static ReaderThemePalette fromThemePalette(ThemePalette tp) {
-        if (tp == null) tp = ThemePalette.getDefaultReader();
+    private static final ReaderThemePalette PRESET_PARCHMENT = createFromThemePalette(ThemePalette.fromPreset(ThemeType.PARCHMENT));
+    private static final ReaderThemePalette PRESET_WHITE = createFromThemePalette(ThemePalette.fromPreset(ThemeType.WHITE));
+    private static final ReaderThemePalette PRESET_NIGHT = createFromThemePalette(ThemePalette.fromPreset(ThemeType.NIGHT));
+    private static final ReaderThemePalette PRESET_GREEN = createFromThemePalette(ThemePalette.fromPreset(ThemeType.GREEN));
+
+    private static ReaderThemePalette createFromThemePalette(ThemePalette tp) {
         boolean dark = tp.isDark;
+        int accentRgb = tp.accent & 0x00FFFFFF;
         return new ReaderThemePalette(
                 tp.themeType,
                 tp.primaryBg,
@@ -108,10 +113,10 @@ public class ReaderThemePalette {
                 tp.divider,
                 tp.accent,
                 tp.accentSecondary,
-                dark ? 0x295882A3 : 0x1A3B5F79,
-                dark ? 0x525882A3 : 0x403B5F79,
-                dark ? 0xFFC48C57 : 0xFFA06F3D,
-                dark ? 0xFFE2E5EB : 0xFF14171A,
+                (dark ? 0x29000000 : 0x1A000000) | accentRgb,
+                (dark ? 0x52000000 : 0x40000000) | accentRgb,
+                tp.accent,
+                tp.primaryText,
                 tp.primaryText,
                 tp.textSecondary,
                 tp.textMuted,
@@ -122,19 +127,32 @@ public class ReaderThemePalette {
         );
     }
 
+    public static ReaderThemePalette fromThemePalette(ThemePalette tp) {
+        if (tp == null) tp = ThemePalette.getDefaultReader();
+        switch (tp.themeType) {
+            case PARCHMENT:
+                return PRESET_PARCHMENT;
+            case WHITE:
+                return PRESET_WHITE;
+            case NIGHT:
+                return PRESET_NIGHT;
+            case GREEN:
+                return PRESET_GREEN;
+            case CUSTOM:
+            default:
+                return createFromThemePalette(tp);
+        }
+    }
+
     public static ReaderThemePalette get(SettingManager settings, SettingContext settingCtx) {
-        ThemePalette tp = null;
         if (settings != null) {
             io.github.lecret4.zreader.settings.model.ThemeSetting ts = settings.get(
                     SettingKey.READER_THEME, io.github.lecret4.zreader.settings.model.ThemeSetting.class, settingCtx);
             if (ts != null) {
-                tp = ts.toThemePalette();
+                return ts.toReaderThemePalette();
             }
         }
-        if (tp == null) {
-            tp = ThemePalette.getDefaultReader();
-        }
-        return fromThemePalette(tp);
+        return fromThemePalette(ThemePalette.getDefaultReader());
     }
 
     public static ReaderThemePalette get(SettingManager settings) {

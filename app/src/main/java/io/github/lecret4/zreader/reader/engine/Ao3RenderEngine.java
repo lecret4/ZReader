@@ -69,17 +69,25 @@ public class Ao3RenderEngine extends PlainTextRenderEngine implements Ao3Chapter
         void onRequestCheckWorkUpdate(@NonNull Ao3WorkModel workModel, @NonNull Ao3AfterwordNode afterwordNode);
     }
 
+    public interface OnExternalMutationListener {
+        void onNodeChanged(@NonNull Ao3Node node, int position);
+        void onDataSetChanged();
+    }
+
     private final Ao3WorkModel ao3WorkModel;
     private int loadedStartChapter = 0;
     private int loadedEndChapter = 0;
     private final List<Ao3Node> displayNodes = new ArrayList<>();
     private RecyclerView attachedRecyclerView;
+    @Nullable
+    private View externalHostView;
+    @Nullable
+    private OnExternalMutationListener externalMutationListener;
 
     @Nullable
     private String resolvedAo3WorkId;
     @Nullable
     private OnAfterwordUpdateListener afterwordUpdateListener;
-    private final Map<String, List<Ao3ChapterEntry>> chapterEntriesCache = new HashMap<>();
 
     private final BatchUpdateBuffer.OnBatchDeliveredListener translationBatchListener;
     private final Ao3WorkKudosManager.OnKudosStateChangedListener kudosStateListener;
@@ -117,12 +125,42 @@ public class Ao3RenderEngine extends PlainTextRenderEngine implements Ao3Chapter
                     task.run();
                 } else if (attachedRecyclerView != null) {
                     attachedRecyclerView.post(task);
+                } else if (externalHostView != null) {
+                    externalHostView.post(task);
                 }
             }
         };
         if (this.ao3WorkModel != null) {
             initDisplay(0);
         }
+    }
+
+    public void attachExternalHost(@NonNull View hostView, @Nullable OnExternalMutationListener mutationListener) {
+        if (this.externalHostView != null && this.externalHostView != hostView) {
+            Ao3WorkKudosManager.getInstance(this.externalHostView.getContext()).removeListener(kudosStateListener);
+        }
+        this.externalHostView = hostView;
+        this.externalMutationListener = mutationListener;
+        Ao3WorkKudosManager.getInstance(hostView.getContext()).addListener(kudosStateListener);
+    }
+
+    public void detachExternalHost() {
+        if (this.externalHostView != null) {
+            Ao3WorkKudosManager.getInstance(this.externalHostView.getContext()).removeListener(kudosStateListener);
+            this.externalHostView = null;
+        }
+        this.externalMutationListener = null;
+        BatchUpdateBuffer buffer = (this.translationCoordinator != null)
+                ? this.translationCoordinator.getBatchBuffer()
+                : TranslationCoordinator.getInstance().getBatchBuffer();
+        buffer.removeListener(translationBatchListener);
+    }
+
+    @Nullable
+    private Context resolveHostContext() {
+        if (attachedRecyclerView != null) return attachedRecyclerView.getContext();
+        if (externalHostView != null) return externalHostView.getContext();
+        return null;
     }
 
     public void setOnAfterwordUpdateListener(@Nullable OnAfterwordUpdateListener listener) {
@@ -193,9 +231,7 @@ public class Ao3RenderEngine extends PlainTextRenderEngine implements Ao3Chapter
         if (ao3WorkModel.getWorkId() != null) {
             TranslationRepository cs = AppServices.getTranslationRepository();
             if (cs != null) {
-                String targetLang = (settingsManager != null)
-                        ? settingsManager.get(SettingKey.TRANS_TARGET_LANG, String.class, settingCtx, "zh-CN")
-                        : "zh-CN";
+                String targetLang = TranslationUtils.resolveEffectiveTargetLanguageCode(settingsManager, settingCtx);
                 cs.preloadMetadataSync(Collections.singletonList(ao3WorkModel.getWorkId()), targetLang);
             }
         }
@@ -288,32 +324,56 @@ public class Ao3RenderEngine extends PlainTextRenderEngine implements Ao3Chapter
 
         // 1. 接近顶部：预加载前一章
         if (firstVisiblePos >= 0 && firstVisiblePos < 4 && loadedStartChapter > 0) {
-            int prevChapter = loadedStartChapter - 1;
-            List<Ao3Node> prevNodes = ao3WorkModel.getChapterNodes(prevChapter);
-            if (prevNodes != null && !prevNodes.isEmpty()) {
-                bindFeedbackHosts(prevNodes);
-                registerChapterParagraphNodes(prevChapter, prevNodes);
-                applyCachedTranslations(prevNodes);
-                displayNodes.addAll(0, prevNodes);
-                loadedStartChapter = prevChapter;
-                notifyItemRangeInserted(0, prevNodes.size());
-            }
+            prependPrevChapterNodes();
         }
 
         // 2. 接近底部：预加载后一章
         if (lastVisiblePos >= 0 && (displayNodes.size() - lastVisiblePos < 5) && loadedEndChapter < ao3WorkModel.getChapterCount() - 1) {
-            int nextChapter = loadedEndChapter + 1;
-            List<Ao3Node> nextNodes = ao3WorkModel.getChapterNodes(nextChapter);
-            if (nextNodes != null && !nextNodes.isEmpty()) {
-                bindFeedbackHosts(nextNodes);
-                registerChapterParagraphNodes(nextChapter, nextNodes);
-                applyCachedTranslations(nextNodes);
-                int startPos = displayNodes.size();
-                displayNodes.addAll(nextNodes);
-                loadedEndChapter = nextChapter;
-                notifyItemRangeInserted(startPos, nextNodes.size());
-            }
+            appendNextChapterNodes();
         }
+    }
+
+    @NonNull
+    public synchronized List<Ao3Node> prependPrevChapterNodes() {
+        if (ao3WorkModel == null || loadedStartChapter <= 0) {
+            return Collections.emptyList();
+        }
+        int prevChapter = loadedStartChapter - 1;
+        List<Ao3Node> prevNodes = ao3WorkModel.getChapterNodes(prevChapter);
+        if (prevNodes == null || prevNodes.isEmpty()) {
+            return Collections.emptyList();
+        }
+        bindFeedbackHosts(prevNodes);
+        registerChapterParagraphNodes(prevChapter, prevNodes);
+        applyCachedTranslations(prevNodes);
+        displayNodes.addAll(0, prevNodes);
+        loadedStartChapter = prevChapter;
+        if (attachedRecyclerView != null) {
+            notifyItemRangeInserted(0, prevNodes.size());
+        }
+        return new ArrayList<>(prevNodes);
+    }
+
+    @NonNull
+    public synchronized List<Ao3Node> appendNextChapterNodes() {
+        if (ao3WorkModel == null || loadedEndChapter >= ao3WorkModel.getChapterCount() - 1) {
+            return Collections.emptyList();
+        }
+        int nextChapter = loadedEndChapter + 1;
+        List<Ao3Node> nextNodes = ao3WorkModel.getChapterNodes(nextChapter);
+        if (nextNodes == null || nextNodes.isEmpty()) {
+            return Collections.emptyList();
+        }
+        bindFeedbackHosts(nextNodes);
+        registerChapterParagraphNodes(nextChapter, nextNodes);
+        applyCachedTranslations(nextNodes);
+        int startPos = displayNodes.size();
+        displayNodes.addAll(nextNodes);
+        loadedEndChapter = nextChapter;
+        if (attachedRecyclerView != null) {
+            notifyItemRangeInserted(startPos, nextNodes.size());
+        }
+        return new ArrayList<>(nextNodes);
     }
 
     public int findPositionByOffset(long charOffset) {
@@ -336,9 +396,7 @@ public class Ao3RenderEngine extends PlainTextRenderEngine implements Ao3Chapter
         if (ao3WorkModel.getWorkId() != null) {
             TranslationRepository cs = AppServices.getTranslationRepository();
             if (cs != null) {
-                String targetLang = (settingsManager != null)
-                        ? settingsManager.get(SettingKey.TRANS_TARGET_LANG, String.class, settingCtx, "zh-CN")
-                        : "zh-CN";
+                String targetLang = TranslationUtils.resolveEffectiveTargetLanguageCode(settingsManager, settingCtx);
                 cs.preloadMetadataSync(Collections.singletonList(ao3WorkModel.getWorkId()), targetLang);
             }
         }
@@ -560,7 +618,10 @@ public class Ao3RenderEngine extends PlainTextRenderEngine implements Ao3Chapter
 
         boolean isTranslationActive = isTranslationActive();
         if (rawHolder instanceof Ao3ViewHolder) {
-            node.onBindViewHolder((Ao3ViewHolder) rawHolder, settingsManager, settingCtx, actionListener, hasNextBodyNode, isTranslationActive);
+            Ao3ViewHolder ao3Holder = (Ao3ViewHolder) rawHolder;
+            io.github.lecret4.zreader.reader.ao3.node.Ao3TypographyStyler styler =
+                    getOrCreateStyler(ao3Holder.itemView.getResources());
+            node.onBindViewHolder(ao3Holder, styler, actionListener, hasNextBodyNode, isTranslationActive);
         }
     }
 
@@ -650,8 +711,19 @@ public class Ao3RenderEngine extends PlainTextRenderEngine implements Ao3Chapter
         if (tm == null) return;
 
         SettingManager sm = getSettingsManager();
-        String targetLang = (sm != null) ? sm.get(SettingKey.TRANS_TARGET_LANG, String.class, settingCtx, "zh-CN") : "zh-CN";
-        boolean useAi = (translationCoordinator != null) && translationCoordinator.isAiTranslationEnabled();
+        SettingContext effectiveCtx = (settingCtx != null) ? settingCtx : SettingContext.global();
+        String targetLang = TranslationUtils.resolveEffectiveTargetLanguageCode(sm, effectiveCtx);
+        Language langEnum = Language.from(targetLang);
+        Object method = (sm != null) ? sm.get(SettingKey.TRANSLATION_METHOD, effectiveCtx) : 0;
+        String basePrompt = (sm != null && io.github.lecret4.zreader.settings.definition.SettingDefinitions.isAiTranslation(method))
+                ? TranslationUtils.resolvePrompt(sm, effectiveCtx, langEnum)
+                : null;
+        String modeTag = io.github.lecret4.zreader.translation.glossary.GlossaryCacheHelper.resolveModeTag(
+                sm, effectiveCtx, method);
+        io.github.lecret4.zreader.translation.glossary.GlossaryManager gm =
+                io.github.lecret4.zreader.translation.glossary.GlossaryManager.getInstance();
+        List<io.github.lecret4.zreader.translation.glossary.GlossaryManager.ApplicableTerm> applicableTerms =
+                (gm != null) ? gm.resolveApplicableTerms(effectiveCtx) : Collections.emptyList();
 
         for (Ao3Node node : nodes) {
             if (node == null) continue;
@@ -669,8 +741,7 @@ public class Ao3RenderEngine extends PlainTextRenderEngine implements Ao3Chapter
                 continue;
             }
 
-            Language langEnum = Language.from(targetLang);
-            List<String> rawItems = originalData.extractTexts(translationData, langEnum, settingCtx);
+            List<String> rawItems = originalData.extractTexts(translationData, langEnum, effectiveCtx);
             if (rawItems != null && !rawItems.isEmpty()) {
                 List<String> cachedList = new ArrayList<>(rawItems.size());
                 boolean anyHit = false;
@@ -681,7 +752,8 @@ public class Ao3RenderEngine extends PlainTextRenderEngine implements Ao3Chapter
                         continue;
                     }
                     String slotWorkId = node.getWorkIdForSlot(i, workId);
-                    String slotPrompt = TranslationUtils.resolveEffectivePromptForCache(sm, settingCtx, langEnum, item);
+                    String slotPrompt = TranslationUtils.resolveEffectivePromptForCache(
+                            basePrompt, applicableTerms, method, modeTag, item);
                     String cached = tm.getTranslation(item, slotWorkId, targetLang, slotPrompt);
                     if (cached != null && !cached.trim().isEmpty()) {
                         cachedList.add(cached.trim());
@@ -694,7 +766,7 @@ public class Ao3RenderEngine extends PlainTextRenderEngine implements Ao3Chapter
                     translationData.applyTranslations(cachedList);
                 }
             }
-            if (node.isFullyTranslated(langEnum, settingCtx)) {
+            if (node.isFullyTranslated(langEnum, effectiveCtx)) {
                 node.setTranslationStatus(TranslationStatus.TRANSLATED);
             }
         }
@@ -720,6 +792,19 @@ public class Ao3RenderEngine extends PlainTextRenderEngine implements Ao3Chapter
                 notifyItemChanged(pos);
             }
         }
+        if (externalMutationListener != null && pos >= 0 && pos < displayNodes.size()) {
+            Ao3Node node = displayNodes.get(pos);
+            Runnable r = () -> {
+                if (externalMutationListener != null && node != null) {
+                    externalMutationListener.onNodeChanged(node, pos);
+                }
+            };
+            if (Looper.myLooper() == Looper.getMainLooper()) {
+                r.run();
+            } else if (externalHostView != null) {
+                externalHostView.post(r);
+            }
+        }
     }
 
     public void safeNotifyDataSetChanged() {
@@ -729,6 +814,18 @@ public class Ao3RenderEngine extends PlainTextRenderEngine implements Ao3Chapter
                 return;
             }
             notifyDataSetChanged();
+        }
+        if (externalMutationListener != null) {
+            Runnable r = () -> {
+                if (externalMutationListener != null) {
+                    externalMutationListener.onDataSetChanged();
+                }
+            };
+            if (Looper.myLooper() == Looper.getMainLooper()) {
+                r.run();
+            } else if (externalHostView != null) {
+                externalHostView.post(r);
+            }
         }
     }
 
@@ -746,11 +843,6 @@ public class Ao3RenderEngine extends PlainTextRenderEngine implements Ao3Chapter
         }
     }
 
-    public boolean isTranslationActive() {
-        TranslationCoordinator tc = getTranslationCoordinator();
-        return tc != null && tc.isTranslationActive();
-    }
-
     // =========================================================================
     // Ao3ChapterFeedbackNode.FeedbackHost Implementation
     // =========================================================================
@@ -760,7 +852,7 @@ public class Ao3RenderEngine extends PlainTextRenderEngine implements Ao3Chapter
         final long requestToken = node.beginCommentsLoading(page);
         notifyNodeChanged(node);
 
-        Context ctx = (attachedRecyclerView != null) ? attachedRecyclerView.getContext() : null;
+        Context ctx = resolveHostContext();
         String effectiveWorkId = node.getAo3WorkId();
         if (effectiveWorkId == null || effectiveWorkId.isEmpty()) {
             effectiveWorkId = getEffectiveAo3WorkId();
@@ -778,24 +870,14 @@ public class Ao3RenderEngine extends PlainTextRenderEngine implements Ao3Chapter
             return;
         }
 
-        List<Ao3ChapterEntry> cachedChapters = chapterEntriesCache.get(finalWorkId);
-        if (cachedChapters != null && !cachedChapters.isEmpty()) {
-            String chapterId = resolveChapterId(cachedChapters, node.getChapterIndex());
-            fetchCommentsPage(dataManager, node, finalWorkId, chapterId, page, requestToken);
-            return;
-        }
-
         dataManager.getChapterList(finalWorkId, new Ao3ApiService.Callback<List<Ao3ChapterEntry>>() {
             @Override
             public void onSuccess(List<Ao3ChapterEntry> entries) {
                 if (!node.isRequestTokenCurrent(requestToken)) return;
-                if (entries != null && !entries.isEmpty()) {
-                    chapterEntriesCache.put(finalWorkId, entries);
-                    String chapterId = resolveChapterId(entries, node.getChapterIndex());
-                    fetchCommentsPage(dataManager, node, finalWorkId, chapterId, page, requestToken);
-                } else {
-                    fetchCommentsPage(dataManager, node, finalWorkId, null, page, requestToken);
-                }
+                String chapterId = (entries != null && !entries.isEmpty())
+                        ? resolveChapterId(entries, node.getChapterIndex())
+                        : null;
+                fetchCommentsPage(dataManager, node, finalWorkId, chapterId, page, requestToken);
             }
 
             @Override
@@ -848,7 +930,7 @@ public class Ao3RenderEngine extends PlainTextRenderEngine implements Ao3Chapter
 
     @Override
     public void onRequestKudos(@NonNull Ao3ChapterFeedbackNode node) {
-        Context ctx = (attachedRecyclerView != null) ? attachedRecyclerView.getContext() : null;
+        Context ctx = resolveHostContext();
         String effectiveWorkId = node.getAo3WorkId();
         if (effectiveWorkId == null || effectiveWorkId.isEmpty()) {
             effectiveWorkId = getEffectiveAo3WorkId();
@@ -929,24 +1011,9 @@ public class Ao3RenderEngine extends PlainTextRenderEngine implements Ao3Chapter
         return (effectiveWorkId != null && !effectiveWorkId.isEmpty()) ? effectiveWorkId : null;
     }
 
-    @Nullable
-    private String resolveCachedChapterId(@NonNull Context ctx, @NonNull String workId, int chapterIndex) {
-        List<Ao3ChapterEntry> entries = chapterEntriesCache.get(workId);
-        if (entries == null || entries.isEmpty()) {
-            entries = Ao3RealApiService.getInstance(ctx).getCachedChapterList(workId);
-            if (entries != null && !entries.isEmpty()) {
-                chapterEntriesCache.put(workId, entries);
-            }
-        }
-        if (entries != null && !entries.isEmpty()) {
-            return resolveChapterId(entries, chapterIndex);
-        }
-        return null;
-    }
-
     @Override
     public void onOpenCommentsDrawer(@NonNull Ao3ChapterFeedbackNode node) {
-        Context ctx = (attachedRecyclerView != null) ? attachedRecyclerView.getContext() : null;
+        Context ctx = resolveHostContext();
         if (ctx == null) return;
 
         String effectiveWorkId = resolveNodeWorkId(node);
@@ -955,10 +1022,34 @@ public class Ao3RenderEngine extends PlainTextRenderEngine implements Ao3Chapter
             return;
         }
 
-        String chapterId = resolveCachedChapterId(ctx, effectiveWorkId, node.getChapterIndex());
+        if (node.getTotalChapterCount() <= 1) {
+            openCommentsDrawerWithChapterId(ctx, node, effectiveWorkId, null);
+            return;
+        }
 
+        Ao3DataManager.getInstance(ctx).getChapterList(effectiveWorkId, new Ao3ApiService.Callback<List<Ao3ChapterEntry>>() {
+            @Override
+            public void onSuccess(List<Ao3ChapterEntry> entries) {
+                String chapterId = (entries != null && !entries.isEmpty())
+                        ? resolveChapterId(entries, node.getChapterIndex())
+                        : null;
+                openCommentsDrawerWithChapterId(ctx, node, effectiveWorkId, chapterId);
+            }
+
+            @Override
+            public void onError(Throwable error) {
+                openCommentsDrawerWithChapterId(ctx, node, effectiveWorkId, null);
+            }
+        });
+    }
+
+    private void openCommentsDrawerWithChapterId(@NonNull Context ctx,
+                                                 @NonNull Ao3ChapterFeedbackNode node,
+                                                 @NonNull String effectiveWorkId,
+                                                 @Nullable String chapterId) {
+        if (resolveHostContext() == null) return;
         io.github.lecret4.zreader.reader.ao3.node.Ao3TypographyStyler styler =
-                io.github.lecret4.zreader.reader.ao3.node.Ao3TypographyStyler.from(ctx.getResources(), settingsManager, settingCtx);
+                getOrCreateStyler(ctx.getResources());
         io.github.lecret4.zreader.reader.ao3.dialog.Ao3CommentsDrawerDialog.show(
                 ctx,
                 effectiveWorkId,
@@ -974,7 +1065,7 @@ public class Ao3RenderEngine extends PlainTextRenderEngine implements Ao3Chapter
 
     @Override
     public void onRequestWriteComment(@NonNull Ao3ChapterFeedbackNode node) {
-        Context ctx = (attachedRecyclerView != null) ? attachedRecyclerView.getContext() : null;
+        Context ctx = resolveHostContext();
         if (ctx == null) return;
 
         String effectiveWorkId = resolveNodeWorkId(node);
@@ -983,9 +1074,32 @@ public class Ao3RenderEngine extends PlainTextRenderEngine implements Ao3Chapter
             return;
         }
 
-        String chapterId = (node.getTotalChapterCount() > 1)
-                ? resolveCachedChapterId(ctx, effectiveWorkId, node.getChapterIndex())
-                : null;
+        if (node.getTotalChapterCount() <= 1) {
+            launchCommentGuideWithChapterId(ctx, node, effectiveWorkId, null);
+            return;
+        }
+
+        Ao3DataManager.getInstance(ctx).getChapterList(effectiveWorkId, new Ao3ApiService.Callback<List<Ao3ChapterEntry>>() {
+            @Override
+            public void onSuccess(List<Ao3ChapterEntry> entries) {
+                String chapterId = (entries != null && !entries.isEmpty())
+                        ? resolveChapterId(entries, node.getChapterIndex())
+                        : null;
+                launchCommentGuideWithChapterId(ctx, node, effectiveWorkId, chapterId);
+            }
+
+            @Override
+            public void onError(Throwable error) {
+                launchCommentGuideWithChapterId(ctx, node, effectiveWorkId, null);
+            }
+        });
+    }
+
+    private void launchCommentGuideWithChapterId(@NonNull Context ctx,
+                                                 @NonNull Ao3ChapterFeedbackNode node,
+                                                 @NonNull String effectiveWorkId,
+                                                 @Nullable String chapterId) {
+        if (resolveHostContext() == null) return;
         String workTitle = (ao3WorkModel != null && ao3WorkModel.getDocument() != null)
                 ? ao3WorkModel.getDocument().getTitle()
                 : null;

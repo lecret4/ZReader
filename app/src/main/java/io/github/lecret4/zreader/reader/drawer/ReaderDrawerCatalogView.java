@@ -97,6 +97,7 @@ public class ReaderDrawerCatalogView {
 
     private int currentChapterIndex = 0;
     private int totalChapters = 0;
+    private boolean isAo3Work = false;
     private ReaderThemePalette currentPalette;
 
     public ReaderDrawerCatalogView(@NonNull View root, @NonNull OnCatalogActionListener listener) {
@@ -142,6 +143,27 @@ public class ReaderDrawerCatalogView {
 
         initRecyclerView();
         initListeners();
+        updateActionButtonsVisibility();
+    }
+
+    public void setAo3Work(boolean isAo3Work) {
+        this.isAo3Work = isAo3Work;
+        if (isAo3Work && currentMode == MODE_CHANGE_RULES) {
+            switchToCatalogListMode();
+        } else {
+            updateActionButtonsVisibility();
+        }
+    }
+
+    private void updateActionButtonsVisibility() {
+        boolean showReparse = !isAo3Work && currentMode == MODE_CATALOG_LIST;
+        boolean showChangeRules = !isAo3Work;
+        if (btnReparse != null) {
+            btnReparse.setVisibility(showReparse ? View.VISIBLE : View.GONE);
+        }
+        if (btnChangeRules != null) {
+            btnChangeRules.setVisibility(showChangeRules ? View.VISIBLE : View.GONE);
+        }
     }
 
     public void setScopeContext(SettingManager settingsManager, @Nullable SettingContext settingCtx) {
@@ -237,6 +259,9 @@ public class ReaderDrawerCatalogView {
     }
 
     public void switchToChangeRulesMode() {
+        if (isAo3Work) {
+            return;
+        }
         currentMode = MODE_CHANGE_RULES;
         currentScope = SettingScope.SINGLE_BOOK;
         if (layoutCatalogList != null) layoutCatalogList.setVisibility(View.GONE);
@@ -244,7 +269,7 @@ public class ReaderDrawerCatalogView {
 
         if (tvCatalogMainTitle != null) tvCatalogMainTitle.setText(R.string.reader_catalog_change_rules_title);
         if (tvCatalogCountSubtitle != null) tvCatalogCountSubtitle.setVisibility(View.GONE);
-        if (btnReparse != null) btnReparse.setVisibility(View.GONE);
+        updateActionButtonsVisibility();
 
         if (tvDrawerRules != null) tvDrawerRules.setText(R.string.reader_catalog_back_to_list);
         if (ivDrawerRules != null) ivDrawerRules.setImageResource(R.drawable.ic_arrow_back);
@@ -261,7 +286,7 @@ public class ReaderDrawerCatalogView {
 
         if (tvCatalogMainTitle != null) tvCatalogMainTitle.setText(R.string.reader_catalog_title);
         if (tvCatalogCountSubtitle != null) tvCatalogCountSubtitle.setVisibility(View.VISIBLE);
-        if (btnReparse != null) btnReparse.setVisibility(View.VISIBLE);
+        updateActionButtonsVisibility();
 
         if (tvDrawerRules != null) tvDrawerRules.setText(R.string.reader_catalog_change_rules);
         if (ivDrawerRules != null) ivDrawerRules.setImageResource(R.drawable.ic_tune);
@@ -391,7 +416,7 @@ public class ReaderDrawerCatalogView {
         this.currentChapterIndex = currentIndex;
         this.totalChapters = (chapters != null) ? chapters.size() : 0;
         if (tvCatalogCountSubtitle != null) {
-            tvCatalogCountSubtitle.setText(context.getString(R.string.reader_catalog_count_format, totalChapters));
+            tvCatalogCountSubtitle.setText(context.getResources().getQuantityString(R.plurals.reader_catalog_count, totalChapters, totalChapters));
         }
         if (catalogAdapter != null) {
             catalogAdapter.setChapters(chapters, currentIndex);
@@ -408,7 +433,7 @@ public class ReaderDrawerCatalogView {
             catalogAdapter.setCurrentChapterIndex(index);
         }
         if (tvCatalogCountSubtitle != null) {
-            tvCatalogCountSubtitle.setText(context.getString(R.string.reader_catalog_count_format, totalChapters));
+            tvCatalogCountSubtitle.setText(context.getResources().getQuantityString(R.plurals.reader_catalog_count, totalChapters, totalChapters));
         }
         if (rvChapters != null) {
             rvChapters.post(this::updateScrollbar);

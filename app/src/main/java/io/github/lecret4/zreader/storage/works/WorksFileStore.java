@@ -337,9 +337,40 @@ public class WorksFileStore {
         return false;
     }
 
-    public void takePersistableUriPermission(@Nullable Uri uri, int modeFlags) {
-        if (appContext == null || uri == null) {
-            return;
+    public boolean hasPersistedReadUriPermission(@Nullable Uri uri) {
+        if (uri == null) {
+            return false;
+        }
+        if (!ContentResolver.SCHEME_CONTENT.equalsIgnoreCase(uri.getScheme())) {
+            return true;
+        }
+        if (appContext == null) {
+            return false;
+        }
+        try {
+            List<UriPermission> perms = appContext.getContentResolver().getPersistedUriPermissions();
+            if (perms != null) {
+                for (UriPermission perm : perms) {
+                    if (perm != null && uri.equals(perm.getUri()) && perm.isReadPermission()) {
+                        return true;
+                    }
+                }
+            }
+        } catch (Throwable e) {
+            safeLogE("hasPersistedReadUriPermission failed: " + uri, e);
+        }
+        return false;
+    }
+
+    public boolean takePersistableUriPermission(@Nullable Uri uri, int modeFlags) {
+        if (uri == null) {
+            return false;
+        }
+        if (!ContentResolver.SCHEME_CONTENT.equalsIgnoreCase(uri.getScheme())) {
+            return true;
+        }
+        if (appContext == null) {
+            return false;
         }
         int takeFlags = modeFlags & (Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION);
         if (takeFlags == 0) {
@@ -347,15 +378,20 @@ public class WorksFileStore {
         }
         try {
             appContext.getContentResolver().takePersistableUriPermission(uri, takeFlags);
+            return true;
         } catch (Throwable e) {
             if ((takeFlags & Intent.FLAG_GRANT_READ_URI_PERMISSION) != 0 && takeFlags != Intent.FLAG_GRANT_READ_URI_PERMISSION) {
                 try {
                     appContext.getContentResolver().takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION);
-                    return;
+                    return true;
                 } catch (Throwable ignored) {
                 }
             }
+            if (hasPersistedReadUriPermission(uri)) {
+                return true;
+            }
             safeLogE("takePersistableUriPermission failed: " + uri, e);
+            return false;
         }
     }
 

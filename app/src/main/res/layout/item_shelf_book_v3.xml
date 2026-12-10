@@ -54,7 +54,7 @@
                         android:singleLine="true"
                         android:ellipsize="end"
                         android:includeFontPadding="false"
-                        tools:text="示例小说" />
+                        tools:text="Sample Novel" />
 
                     <TextView
                         android:id="@+id/tv_book_time"
@@ -64,7 +64,7 @@
                         android:textSize="10.5sp"
                         android:textColor="@color/v3_text_muted"
                         android:includeFontPadding="false"
-                        tools:text="10分钟前" />
+                        tools:text="10m ago" />
                 </LinearLayout>
 
                 <!-- 中间行：最新章节/阅读锚点/作者 -->
@@ -78,7 +78,7 @@
                     android:singleLine="true"
                     android:ellipsize="end"
                     android:includeFontPadding="false"
-                    tools:text="示例作者" />
+                    tools:text="Sample Author" />
             </LinearLayout>
 
         </LinearLayout>
@@ -107,7 +107,7 @@
                 android:textStyle="bold"
                 android:textColor="@color/brand_primary"
                 android:includeFontPadding="false"
-                tools:text="已读 68%" />
+                tools:text="68% read" />
 
             <!-- 单 View 极速实线进度条 (零嵌套、零 setLayoutParams 抖动) -->
             <io.github.lecret4.zreader.shelf.view.ShelfProgressLineView

@@ -59,6 +59,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginStart="8dp"
+                android:layout_marginEnd="6dp"
                 android:background="@drawable/bg_badge_model"
                 android:paddingStart="7dp"
                 android:paddingEnd="7dp"
@@ -246,7 +247,7 @@
                             android:textColor="#0F172A"
                             android:lineSpacingMultiplier="1.4"
                             android:textIsSelectable="true"
-                            tools:text="这是由大模型翻译输出的结果内容，支持任意排版与字符长文本展示。" />
+                            tools:text="Translated output from the LLM appears here with full formatting." />
                     </LinearLayout>
 
                     <!-- 状态 3：错误提示与重试/设置入口 -->
@@ -279,7 +280,7 @@
                                 android:layout_marginStart="8dp"
                                 android:textSize="13sp"
                                 android:textColor="#B91C1C"
-                                tools:text="API Key 无效或未授权 (HTTP 401)" />
+                                tools:text="Invalid or unauthorized API Key (HTTP 401)" />
                         </LinearLayout>
 
                         <LinearLayout

@@ -57,7 +57,7 @@ public final class AppCacheDataHelper {
     }
 
     /**
-     * 计算应用占用的总存储字节数（翻译缓存 + 章节目录缓存 + 在架离线作品 + 未在架孤立文件）
+     * 计算应用占用的总存储字节数（翻译缓存 + 网络响应缓存 + 章节目录缓存 + 在架离线作品 + 未在架孤立文件）
      */
     public static long getTotalStorageBytes(@Nullable Context context) {
         if (context == null) return 0;
@@ -65,6 +65,10 @@ public final class AppCacheDataHelper {
         IStorageService storage = StorageManager.getInstance(context);
         try {
             total += storage.getTranslationCacheSizeBytes();
+        } catch (Exception ignored) {
+        }
+        try {
+            total += storage.getNetworkCacheSizeBytes();
         } catch (Exception ignored) {
         }
         try {

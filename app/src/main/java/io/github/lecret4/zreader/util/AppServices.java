@@ -10,6 +10,7 @@ import android.os.Handler;
 import android.os.Looper;
 
 import io.github.lecret4.zreader.reader.data.ReadingProgressManager;
+import io.github.lecret4.zreader.settings.helper.AppLanguageHelper;
 import io.github.lecret4.zreader.shelf.FootprintManager;
 import io.github.lecret4.zreader.settings.SettingManager;
 import io.github.lecret4.zreader.shelf.ShelfManager;
@@ -60,6 +61,7 @@ public final class AppServices {
                     io.github.lecret4.zreader.translation.glossary.GlossaryManager.getInstance(appContext);
                     io.github.lecret4.zreader.log.ErrorLogManager.getInstance().installUncaughtExceptionHandler();
                     io.github.lecret4.zreader.ao3.network.Ao3CloudflareSolver.init(appContext);
+                    io.github.lecret4.zreader.translation.model.AIProfileManager.getInstance(appContext).warmUpAsync();
                     scheduleStartupOrphanReconciliation(appContext);
                 }
             }
@@ -69,7 +71,6 @@ public final class AppServices {
     private static void scheduleStartupOrphanReconciliation(Context ctx) {
         if (ctx == null) return;
         Runnable dispatch = () -> {
-            io.github.lecret4.zreader.translation.model.AIProfileManager.getInstance(ctx).warmUpAsync();
             if (ORPHAN_RECONCILE_DISPATCHED.compareAndSet(false, true)) {
                 executeStartupOrphanReconciliation(ctx);
             }
@@ -138,6 +139,25 @@ public final class AppServices {
 
     public static Context getAppContext() {
         return appContext;
+    }
+
+    /**
+     * 获取随当前应用语言设置包装后的 Application Context（用于后台服务/无 Activity 场景解析多语言资源）。
+     */
+    @Nullable
+    public static Context getLocalizedAppContext() {
+        return AppLanguageHelper.wrapAppContextForCurrentLocale(appContext);
+    }
+
+    /**
+     * 当应用界面语言变更时刷新所有依赖语言或动态默认值的全局缓存。
+     */
+    public static void refreshLocaleSensitiveCaches() {
+        io.github.lecret4.zreader.common.text.UiText.clearLocaleContextCache();
+        SettingManager sm = settingsManager;
+        if (sm != null) {
+            sm.invalidateSnapshotsForLocaleChange();
+        }
     }
 
     public static SettingManager getSettingManager() {

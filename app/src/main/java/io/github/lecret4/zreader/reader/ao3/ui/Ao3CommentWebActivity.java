@@ -24,7 +24,7 @@ import androidx.activity.OnBackPressedCallback;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.appcompat.app.AlertDialog;
-import androidx.appcompat.app.AppCompatActivity;
+import io.github.lecret4.zreader.common.ui.BaseActivity;
 
 import io.github.lecret4.zreader.R;
 import io.github.lecret4.zreader.ao3.network.Ao3CookieManager;
@@ -52,7 +52,7 @@ import java.util.List;
  * 3. 不对页面内容、登录、人机验证或链接跳转做任何检测与限制，允许用户自由访问官网；
  * 4. 退出此页面（点击关闭按键或系统返回键/侧滑手势）时，统一弹出 ZReaderConfirmDialog 二次确认，防止误触丢失已键入评论。
  */
-public class Ao3CommentWebActivity extends AppCompatActivity implements Themable {
+public class Ao3CommentWebActivity extends BaseActivity implements Themable {
 
     public static final String EXTRA_WORK_ID = "extra_work_id";
     public static final String EXTRA_CHAPTER_ID = "extra_chapter_id";

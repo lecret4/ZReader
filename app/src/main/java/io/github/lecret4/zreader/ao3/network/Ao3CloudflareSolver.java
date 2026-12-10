@@ -436,6 +436,7 @@ public class Ao3CloudflareSolver {
             window.setLayout((int) (activity.getResources().getDisplayMetrics().widthPixels * 0.95), ViewGroup.LayoutParams.WRAP_CONTENT);
             window.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
             window.setGravity(Gravity.CENTER);
+            io.github.lecret4.zreader.common.ui.AppBrightnessHelper.applyToWindow(activity, window);
         }
 
         // 配置 WebSettings
@@ -646,7 +647,7 @@ public class Ao3CloudflareSolver {
 
     private static String resolveStr(@androidx.annotation.StringRes int resId, Object... args) {
         return io.github.lecret4.zreader.common.text.UiText.res(resId, args)
-                .resolveOrNullContext(io.github.lecret4.zreader.util.AppServices.getAppContext());
+                .resolveOrNullContext(io.github.lecret4.zreader.util.AppServices.getLocalizedAppContext());
     }
 
     private void notifySuccess(Dialog dialog, Activity activity, boolean[] finishedSuccess, Callback callback) {

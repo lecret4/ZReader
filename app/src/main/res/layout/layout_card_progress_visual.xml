@@ -77,7 +77,7 @@
             android:singleLine="false"
             android:ellipsize="none"
             android:textAlignment="viewStart"
-            tools:text="HTTP 429: 请求频次过高" />
+            tools:text="HTTP 429: Too many requests" />
 
         <!-- 细实线 2 -->
         <View

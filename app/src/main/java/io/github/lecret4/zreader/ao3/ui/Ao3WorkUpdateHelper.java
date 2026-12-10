@@ -499,6 +499,7 @@ public final class Ao3WorkUpdateHelper {
         if (window != null) {
             window.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
             ThemeBinder.applyDialogSystemBars(window, palette.navBarBg);
+            io.github.lecret4.zreader.common.ui.AppBrightnessHelper.applyToWindow(context, window);
         }
 
         btnLater.setTextColor(palette.textSecondary);

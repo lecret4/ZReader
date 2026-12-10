@@ -13,6 +13,8 @@ import androidx.annotation.Nullable;
 import org.jsoup.nodes.Document;
 import org.jsoup.nodes.Element;
 
+import java.net.URLDecoder;
+import java.nio.charset.StandardCharsets;
 import java.util.Objects;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.regex.Matcher;
@@ -185,7 +187,8 @@ public class Ao3SessionManager {
         if (clean.isEmpty()) return false;
         return !clean.equals("password") && !clean.equals("login") && !clean.equals("logout")
                 && !clean.equals("new") && !clean.equals("edit") && !clean.equals("sign_in")
-                && !clean.equals("sign_up") && !clean.equals("users");
+                && !clean.equals("sign_up") && !clean.equals("users")
+                && !clean.equals("sessions") && !clean.equals("confirm_logout");
     }
 
     /**
@@ -221,22 +224,31 @@ public class Ao3SessionManager {
 
             // 2. 检查顶栏问候语与用户主页链接
             // 仅在明确拥有 #greeting 或 logout 链接时才提取，严格避免匹配游客状态下的登录/找回密码链接
-            boolean hasLogout = doc.selectFirst("#header a[href*='/users/logout'], a[href*='/users/logout']") != null;
-            Element greeting = doc.selectFirst("#greeting .user a, #greeting a[href^='/users/'], li.user.dropdown > a[href*='/users/']");
+            boolean hasLogout = doc.selectFirst("#header a[href*='/users/logout'], #header form[action*='/users/logout'], a[href*='/users/logout'], form[action*='/users/logout']") != null;
+            Element greeting = doc.selectFirst("#greeting");
+            if (greeting == null) {
+                greeting = doc.selectFirst("li.user.dropdown");
+            }
             if (greeting != null && hasLogout) {
-                String href = greeting.attr("href");
-                Matcher m = Pattern.compile("/users/([^/?#]+)").matcher(href);
-                if (m.find()) {
-                    String extracted = m.group(1).trim();
-                    if (isValidUsername(extracted)) {
-                        updateUsername(extracted);
-                        return;
+                for (Element a : greeting.select("a[href*='/users/']")) {
+                    String href = a.attr("href");
+                    Matcher m = Pattern.compile("/users/([^/?#]+)").matcher(href);
+                    if (m.find()) {
+                        String extracted = decodePathSegment(m.group(1));
+                        if (isValidUsername(extracted)) {
+                            updateUsername(extracted);
+                            return;
+                        }
                     }
                 }
-                String text = greeting.text().replace("Hi,", "").replace("Hi", "").trim();
-                if (isValidUsername(text)) {
-                    updateUsername(text);
-                    return;
+                Matcher greetTextMatcher = Pattern.compile("Hi,\\s*([^!\\r\\n]+?)(?:!|\\r|\\n|$)", Pattern.CASE_INSENSITIVE)
+                        .matcher(greeting.text());
+                if (greetTextMatcher.find()) {
+                    String text = greetTextMatcher.group(1).trim();
+                    if (isValidUsername(text)) {
+                        updateUsername(text);
+                        return;
+                    }
                 }
             }
 
@@ -247,6 +259,15 @@ public class Ao3SessionManager {
             }
         } catch (Exception e) {
             safeLogW(TAG, "Error extracting user info from HTML: " + e.getMessage());
+        }
+    }
+
+    @NonNull
+    private static String decodePathSegment(@NonNull String raw) {
+        try {
+            return URLDecoder.decode(raw, StandardCharsets.UTF_8.name()).trim();
+        } catch (Exception ignored) {
+            return raw.trim();
         }
     }
 

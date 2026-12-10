@@ -177,9 +177,7 @@ public class BingWebTranslationService implements ITranslationService {
 
     private boolean isSimplifiedChineseTarget(@Nullable SettingContext settingCtx) {
         SettingManager sm = AppServices.getSettingManager();
-        String lang = (sm != null) ? sm.get(SettingKey.TRANS_TARGET_LANG, String.class, settingCtx, "zh-CN") : "zh-CN";
-        if (lang == null || lang.trim().isEmpty()) return true;
-        return Language.from(lang.trim()) == Language.ZH_CN;
+        return TranslationUtils.resolveEffectiveTargetLanguage(sm, settingCtx) == Language.ZH_CN;
     }
 
     public synchronized BingAuthSession getOrRefreshSession(boolean forceRefresh) throws IOException {
@@ -543,7 +541,7 @@ public class BingWebTranslationService implements ITranslationService {
     }
 
     private static String resolveStr(@androidx.annotation.StringRes int resId, Object... args) {
-        return io.github.lecret4.zreader.common.text.UiText.res(resId, args).resolveOrNullContext(AppServices.getAppContext());
+        return io.github.lecret4.zreader.common.text.UiText.res(resId, args).resolveOrNullContext(AppServices.getLocalizedAppContext());
     }
 
     private <T> void postSuccess(TranslationCallback<T> callback, T result) {

@@ -453,6 +453,8 @@ public class LanguagePackViewTemplate extends ViewTemplate {
         tvName.setGravity(Gravity.CENTER);
         tvName.setSingleLine(true);
         tvName.setEllipsize(TextUtils.TruncateAt.END);
+        androidx.core.widget.TextViewCompat.setAutoSizeTextTypeUniformWithConfiguration(
+                tvName, 10, 13, 1, android.util.TypedValue.COMPLEX_UNIT_SP);
         tvName.setTag("tv_name");
         box.addView(tvName);
 

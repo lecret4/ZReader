@@ -13,6 +13,7 @@ import java.util.EnumSet;
 import java.util.List;
 import java.util.Objects;
 import java.util.Set;
+import java.util.function.Supplier;
 
 /**
  * 强类型设置项元数据定义 (SettingDefinition)
@@ -35,6 +36,8 @@ public class SettingDefinition<T> {
     private final ViewType viewType;
     private final ViewTemplate viewTemplate;
     private final T defaultValue;
+    @Nullable
+    private final Supplier<T> defaultValueProvider;
     private final Set<SettingScope> supportedScopes;
     private final Class<T> valueType;
     private final SettingDependency dependency;
@@ -77,11 +80,25 @@ public class SettingDefinition<T> {
                              Set<SettingScope> supportedScopes,
                              Class<T> valueType,
                              SettingDependency dependency) {
+        this(key, viewGroup, viewType, viewTemplate, defaultValue, null, supportedScopes, valueType, dependency);
+    }
+
+    @SuppressWarnings("unchecked")
+    public SettingDefinition(SettingKey key,
+                             ViewGroup viewGroup,
+                             ViewType viewType,
+                             ViewTemplate viewTemplate,
+                             T defaultValue,
+                             @Nullable Supplier<T> defaultValueProvider,
+                             Set<SettingScope> supportedScopes,
+                             Class<T> valueType,
+                             SettingDependency dependency) {
         this.key = Objects.requireNonNull(key, "key must not be null");
         this.viewGroup = viewGroup;
         this.viewTemplate = viewTemplate;
         this.viewType = viewType != null ? viewType : (viewTemplate != null ? viewTemplate.getViewType() : null);
         this.defaultValue = defaultValue; // 允许为 null
+        this.defaultValueProvider = defaultValueProvider;
         this.valueType = valueType != null ? valueType : (defaultValue != null ? (Class<T>) defaultValue.getClass() : null);
 
         if (supportedScopes == null || supportedScopes.isEmpty()) {
@@ -90,6 +107,10 @@ public class SettingDefinition<T> {
             this.supportedScopes = Collections.unmodifiableSet(EnumSet.copyOf(supportedScopes));
         }
         this.dependency = dependency;
+        if (this.viewTemplate instanceof io.github.lecret4.zreader.settings.definition.template.SliderViewTemplate) {
+            ((io.github.lecret4.zreader.settings.definition.template.SliderViewTemplate) this.viewTemplate)
+                    .bindSettingMetadata(this.defaultValue, this.valueType);
+        }
     }
 
     public SettingKey getKey() {
@@ -127,6 +148,12 @@ public class SettingDefinition<T> {
     }
 
     public T getDefaultValue() {
+        if (defaultValueProvider != null) {
+            T provided = defaultValueProvider.get();
+            if (provided != null) {
+                return provided;
+            }
+        }
         return defaultValue;
     }
 
@@ -298,6 +325,8 @@ public class SettingDefinition<T> {
         private ViewType viewType;
         private ViewTemplate viewTemplate;
         private T defaultValue;
+        @Nullable
+        private Supplier<T> defaultValueProvider;
         private Class<T> valueType;
         private final Set<SettingScope> supportedScopes = EnumSet.noneOf(SettingScope.class);
         private SettingDependency dependency;
@@ -331,6 +360,11 @@ public class SettingDefinition<T> {
 
         public Builder<T> defaultValue(T defaultValue) {
             this.defaultValue = defaultValue;
+            return this;
+        }
+
+        public Builder<T> defaultValueProvider(@Nullable Supplier<T> defaultValueProvider) {
+            this.defaultValueProvider = defaultValueProvider;
             return this;
         }
 
@@ -456,7 +490,7 @@ public class SettingDefinition<T> {
         }
 
         public SettingDefinition<T> build() {
-            return new SettingDefinition<>(key, viewGroup, viewType, viewTemplate, defaultValue, supportedScopes, valueType, dependency);
+            return new SettingDefinition<>(key, viewGroup, viewType, viewTemplate, defaultValue, defaultValueProvider, supportedScopes, valueType, dependency);
         }
     }
 }

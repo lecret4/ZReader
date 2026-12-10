@@ -36,7 +36,7 @@ public class SafRandomAccessSource implements RandomAccessSource {
 
     public SafRandomAccessSource(ParcelFileDescriptor pfd) throws IOException {
         if (pfd == null) {
-            Context appCtx = io.github.lecret4.zreader.util.AppServices.getAppContext();
+            Context appCtx = io.github.lecret4.zreader.util.AppServices.getLocalizedAppContext();
             String msg = (appCtx != null)
                     ? appCtx.getString(io.github.lecret4.zreader.R.string.reader_err_pfd_null)
                     : "ParcelFileDescriptor must not be null";

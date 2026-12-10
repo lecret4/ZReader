@@ -12,6 +12,13 @@
     <item name="tag_suppress_focus_commit" type="id" />
     <item name="tag_input_value" type="id" />
     <item name="tag_ao3_work_host_state" type="id" />
+    <item name="tag_font_selector_state" type="id" />
+    <item name="tag_bg_selector_state" type="id" />
+    <item name="tag_bg_image_key" type="id" />
+    <item name="tag_compact_applied" type="id" />
+    <item name="tag_compact_handled" type="id" />
+    <item name="brightness_overlay_view" type="id" />
+    <item name="tag_brightness_is_activity_decor" type="id" />
 
     <!-- 作用域选择组件与兼容 ID -->
     <item name="toggle_scope_group" type="id" />

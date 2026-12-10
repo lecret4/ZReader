@@ -38,6 +38,9 @@ public class ThemeSetting implements Serializable {
     @Nullable private final Integer customAccentSecondary;
     @Nullable private final Integer customErrorInfo;
 
+    private transient volatile ThemePalette cachedPalette;
+    private transient volatile io.github.lecret4.zreader.theme.ReaderThemePalette cachedReaderPalette;
+
     public ThemeSetting(@NonNull ThemeType themeType,
                         boolean isAppTheme,
                         int customBgColor,
@@ -70,21 +73,25 @@ public class ThemeSetting implements Serializable {
 
     public static ThemeSetting createDefaultReaderTheme() {
         ThemePalette base = ThemePalette.getDefaultReader();
+        int customBg = 0xFFD1C09E;
+        int customText = 0xFF342503;
+        int customBar = 0xFFCBB991;
+        int customSurface = 0xFFDBCCAA;
         return new ThemeSetting(
                 base.themeType,
                 false,
-                0xFFFAF6EC, // 默认阅读自定义背景
-                base.primaryText,
-                base.barBg,
-                0xFFFAF6EC, // 默认卡片底色
-                base.textSecondary,
-                base.divider,
-                base.accent,
-                base.surfaceBg,
-                base.navBarBg,
-                base.textMuted,
+                customBg,
+                customText,
+                customBar,
+                customSurface,
+                0xFF736152,
+                0x24422E1A,
+                0xFF8C5D3D,
+                customSurface,
+                0xFFCBB991,
+                ThemePalette.deriveTextMuted(customText, customBg),
                 base.accentSecondary,
-                base.errorInfo
+                0xFFB24C3D
         );
     }
 
@@ -176,23 +183,41 @@ public class ThemeSetting implements Serializable {
      * 根据当前选择的主题类型或自定义色彩导出完整的 ThemePalette 实例
      */
     public ThemePalette toThemePalette() {
-        if (themeType != ThemeType.CUSTOM) {
-            return ThemePalette.fromPreset(themeType);
+        ThemePalette result = cachedPalette;
+        if (result == null) {
+            if (themeType != ThemeType.CUSTOM) {
+                result = ThemePalette.fromPreset(themeType);
+            } else {
+                result = ThemePalette.forCustomDetailed(
+                        customBgColor,
+                        customTextColor,
+                        customBarColor,
+                        customCardColor,
+                        customTextSub,
+                        customDivider,
+                        customAccent,
+                        customSurfaceBg,
+                        customNavBarBg,
+                        customTextMuted,
+                        customAccentSecondary,
+                        customErrorInfo
+                );
+            }
+            cachedPalette = result;
         }
-        return ThemePalette.forCustomDetailed(
-                customBgColor,
-                customTextColor,
-                customBarColor,
-                customCardColor,
-                customTextSub,
-                customDivider,
-                customAccent,
-                customSurfaceBg,
-                customNavBarBg,
-                customTextMuted,
-                customAccentSecondary,
-                customErrorInfo
-        );
+        return result;
+    }
+
+    /**
+     * 导出并缓存对应的 ReaderThemePalette 实例
+     */
+    public io.github.lecret4.zreader.theme.ReaderThemePalette toReaderThemePalette() {
+        io.github.lecret4.zreader.theme.ReaderThemePalette result = cachedReaderPalette;
+        if (result == null) {
+            result = io.github.lecret4.zreader.theme.ReaderThemePalette.fromThemePalette(toThemePalette());
+            cachedReaderPalette = result;
+        }
+        return result;
     }
 
     public ThemeSetting withThemeType(ThemeType newType) {

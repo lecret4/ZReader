@@ -27,7 +27,7 @@
         android:textSize="12.5sp"
         android:textColor="#2D241E"
         android:lineSpacingExtra="2dp"
-        tools:text="已发送网络请求" />
+        tools:text="Network request sent" />
 
     <!-- 步骤持续秒数/耗时 (若瞬时步骤则隐藏) -->
     <TextView

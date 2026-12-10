@@ -1,5 +1,6 @@
 package io.github.lecret4.zreader.settings;
 
+import android.content.ActivityNotFoundException;
 import android.content.Intent;
 import android.net.Uri;
 import android.os.Bundle;
@@ -15,13 +16,16 @@ import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
-import androidx.appcompat.app.AppCompatActivity;
+import io.github.lecret4.zreader.common.ui.BaseActivity;
 import androidx.appcompat.widget.Toolbar;
 
 import io.github.lecret4.zreader.R;
+import io.github.lecret4.zreader.settings.background.ReaderBackgroundManager;
 import io.github.lecret4.zreader.settings.definition.SettingKey;
 import io.github.lecret4.zreader.settings.definition.template.PromptViewTemplate;
+import io.github.lecret4.zreader.settings.font.CustomFontManager;
 import io.github.lecret4.zreader.settings.helper.SettingScopeCoordinator;
+import io.github.lecret4.zreader.settings.model.SettingContext;
 import io.github.lecret4.zreader.settings.model.SettingScope;
 import io.github.lecret4.zreader.settings.model.ThemeSetting;
 import io.github.lecret4.zreader.settings.definition.SettingsCategory;
@@ -45,7 +49,7 @@ import io.github.lecret4.zreader.util.FileUtils;
  * 3. 鍔ㄦ€佽皟搴?11 澶х簿缁嗗寲璁剧疆鍒嗙被鍙婇〉闈㈤棿娴佽浆涓庤繑鍥炴爤绠＄悊锛?
  * 4. 鎺ユ敹澶栭儴 Intent 鍙傛暟 (涔︽湰 URI銆佷功鏋?ID銆佺洰鏍囪烦杞〉闈㈢瓑)銆?
  */
-public class SettingsActivity extends AppCompatActivity
+public class SettingsActivity extends BaseActivity
         implements MainSettingsPage.NavigationListener,
                    SettingScopeCoordinator.ScopeListener,
                    Themable {
@@ -58,6 +62,13 @@ public class SettingsActivity extends AppCompatActivity
     public static final String EXTRA_SCROLL_TO_SECTION = "extra_scroll_to_section";
     public static final String EXTRA_TARGET_PAGE = "extra_target_page";
     public static final String SECTION_HOME = "home";
+    private static final String STATE_CURRENT_CATEGORY = "state_current_category";
+    private static final String STATE_SCOPE = "state_scope";
+    private static final String STATE_SHELF_ID = "state_shelf_id";
+    private static final String STATE_SHELF_NAME = "state_shelf_name";
+    private static final String STATE_FILE_URI = "state_file_uri";
+    private static final String STATE_FILE_TITLE = "state_file_title";
+    private static final String STATE_PENDING_IMPORT_KEY = "state_pending_import_key";
 
     private Toolbar toolbar;
     private SettingScopeCoordinator scopeCoordinator;
@@ -75,6 +86,7 @@ public class SettingsActivity extends AppCompatActivity
     private SettingsCategory currentCategory = null;
     private boolean isDirectSubPageMode = false;
     private boolean hasPaused = false;
+    private SettingKey pendingImportKey = null;
 
     private final ActivityResultLauncher<Intent> subPageLauncher = registerForActivityResult(
             new ActivityResultContracts.StartActivityForResult(),
@@ -119,6 +131,48 @@ public class SettingsActivity extends AppCompatActivity
             }
     );
 
+    private final ActivityResultLauncher<String[]> fontPickerLauncher = registerForActivityResult(
+            new ActivityResultContracts.OpenDocument(),
+            uri -> {
+                SettingKey key = pendingImportKey != null ? pendingImportKey : SettingKey.FONT_FAMILY;
+                pendingImportKey = null;
+                if (uri != null) {
+                    SettingContext ctx = (scopeCoordinator != null)
+                            ? scopeCoordinator.getCurrentSettingContext()
+                            : SettingContext.global();
+                    CustomFontManager.importAndApplyAsync(this, uri, settingsManager, key, ctx, this::refreshCurrentPage);
+                }
+            }
+    );
+
+    private final ActivityResultLauncher<Intent> backgroundGalleryLauncher = registerForActivityResult(
+            new ActivityResultContracts.StartActivityForResult(),
+            result -> {
+                SettingKey key = pendingImportKey != null ? pendingImportKey : SettingKey.READER_BG_IMAGE;
+                pendingImportKey = null;
+                if (result.getResultCode() == RESULT_OK && result.getData() != null && result.getData().getData() != null) {
+                    Uri uri = result.getData().getData();
+                    SettingContext ctx = (scopeCoordinator != null)
+                            ? scopeCoordinator.getCurrentSettingContext()
+                            : SettingContext.global();
+                    ReaderBackgroundManager.importAndApplyAsync(this, uri, settingsManager, key, ctx, this::refreshCurrentPage);
+                }
+            }
+    );
+
+    private void requestImportFile(@NonNull SettingKey targetKey, @NonNull SettingContext targetContext) {
+        pendingImportKey = targetKey;
+        if (targetKey == SettingKey.READER_BG_IMAGE || targetKey == SettingKey.AO3_CARD_BG_IMAGE) {
+            try {
+                backgroundGalleryLauncher.launch(ReaderBackgroundManager.createGalleryPickerIntent());
+            } catch (ActivityNotFoundException e) {
+                backgroundGalleryLauncher.launch(ReaderBackgroundManager.createFallbackImageGetContentIntent());
+            }
+        } else {
+            fontPickerLauncher.launch(CustomFontManager.FONT_PICKER_MIME_TYPES);
+        }
+    }
+
     @Override
     protected void onCreate(@Nullable Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
@@ -132,6 +186,7 @@ public class SettingsActivity extends AppCompatActivity
         initScopeCoordinator();
         setupBackNavigation();
         resolveIncomingIntent();
+        restoreSavedState(savedInstanceState);
         ThemeManager.getInstance(this).register(this);
 
         if (!isDirectSubPageMode) {
@@ -157,6 +212,67 @@ public class SettingsActivity extends AppCompatActivity
                     return false;
                 }
             });
+        }
+    }
+
+    @Override
+    protected void onSaveInstanceState(@NonNull Bundle outState) {
+        super.onSaveInstanceState(outState);
+        if (currentCategory != null) {
+            outState.putString(STATE_CURRENT_CATEGORY, currentCategory.name());
+        }
+        if (scopeCoordinator != null) {
+            outState.putString(STATE_SCOPE, scopeCoordinator.getCurrentScope().name());
+            if (scopeCoordinator.getCurrentShelfId() != null) {
+                outState.putString(STATE_SHELF_ID, scopeCoordinator.getCurrentShelfId());
+                outState.putString(STATE_SHELF_NAME, scopeCoordinator.getCurrentShelfName());
+            }
+            if (scopeCoordinator.getCurrentBookUri() != null) {
+                outState.putString(STATE_FILE_URI, scopeCoordinator.getCurrentBookUri().toString());
+                outState.putString(STATE_FILE_TITLE, scopeCoordinator.getCurrentBookTitle());
+            }
+        }
+        if (pendingImportKey != null) {
+            outState.putString(STATE_PENDING_IMPORT_KEY, pendingImportKey.name());
+        }
+    }
+
+    private void restoreSavedState(@Nullable Bundle savedInstanceState) {
+        if (savedInstanceState == null) {
+            return;
+        }
+        if (scopeCoordinator != null) {
+            String shelfId = savedInstanceState.getString(STATE_SHELF_ID);
+            String shelfName = savedInstanceState.getString(STATE_SHELF_NAME);
+            if (shelfId != null) {
+                scopeCoordinator.setShelfTarget(shelfId, shelfName);
+            }
+            String uriStr = savedInstanceState.getString(STATE_FILE_URI);
+            String title = savedInstanceState.getString(STATE_FILE_TITLE);
+            if (uriStr != null) {
+                scopeCoordinator.setBookTarget(Uri.parse(uriStr), title);
+            }
+            String scopeStr = savedInstanceState.getString(STATE_SCOPE);
+            if (scopeStr != null) {
+                try {
+                    scopeCoordinator.setScope(SettingScope.valueOf(scopeStr));
+                } catch (IllegalArgumentException ignored) {
+                }
+            }
+        }
+        String pendingImportKeyName = savedInstanceState.getString(STATE_PENDING_IMPORT_KEY);
+        if (pendingImportKeyName != null) {
+            try {
+                pendingImportKey = SettingKey.valueOf(pendingImportKeyName);
+            } catch (IllegalArgumentException ignored) {
+            }
+        }
+        String catName = savedInstanceState.getString(STATE_CURRENT_CATEGORY);
+        if (catName != null && !catName.isEmpty()) {
+            try {
+                navigateToCategory(SettingsCategory.valueOf(catName), false);
+            } catch (IllegalArgumentException ignored) {
+            }
         }
     }
 
@@ -304,6 +420,7 @@ public class SettingsActivity extends AppCompatActivity
                         scopeCoordinator,
                         settingsManager,
                         promptLauncher,
+                        this::requestImportFile,
                         this::refreshCurrentPage
                 );
                 ThemeManager.getInstance(this).register(genericSubPage);
@@ -326,6 +443,7 @@ public class SettingsActivity extends AppCompatActivity
                         splitView,
                         scopeCoordinator,
                         settingsManager,
+                        this::requestImportFile,
                         this::refreshCurrentPage
                 );
                 ThemeManager.getInstance(this).register(splitSubPage);
@@ -478,6 +596,7 @@ public class SettingsActivity extends AppCompatActivity
                 .setMessage(R.string.settings_reset_search_dialog_msg)
                 .setPositiveButton(R.string.common_ok, (dialog, which) -> {
                     settingsManager.resetSearchSettings();
+                    ReaderBackgroundManager.getInstance(this).pruneUnusedFilesAsync(settingsManager);
                     if (splitSubPage != null) {
                         splitSubPage.refreshUi();
                     }

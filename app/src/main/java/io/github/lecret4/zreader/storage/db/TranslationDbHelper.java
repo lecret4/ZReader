@@ -393,6 +393,16 @@ public class TranslationDbHelper extends BaseDbHelper {
      * 批量清理多个作品标识对应的本地翻译缓存（显式保护 GLOBAL_WORK_ID="" 与 "selection"）
      */
     public int clearForWorkIdsSync(@NonNull Collection<String> workIds) {
+        return clearForWorkIdsAndGlobalTextsSync(workIds, Collections.emptyList());
+    }
+
+    /**
+     * 清理指定作品标识以及该作品关联的跨作品共享译文（如 Tag 等以 GLOBAL_WORK_ID="" 存储的词条）。
+     * 显式保护 GLOBAL_WORK_ID="" 与 "selection" 不被当作 workId 全表误删；
+     * 仅按传入的 globalSourceTexts 精确匹配删除 GLOBAL_WORK_ID 下的对应词条。
+     */
+    public int clearForWorkIdsAndGlobalTextsSync(@NonNull Collection<String> workIds,
+                                                 @Nullable Collection<String> globalSourceTexts) {
         Set<String> validIds = new LinkedHashSet<>();
         for (String id : workIds) {
             if (id == null) continue;
@@ -404,36 +414,78 @@ public class TranslationDbHelper extends BaseDbHelper {
             }
             validIds.add(trimmed);
         }
-        if (validIds.isEmpty()) {
+
+        Set<String> validGlobalTexts = new LinkedHashSet<>();
+        if (globalSourceTexts != null) {
+            for (String src : globalSourceTexts) {
+                if (src == null) continue;
+                String trimmed = src.trim();
+                if (!trimmed.isEmpty()) {
+                    validGlobalTexts.add(trimmed);
+                }
+            }
+        }
+
+        if (validIds.isEmpty() && validGlobalTexts.isEmpty()) {
             return 0;
         }
 
         clearMemoryCache();
         try {
-            TranslationRepository.getInstance().clearMemoryCache();
+            TranslationRepository instanceRepo = TranslationRepository.getInstance();
+            if (instanceRepo != null) {
+                instanceRepo.clearMemoryCache();
+            }
+            TranslationRepository serviceRepo = AppServices.getTranslationRepository();
+            if (serviceRepo != null && serviceRepo != instanceRepo) {
+                serviceRepo.clearMemoryCache();
+            }
         } catch (Exception ignored) {
         }
 
         int totalDeleted = 0;
         try {
             SQLiteDatabase db = getWritableDatabase();
-            List<String> idList = new ArrayList<>(validIds);
             final int batchSize = 400;
             db.beginTransaction();
             try {
-                for (int i = 0; i < idList.size(); i += batchSize) {
-                    int end = Math.min(i + batchSize, idList.size());
-                    List<String> sub = idList.subList(i, end);
-                    StringBuilder placeholders = new StringBuilder();
-                    for (int k = 0; k < sub.size(); k++) {
-                        if (k > 0) placeholders.append(",");
-                        placeholders.append("?");
+                if (!validIds.isEmpty()) {
+                    List<String> idList = new ArrayList<>(validIds);
+                    for (int i = 0; i < idList.size(); i += batchSize) {
+                        int end = Math.min(i + batchSize, idList.size());
+                        List<String> sub = idList.subList(i, end);
+                        StringBuilder placeholders = new StringBuilder();
+                        for (int k = 0; k < sub.size(); k++) {
+                            if (k > 0) placeholders.append(",");
+                            placeholders.append("?");
+                        }
+                        totalDeleted += db.delete(
+                                TABLE_NAME,
+                                COL_WORK_ID + " IN (" + placeholders + ")",
+                                sub.toArray(new String[0])
+                        );
                     }
-                    totalDeleted += db.delete(
-                            TABLE_NAME,
-                            COL_WORK_ID + " IN (" + placeholders + ")",
-                            sub.toArray(new String[0])
-                    );
+                }
+
+                if (!validGlobalTexts.isEmpty()) {
+                    List<String> textList = new ArrayList<>(validGlobalTexts);
+                    for (int i = 0; i < textList.size(); i += batchSize) {
+                        int end = Math.min(i + batchSize, textList.size());
+                        List<String> sub = textList.subList(i, end);
+                        StringBuilder placeholders = new StringBuilder();
+                        String[] args = new String[sub.size() + 1];
+                        args[0] = TranslationConstants.GLOBAL_WORK_ID;
+                        for (int k = 0; k < sub.size(); k++) {
+                            if (k > 0) placeholders.append(",");
+                            placeholders.append("?");
+                            args[k + 1] = sub.get(k);
+                        }
+                        totalDeleted += db.delete(
+                                TABLE_NAME,
+                                COL_WORK_ID + " = ? AND TRIM(" + COL_SOURCE_TEXT + ") IN (" + placeholders + ")",
+                                args
+                        );
+                    }
                 }
                 db.setTransactionSuccessful();
             } finally {
@@ -441,7 +493,7 @@ public class TranslationDbHelper extends BaseDbHelper {
             }
             checkpointTruncate(db);
         } catch (Exception e) {
-            Log.w(TAG, "Failed to clear translations for workIds=" + validIds, e);
+            Log.w(TAG, "Failed to clear translations for workIds=" + validIds + ", globalTextsCount=" + validGlobalTexts.size(), e);
         }
         return totalDeleted;
     }

@@ -45,6 +45,7 @@ import io.github.lecret4.zreader.settings.SettingManager;
 import io.github.lecret4.zreader.settings.definition.SettingKey;
 import io.github.lecret4.zreader.settings.model.SettingContext;
 import io.github.lecret4.zreader.theme.ReaderThemePalette;
+import io.github.lecret4.zreader.theme.ThemePalette;
 import io.github.lecret4.zreader.translation.model.Language;
 import io.github.lecret4.zreader.translation.model.Translatable;
 import io.github.lecret4.zreader.translation.model.TranslationStatus;
@@ -405,10 +406,12 @@ public class Ao3ChapterFeedbackNode extends Ao3Node {
                 return UiText.res(R.string.time_just_now);
             }
             if (diffMs < 3_600_000L) {
-                return UiText.res(R.string.time_minutes_ago, diffMs / 60_000L);
+                int mins = (int) (diffMs / 60_000L);
+                return UiText.plural(R.plurals.time_minutes_ago, mins, mins);
             }
             if (diffMs < 86_400_000L) {
-                return UiText.res(R.string.time_hours_ago, diffMs / 3_600_000L);
+                int hours = (int) (diffMs / 3_600_000L);
+                return UiText.plural(R.plurals.time_hours_ago, hours, hours);
             }
 
             Calendar yesterdayCal = Calendar.getInstance(targetTz);
@@ -423,7 +426,8 @@ public class Ao3ChapterFeedbackNode extends Ao3Node {
             }
 
             if (diffMs < 7L * 86_400_000L) {
-                return UiText.res(R.string.time_days_ago, diffMs / 86_400_000L);
+                int days = (int) (diffMs / 86_400_000L);
+                return UiText.plural(R.plurals.time_days_ago, days, days);
             }
         }
 
@@ -511,18 +515,331 @@ public class Ao3ChapterFeedbackNode extends Ao3Node {
         return null;
     }
 
+    public boolean isStreamSplitEligible() {
+        return isExpanded
+                && commentsLoadState == CommentsLoadState.LOADED
+                && currentPageResult != null
+                && !currentPageResult.isCommentsDisabled()
+                && !flattenedComments.isEmpty();
+    }
+
+    public static final class CommentSliceInfo {
+        @NonNull
+        public final ThreadEntry entry;
+        public final boolean showThreadDivider;
+        public final int padTopPx;
+        public final int padBottomPx;
+
+        CommentSliceInfo(@NonNull ThreadEntry entry, boolean showThreadDivider, int padTopPx, int padBottomPx) {
+            this.entry = entry;
+            this.showThreadDivider = showThreadDivider;
+            this.padTopPx = padTopPx;
+            this.padBottomPx = padBottomPx;
+        }
+    }
+
+    public static final class FeedbackExpandedPlan {
+        @NonNull
+        public final List<CommentSliceInfo> commentSlices;
+        public final boolean hasAnyErrorBanner;
+        public final boolean showViewMore;
+        public final int previewCount;
+        public final int totalCommentsCount;
+        public final int remainingCount;
+
+        FeedbackExpandedPlan(@NonNull List<CommentSliceInfo> commentSlices,
+                             boolean hasAnyErrorBanner,
+                             boolean showViewMore,
+                             int previewCount,
+                             int totalCommentsCount,
+                             int remainingCount) {
+            this.commentSlices = commentSlices;
+            this.hasAnyErrorBanner = hasAnyErrorBanner;
+            this.showViewMore = showViewMore;
+            this.previewCount = previewCount;
+            this.totalCommentsCount = totalCommentsCount;
+            this.remainingCount = remainingCount;
+        }
+    }
+
+    @Nullable
+    public FeedbackExpandedPlan buildExpandedPlan(@NonNull Ao3TypographyStyler styler,
+                                                  boolean isTranslationActive) {
+        if (!isStreamSplitEligible() || currentPageResult == null) {
+            return null;
+        }
+        int maxChars = styler.commentPreviewMaxChars;
+        List<Ao3Comment> previewComments = filterPreviewComments(flattenedComments, maxChars);
+        int previewCount = previewComments.size();
+        boolean commentsEnabled = isTranslationActive && styler.commentsEnabled;
+        List<CommentRow> transRows = (commentsEnabled && translationData != null)
+                ? translationData.rows
+                : Collections.emptyList();
+
+        List<CommentSliceInfo> slices = new ArrayList<>();
+        boolean hasAnyErrorBanner = false;
+
+        if (previewCount > 0) {
+            List<List<ThreadEntry>> threads = buildThreadGroups(currentPageResult.getRootComments(), flattenedComments);
+            int renderedThreadCount = 0;
+            for (int tIdx = 0; tIdx < threads.size(); tIdx++) {
+                List<ThreadEntry> threadItems = threads.get(tIdx);
+                List<ThreadEntry> filteredEntries = new ArrayList<>();
+                for (ThreadEntry entry : threadItems) {
+                    if (entry.flatIndex < previewCount) {
+                        filteredEntries.add(entry);
+                    }
+                }
+                if (filteredEntries.isEmpty()) continue;
+
+                boolean isFirstThread = (renderedThreadCount == 0);
+                renderedThreadCount++;
+
+                for (int eIdx = 0; eIdx < filteredEntries.size(); eIdx++) {
+                    ThreadEntry entry = filteredEntries.get(eIdx);
+                    boolean isFirstInThread = (eIdx == 0);
+                    boolean isLastInThread = (eIdx == filteredEntries.size() - 1);
+                    boolean showDiv = !isFirstThread && isFirstInThread;
+                    int topPad = isFirstInThread ? (isFirstThread ? styler.dpToPx(8) : styler.dpToPx(20)) : 0;
+                    int bottomPad = isLastInThread ? styler.dpToPx(20) : 0;
+                    slices.add(new CommentSliceInfo(entry, showDiv, topPad, bottomPad));
+
+                    CommentRow origRow = (entry.flatIndex < originalData.rows.size())
+                            ? originalData.rows.get(entry.flatIndex)
+                            : null;
+                    CommentRow transRow = (entry.flatIndex < transRows.size())
+                            ? transRows.get(entry.flatIndex)
+                            : null;
+                    if (commentsEnabled && isError() && hasUnresolvedParagraph(origRow, transRow)) {
+                        hasAnyErrorBanner = true;
+                    }
+                }
+            }
+        }
+
+        int totalCommentsCount = Math.max(currentPageResult.getTotalCommentsCount(), flattenedComments.size());
+        int remainingCount = totalCommentsCount - previewCount;
+        boolean showViewMore = remainingCount > 0 || currentPageResult.getTotalPages() > 1 || previewCount == 0;
+        return new FeedbackExpandedPlan(slices, hasAnyErrorBanner, showViewMore, previewCount, totalCommentsCount, remainingCount);
+    }
+
+    public void bindActionBarSlice(@NonNull FeedbackViewHolder holder,
+                                   @NonNull Ao3TypographyStyler styler,
+                                   @Nullable PlainTextRenderEngine.OnChapterActionListener listener,
+                                   boolean isTranslationActive,
+                                   boolean compactTopOnly) {
+        holder.clearSpinners();
+        int topGapPx = Math.max(styler.dpToPx(16), styler.calculateParagraphGapPx(null));
+        int bottomGapPx = compactTopOnly ? styler.dpToPx(8) : styler.dpToPx(24);
+        styler.setPaddingPx(holder.itemView, topGapPx, bottomGapPx);
+        if (holder.itemView instanceof ViewGroup) {
+            ((ViewGroup) holder.itemView).setClipChildren(false);
+            ((ViewGroup) holder.itemView).setClipToPadding(false);
+        }
+        Ao3ViewHolder.setupTapAndSelection(holder.itemView, listener);
+
+        View actionRow = holder.itemView.findViewById(R.id.feedback_action_row);
+        if (actionRow != null) actionRow.setVisibility(View.VISIBLE);
+        bindActionRow(holder, styler);
+        if (compactTopOnly) {
+            if (holder.layoutStreamRegion != null) {
+                holder.layoutStreamRegion.setVisibility(View.GONE);
+            }
+        } else {
+            bindCommentStream(holder, styler, listener, isTranslationActive);
+        }
+        if (holder.hasActiveSpinners()) {
+            holder.startSpinners();
+        }
+    }
+
+    public void bindStreamHeaderSlice(@NonNull FeedbackViewHolder holder,
+                                      @NonNull Ao3TypographyStyler styler,
+                                      @Nullable PlainTextRenderEngine.OnChapterActionListener listener) {
+        holder.clearSpinners();
+        styler.setPaddingPx(holder.itemView, styler.dpToPx(4), styler.dpToPx(4));
+        Ao3ViewHolder.setupTapAndSelection(holder.itemView, listener);
+
+        View actionRow = holder.itemView.findViewById(R.id.feedback_action_row);
+        if (actionRow != null) actionRow.setVisibility(View.GONE);
+
+        if (holder.layoutStreamRegion != null) {
+            holder.layoutStreamRegion.setVisibility(View.VISIBLE);
+            if (holder.layoutStreamRegion.getLayoutParams() instanceof ViewGroup.MarginLayoutParams) {
+                ((ViewGroup.MarginLayoutParams) holder.layoutStreamRegion.getLayoutParams()).topMargin = styler.dpToPx(8);
+            }
+            ReaderThemePalette palette = styler.palette;
+            if (holder.vStreamDivider != null) {
+                holder.vStreamDivider.setVisibility(View.VISIBLE);
+                holder.vStreamDivider.setBackgroundColor(palette.divider);
+                Ao3ViewHolder.setupTapAndSelection(holder.vStreamDivider, listener);
+            }
+            View streamHeader = holder.itemView.findViewById(R.id.layout_feedback_stream_header);
+            if (streamHeader != null) streamHeader.setVisibility(View.VISIBLE);
+            bindStreamHeader(holder, styler, palette, listener);
+            if (holder.layoutLoading != null) holder.layoutLoading.setVisibility(View.GONE);
+            if (holder.layoutError != null) holder.layoutError.setVisibility(View.GONE);
+            if (holder.layoutEmpty != null) holder.layoutEmpty.setVisibility(View.GONE);
+            if (holder.layoutCommentTree != null) {
+                holder.layoutCommentTree.removeAllViews();
+                holder.layoutCommentTree.setVisibility(View.GONE);
+            }
+            if (holder.btnViewMore != null) holder.btnViewMore.setVisibility(View.GONE);
+        }
+    }
+
+    public void bindSingleCommentSlice(@NonNull FeedbackViewHolder holder,
+                                       @NonNull Ao3TypographyStyler styler,
+                                       @NonNull CommentSliceInfo info,
+                                       @Nullable PlainTextRenderEngine.OnChapterActionListener listener,
+                                       boolean isTranslationActive) {
+        holder.clearSpinners();
+        styler.setPaddingPx(holder.itemView, 0, 0);
+        Ao3ViewHolder.setupTapAndSelection(holder.itemView, listener);
+
+        View actionRow = holder.itemView.findViewById(R.id.feedback_action_row);
+        if (actionRow != null) actionRow.setVisibility(View.GONE);
+        if (holder.layoutStreamRegion == null) return;
+
+        holder.layoutStreamRegion.setVisibility(View.VISIBLE);
+        if (holder.layoutStreamRegion.getLayoutParams() instanceof ViewGroup.MarginLayoutParams) {
+            ((ViewGroup.MarginLayoutParams) holder.layoutStreamRegion.getLayoutParams()).topMargin = 0;
+        }
+        if (holder.vStreamDivider != null) holder.vStreamDivider.setVisibility(View.GONE);
+        View streamHeader = holder.itemView.findViewById(R.id.layout_feedback_stream_header);
+        if (streamHeader != null) streamHeader.setVisibility(View.GONE);
+        if (holder.layoutLoading != null) holder.layoutLoading.setVisibility(View.GONE);
+        if (holder.layoutError != null) holder.layoutError.setVisibility(View.GONE);
+        if (holder.layoutEmpty != null) holder.layoutEmpty.setVisibility(View.GONE);
+        if (holder.btnViewMore != null) holder.btnViewMore.setVisibility(View.GONE);
+
+        if (holder.layoutCommentTree != null) {
+            holder.layoutCommentTree.removeAllViews();
+            holder.layoutCommentTree.setVisibility(View.VISIBLE);
+            Context context = holder.itemView.getContext();
+            ReaderThemePalette palette = styler.palette;
+
+            if (info.showThreadDivider) {
+                View divider = new View(context);
+                divider.setBackgroundColor(palette.divider);
+                Ao3ViewHolder.setupTapAndSelection(divider, listener);
+                holder.layoutCommentTree.addView(divider, new LinearLayout.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT, Math.max(1, styler.dpToPx(1))));
+            }
+
+            boolean commentsEnabled = isTranslationActive && styler.commentsEnabled;
+            boolean bilingual = styler.commentsBilingual;
+            int retainedMask = styler.retainedStyleMask;
+            List<CommentRow> transRows = (commentsEnabled && translationData != null)
+                    ? translationData.rows
+                    : Collections.emptyList();
+            CommentRow origRow = (info.entry.flatIndex < originalData.rows.size())
+                    ? originalData.rows.get(info.entry.flatIndex)
+                    : null;
+            CommentRow transRow = (info.entry.flatIndex < transRows.size())
+                    ? transRows.get(info.entry.flatIndex)
+                    : null;
+
+            View nodeView = buildCommentNodeView(
+                    context, holder, styler, info.entry, origRow, transRow,
+                    commentsEnabled, bilingual, retainedMask, listener
+            );
+            nodeView.setPadding(
+                    nodeView.getPaddingLeft(),
+                    nodeView.getPaddingTop() + info.padTopPx,
+                    nodeView.getPaddingRight(),
+                    nodeView.getPaddingBottom() + info.padBottomPx
+            );
+            holder.layoutCommentTree.addView(nodeView);
+        }
+
+        if (holder.hasActiveSpinners()) {
+            holder.startSpinners();
+        }
+    }
+
+    public void bindFooterSlice(@NonNull FeedbackViewHolder holder,
+                                @NonNull Ao3TypographyStyler styler,
+                                @Nullable PlainTextRenderEngine.OnChapterActionListener listener,
+                                boolean showErrorBanner,
+                                @NonNull FeedbackExpandedPlan plan) {
+        holder.clearSpinners();
+        styler.setPaddingPx(holder.itemView, styler.dpToPx(4), styler.dpToPx(24));
+        Ao3ViewHolder.setupTapAndSelection(holder.itemView, listener);
+
+        View actionRow = holder.itemView.findViewById(R.id.feedback_action_row);
+        if (actionRow != null) actionRow.setVisibility(View.GONE);
+        if (holder.layoutStreamRegion == null) return;
+
+        holder.layoutStreamRegion.setVisibility(View.VISIBLE);
+        if (holder.layoutStreamRegion.getLayoutParams() instanceof ViewGroup.MarginLayoutParams) {
+            ((ViewGroup.MarginLayoutParams) holder.layoutStreamRegion.getLayoutParams()).topMargin = 0;
+        }
+        if (holder.vStreamDivider != null) holder.vStreamDivider.setVisibility(View.GONE);
+        View streamHeader = holder.itemView.findViewById(R.id.layout_feedback_stream_header);
+        if (streamHeader != null) streamHeader.setVisibility(View.GONE);
+        if (holder.layoutLoading != null) holder.layoutLoading.setVisibility(View.GONE);
+        if (holder.layoutError != null) holder.layoutError.setVisibility(View.GONE);
+        if (holder.layoutEmpty != null) holder.layoutEmpty.setVisibility(View.GONE);
+
+        Context context = holder.itemView.getContext();
+        ReaderThemePalette palette = styler.palette;
+
+        if (holder.layoutCommentTree != null) {
+            holder.layoutCommentTree.removeAllViews();
+            if (showErrorBanner) {
+                holder.layoutCommentTree.setVisibility(View.VISIBLE);
+                TextView errorTv = Ao3ErrorWidget.createErrorLineView(context, styler, this, listener);
+                LinearLayout.LayoutParams errLp = new LinearLayout.LayoutParams(
+                        ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+                errLp.topMargin = styler.dpToPx(8);
+                errorTv.setLayoutParams(errLp);
+                holder.layoutCommentTree.addView(errorTv);
+            } else {
+                holder.layoutCommentTree.setVisibility(View.GONE);
+            }
+        }
+
+        if (holder.btnViewMore != null) {
+            if (plan.showViewMore) {
+                holder.btnViewMore.setVisibility(View.VISIBLE);
+                resetPressState(holder.btnViewMore);
+                holder.btnViewMore.setBackground(buildRoundedRectBg(palette.surfaceBg, palette.divider, 6, 1, styler.density));
+
+                if (holder.tvViewMoreLabel != null) {
+                    styler.applyTypeface(holder.tvViewMoreLabel, Typeface.NORMAL);
+                    holder.tvViewMoreLabel.setLetterSpacing(styler.letterSpacing);
+                    holder.tvViewMoreLabel.setTextColor(palette.textHeavy);
+                    int countToShow = (plan.remainingCount > 0) ? plan.remainingCount : plan.totalCommentsCount;
+                    holder.tvViewMoreLabel.setText(holder.tvViewMoreLabel.getContext().getResources().getQuantityString(
+                            R.plurals.ao3_comments_view_more, countToShow, countToShow));
+                }
+
+                attachBounceStrokeEffect(
+                        holder.btnViewMore, palette.surfaceBg, palette.divider,
+                        palette.accentPrimary, 6, styler.density,
+                        v -> {
+                            if (feedbackHost != null) {
+                                feedbackHost.onOpenCommentsDrawer(this);
+                            }
+                        }
+                );
+            } else {
+                holder.btnViewMore.setVisibility(View.GONE);
+            }
+        }
+    }
+
     @Override
     public void onBindViewHolder(Ao3ViewHolder rawHolder,
-                                 SettingManager settings,
-                                 @Nullable SettingContext settingCtx,
-                                 PlainTextRenderEngine.OnChapterActionListener listener,
+                                 @NonNull Ao3TypographyStyler styler,
+                                 @Nullable PlainTextRenderEngine.OnChapterActionListener listener,
                                  boolean hasNextBodyNode,
                                  boolean isTranslationActive) {
         if (!(rawHolder instanceof FeedbackViewHolder)) return;
         FeedbackViewHolder holder = (FeedbackViewHolder) rawHolder;
         holder.clearSpinners();
 
-        Ao3TypographyStyler styler = Ao3TypographyStyler.from(holder.itemView, settings, settingCtx);
         int topGapPx = Math.max(styler.dpToPx(16), styler.calculateParagraphGapPx(null));
         int bottomGapPx = styler.dpToPx(24);
         styler.setPaddingPx(holder.itemView, topGapPx, bottomGapPx);
@@ -534,7 +851,7 @@ public class Ao3ChapterFeedbackNode extends Ao3Node {
         Ao3ViewHolder.setupTapAndSelection(holder.itemView, listener);
 
         bindActionRow(holder, styler);
-        bindCommentStream(holder, styler, settings, settingCtx, listener, isTranslationActive);
+        bindCommentStream(holder, styler, listener, isTranslationActive);
 
         if (holder.hasActiveSpinners()) {
             holder.startSpinners();
@@ -564,7 +881,7 @@ public class Ao3ChapterFeedbackNode extends Ao3Node {
         holder.btnKudos.setEnabled(!loading);
 
         if (holder.tvKudosLabel != null) {
-            holder.tvKudosLabel.setTypeface(styler.tf, kudoed ? Typeface.BOLD : Typeface.NORMAL);
+            styler.applyTypeface(holder.tvKudosLabel, kudoed ? Typeface.BOLD : Typeface.NORMAL);
             holder.tvKudosLabel.setLetterSpacing(styler.letterSpacing);
             holder.tvKudosLabel.setTextColor(fgColor);
             holder.tvKudosLabel.setText(loading
@@ -620,7 +937,7 @@ public class Ao3ChapterFeedbackNode extends Ao3Node {
             holder.ivCommentsIcon.setColorFilter(fgColor);
         }
         if (holder.tvCommentsLabel != null) {
-            holder.tvCommentsLabel.setTypeface(styler.tf, isExpanded ? Typeface.BOLD : Typeface.NORMAL);
+            styler.applyTypeface(holder.tvCommentsLabel, isExpanded ? Typeface.BOLD : Typeface.NORMAL);
             holder.tvCommentsLabel.setLetterSpacing(styler.letterSpacing);
             holder.tvCommentsLabel.setTextColor(fgColor);
             holder.tvCommentsLabel.setText(R.string.ao3_chapter_read_comments_btn);
@@ -648,7 +965,7 @@ public class Ao3ChapterFeedbackNode extends Ao3Node {
             holder.ivWriteIcon.setColorFilter(fgColor);
         }
         if (holder.tvWriteLabel != null) {
-            holder.tvWriteLabel.setTypeface(styler.tf, Typeface.NORMAL);
+            styler.applyTypeface(holder.tvWriteLabel, Typeface.NORMAL);
             holder.tvWriteLabel.setLetterSpacing(styler.letterSpacing);
             holder.tvWriteLabel.setTextColor(fgColor);
             holder.tvWriteLabel.setText(R.string.ao3_chapter_write_comment_btn);
@@ -698,8 +1015,6 @@ public class Ao3ChapterFeedbackNode extends Ao3Node {
 
     private void bindCommentStream(@NonNull FeedbackViewHolder holder,
                                    @NonNull Ao3TypographyStyler styler,
-                                   @Nullable SettingManager settings,
-                                   @Nullable SettingContext settingCtx,
                                    @Nullable PlainTextRenderEngine.OnChapterActionListener listener,
                                    boolean isTranslationActive) {
         if (holder.layoutStreamRegion == null) return;
@@ -709,13 +1024,19 @@ public class Ao3ChapterFeedbackNode extends Ao3Node {
         }
 
         holder.layoutStreamRegion.setVisibility(View.VISIBLE);
+        if (holder.layoutStreamRegion.getLayoutParams() instanceof ViewGroup.MarginLayoutParams) {
+            ((ViewGroup.MarginLayoutParams) holder.layoutStreamRegion.getLayoutParams()).topMargin = styler.dpToPx(22);
+        }
         Ao3ViewHolder.setupTapAndSelection(holder.layoutStreamRegion, listener);
         ReaderThemePalette palette = styler.palette;
 
         if (holder.vStreamDivider != null) {
+            holder.vStreamDivider.setVisibility(View.VISIBLE);
             holder.vStreamDivider.setBackgroundColor(palette.divider);
             Ao3ViewHolder.setupTapAndSelection(holder.vStreamDivider, listener);
         }
+        View streamHeader = holder.itemView.findViewById(R.id.layout_feedback_stream_header);
+        if (streamHeader != null) streamHeader.setVisibility(View.VISIBLE);
         bindStreamHeader(holder, styler, palette, listener);
 
         if (holder.layoutLoading != null) holder.layoutLoading.setVisibility(View.GONE);
@@ -733,7 +1054,7 @@ public class Ao3ChapterFeedbackNode extends Ao3Node {
         } else if (commentsLoadState == CommentsLoadState.ERROR) {
             bindErrorState(holder, styler, palette);
         } else if (commentsLoadState == CommentsLoadState.LOADED) {
-            bindLoadedComments(holder, styler, palette, settings, settingCtx, listener, isTranslationActive);
+            bindLoadedComments(holder, styler, palette, listener, isTranslationActive);
         }
     }
 
@@ -742,7 +1063,7 @@ public class Ao3ChapterFeedbackNode extends Ao3Node {
                                   @NonNull ReaderThemePalette palette,
                                   @Nullable PlainTextRenderEngine.OnChapterActionListener listener) {
         if (holder.tvStreamTitle != null) {
-            holder.tvStreamTitle.setTypeface(styler.tf, Typeface.BOLD);
+            styler.applyTypeface(holder.tvStreamTitle, Typeface.BOLD);
             holder.tvStreamTitle.setLetterSpacing(styler.letterSpacing);
             holder.tvStreamTitle.setTextColor(palette.textSub);
             Ao3ViewHolder.setupTapAndSelection(holder.tvStreamTitle, listener);
@@ -774,7 +1095,7 @@ public class Ao3ChapterFeedbackNode extends Ao3Node {
 
         if (holder.tvStreamCollapse != null) {
             resetPressState(holder.tvStreamCollapse);
-            holder.tvStreamCollapse.setTypeface(styler.tf, Typeface.NORMAL);
+            styler.applyTypeface(holder.tvStreamCollapse, Typeface.NORMAL);
             holder.tvStreamCollapse.setTextColor(palette.textSub);
             TouchEffectHelper.attach(holder.tvStreamCollapse, TouchEffectHelper.SCALE_BUTTON, v -> {
                 isExpanded = false;
@@ -797,7 +1118,7 @@ public class Ao3ChapterFeedbackNode extends Ao3Node {
             holder.registerSpinner(holder.svCommentsLoading.getSpinnerDrawable(), holder.svCommentsLoading);
         }
         if (holder.tvLoadingHint != null) {
-            holder.tvLoadingHint.setTypeface(styler.tf, Typeface.NORMAL);
+            styler.applyTypeface(holder.tvLoadingHint, Typeface.NORMAL);
             holder.tvLoadingHint.setLetterSpacing(styler.letterSpacing);
             holder.tvLoadingHint.setTextColor(palette.textSub);
         }
@@ -823,12 +1144,12 @@ public class Ao3ChapterFeedbackNode extends Ao3Node {
             holder.ivErrorIcon.setColorFilter(palette.errorInfo);
         }
         if (holder.tvErrorTitle != null) {
-            holder.tvErrorTitle.setTypeface(styler.tf, Typeface.BOLD);
+            styler.applyTypeface(holder.tvErrorTitle, Typeface.BOLD);
             holder.tvErrorTitle.setLetterSpacing(styler.letterSpacing);
             holder.tvErrorTitle.setTextColor(palette.textHeavy);
         }
         if (holder.tvErrorMsg != null) {
-            holder.tvErrorMsg.setTypeface(styler.tf, Typeface.NORMAL);
+            styler.applyTypeface(holder.tvErrorMsg, Typeface.NORMAL);
             holder.tvErrorMsg.setLetterSpacing(styler.letterSpacing);
             holder.tvErrorMsg.setTextColor(palette.textSub);
             holder.tvErrorMsg.setText((commentsErrorMessage != null
@@ -837,7 +1158,7 @@ public class Ao3ChapterFeedbackNode extends Ao3Node {
         }
         if (holder.btnErrorRetry != null) {
             resetPressState(holder.btnErrorRetry);
-            holder.btnErrorRetry.setTypeface(styler.tf, Typeface.NORMAL);
+            styler.applyTypeface(holder.btnErrorRetry, Typeface.NORMAL);
             holder.btnErrorRetry.setTextColor(palette.textHeavy);
             holder.btnErrorRetry.setBackground(buildRoundedRectBg(Color.TRANSPARENT, palette.divider, 999, 1, styler.density));
             attachBounceStrokeEffect(holder.btnErrorRetry, Color.TRANSPARENT, palette.divider, palette.accentPrimary, 999, styler.density, v -> requestPage(requestedPage));
@@ -847,8 +1168,6 @@ public class Ao3ChapterFeedbackNode extends Ao3Node {
     private void bindLoadedComments(@NonNull FeedbackViewHolder holder,
                                     @NonNull Ao3TypographyStyler styler,
                                     @NonNull ReaderThemePalette palette,
-                                    @Nullable SettingManager settings,
-                                    @Nullable SettingContext settingCtx,
                                     @Nullable PlainTextRenderEngine.OnChapterActionListener listener,
                                     boolean isTranslationActive) {
         if (currentPageResult == null) return;
@@ -869,9 +1188,7 @@ public class Ao3ChapterFeedbackNode extends Ao3Node {
             return;
         }
 
-        int maxChars = (settings != null)
-                ? settings.get(SettingKey.COMMENT_PREVIEW_MAX_CHARS, Integer.class, settingCtx, 600)
-                : 600;
+        int maxChars = styler.commentPreviewMaxChars;
         List<Ao3Comment> previewComments = filterPreviewComments(flattenedComments, maxChars);
         int previewCount = previewComments.size();
 
@@ -880,10 +1197,9 @@ public class Ao3ChapterFeedbackNode extends Ao3Node {
             if (previewCount > 0) {
                 holder.layoutCommentTree.setVisibility(View.VISIBLE);
 
-                boolean commentsEnabled = isTranslationActive && TranslationUtils.isPartEnabled(settings, settingCtx, "comments");
-                boolean bilingual = settings != null && Boolean.TRUE.equals(
-                        settings.get(SettingKey.AO3_COMMENTS_PRESENTATION, Boolean.class, settingCtx, false));
-                int retainedMask = SimpleStyleCodec.resolveReaderRetainedMask(settings, settingCtx);
+                boolean commentsEnabled = isTranslationActive && styler.commentsEnabled;
+                boolean bilingual = styler.commentsBilingual;
+                int retainedMask = styler.retainedStyleMask;
                 List<CommentRow> transRows = (commentsEnabled && translationData != null)
                         ? translationData.rows
                         : Collections.emptyList();
@@ -972,12 +1288,12 @@ public class Ao3ChapterFeedbackNode extends Ao3Node {
                 holder.btnViewMore.setBackground(buildRoundedRectBg(palette.surfaceBg, palette.divider, 6, 1, styler.density));
 
                 if (holder.tvViewMoreLabel != null) {
-                    holder.tvViewMoreLabel.setTypeface(styler.tf, Typeface.NORMAL);
+                    styler.applyTypeface(holder.tvViewMoreLabel, Typeface.NORMAL);
                     holder.tvViewMoreLabel.setLetterSpacing(styler.letterSpacing);
                     holder.tvViewMoreLabel.setTextColor(palette.textHeavy);
                     int countToShow = (remainingCount > 0) ? remainingCount : totalCommentsCount;
-                    holder.tvViewMoreLabel.setText(holder.tvViewMoreLabel.getContext().getString(
-                            R.string.ao3_comments_view_more_format, countToShow));
+                    holder.tvViewMoreLabel.setText(holder.tvViewMoreLabel.getContext().getResources().getQuantityString(
+                            R.plurals.ao3_comments_view_more, countToShow, countToShow));
                 }
 
                 attachBounceStrokeEffect(
@@ -1059,13 +1375,13 @@ public class Ao3ChapterFeedbackNode extends Ao3Node {
             holder.ivEmptyIcon.setColorFilter(palette.textLight);
         }
         if (holder.tvEmptyMsg != null) {
-            holder.tvEmptyMsg.setTypeface(styler.tf, Typeface.BOLD);
+            styler.applyTypeface(holder.tvEmptyMsg, Typeface.BOLD);
             holder.tvEmptyMsg.setLetterSpacing(styler.letterSpacing);
             holder.tvEmptyMsg.setTextColor(palette.textHeavy);
             holder.tvEmptyMsg.setText(title);
         }
         if (holder.tvEmptyDesc != null) {
-            holder.tvEmptyDesc.setTypeface(styler.tf, Typeface.NORMAL);
+            styler.applyTypeface(holder.tvEmptyDesc, Typeface.NORMAL);
             holder.tvEmptyDesc.setLetterSpacing(styler.letterSpacing);
             holder.tvEmptyDesc.setTextColor(palette.textLight);
             holder.tvEmptyDesc.setText(desc);
@@ -1237,9 +1553,9 @@ public class Ao3ChapterFeedbackNode extends Ao3Node {
 
         // 1) 作者名称：增大 1 点字体大小，无下划线，无胶囊背景
         TextView tvAuthor = new TextView(context);
-        tvAuthor.setTypeface(styler.tf, Typeface.BOLD);
-        tvAuthor.setLetterSpacing(styler.letterSpacing);
         tvAuthor.setTextSize(TypedValue.COMPLEX_UNIT_SP, metaFontSizeSp + 1f);
+        styler.applyTypeface(tvAuthor, Typeface.BOLD);
+        tvAuthor.setLetterSpacing(styler.letterSpacing);
         tvAuthor.setTextColor(palette.textHeavy);
         String authorName = comment.getAuthor();
         tvAuthor.setText((authorName != null && !authorName.isEmpty()) ? authorName : "Anonymous");
@@ -1250,8 +1566,8 @@ public class Ao3ChapterFeedbackNode extends Ao3Node {
         // 2) (作者) 胶囊徽章（无边框，严格对齐方案 C）
         if (comment.isAuthorOfWork()) {
             TextView tvBadge = new TextView(context);
-            tvBadge.setTypeface(styler.tf, Typeface.BOLD);
             tvBadge.setTextSize(TypedValue.COMPLEX_UNIT_SP, Math.max(10f, metaFontSizeSp * 0.82f));
+            styler.applyTypeface(tvBadge, Typeface.BOLD);
             tvBadge.setTextColor(palette.accentPrimary);
             tvBadge.setText(R.string.ao3_comment_badge_author);
             tvBadge.setPadding(styler.dpToPx(6), styler.dpToPx(1), styler.dpToPx(6), styler.dpToPx(1));
@@ -1261,8 +1577,8 @@ public class Ao3ChapterFeedbackNode extends Ao3Node {
             leftWrap.addView(tvBadge);
         } else if (comment.isGuest()) {
             TextView tvGuest = new TextView(context);
-            tvGuest.setTypeface(styler.tf, Typeface.NORMAL);
             tvGuest.setTextSize(TypedValue.COMPLEX_UNIT_SP, Math.max(10f, metaFontSizeSp * 0.82f));
+            styler.applyTypeface(tvGuest, Typeface.NORMAL);
             tvGuest.setTextColor(palette.textLight);
             tvGuest.setText(R.string.ao3_comment_badge_guest);
             Ao3ViewHolder.applyCleanTypography(tvGuest);
@@ -1285,9 +1601,9 @@ public class Ao3ChapterFeedbackNode extends Ao3Node {
 
             if (parentAuthor != null && !parentAuthor.isEmpty()) {
                 TextView tvReplyCue = new TextView(context);
-                tvReplyCue.setTypeface(styler.tf, Typeface.NORMAL);
-                tvReplyCue.setLetterSpacing(styler.letterSpacing);
                 tvReplyCue.setTextSize(TypedValue.COMPLEX_UNIT_SP, Math.max(11f, metaFontSizeSp * 0.88f));
+                styler.applyTypeface(tvReplyCue, Typeface.NORMAL);
+                tvReplyCue.setLetterSpacing(styler.letterSpacing);
                 tvReplyCue.setTextColor(palette.textSub);
                 tvReplyCue.setText(context.getString(R.string.ao3_comment_reply_prefix, parentAuthor));
                 Ao3ViewHolder.applyCleanTypography(tvReplyCue);
@@ -1302,8 +1618,8 @@ public class Ao3ChapterFeedbackNode extends Ao3Node {
         String formattedTime = formatCommentTimestampText(comment.getPostedDate()).resolve(context);
         if (!formattedTime.isEmpty()) {
             TextView tvTime = new TextView(context);
-            tvTime.setTypeface(styler.tf, Typeface.NORMAL);
             tvTime.setTextSize(TypedValue.COMPLEX_UNIT_SP, Math.max(10.5f, metaFontSizeSp * 0.84f));
+            styler.applyTypeface(tvTime, Typeface.NORMAL);
             tvTime.setTextColor(palette.textLight);
             tvTime.setText(formattedTime);
             tvTime.setSingleLine(true);
@@ -1340,7 +1656,7 @@ public class Ao3ChapterFeedbackNode extends Ao3Node {
 
         // 双语对照模式：恒为“段落对照”（逐段交错展示原文段落 + 译文段落/转圈）
         if (commentsEnabled && bilingual) {
-            int pairInnerGapPx = Math.max(styler.dpToPx(4), Math.round(styler.paraSpacing * styler.density * 0.45f));
+            int pairInnerGapPx = styler.origTransGapPx;
             for (int p = 0; p < paraCount; p++) {
                 CharSequence origP = origRichParas.get(p);
                 String transP = (transRow != null && p < transRow.paragraphs.size())
@@ -1563,19 +1879,10 @@ public class Ao3ChapterFeedbackNode extends Ao3Node {
                                                  @NonNull ReaderThemePalette palette,
                                                  float density,
                                                  @Nullable Runnable onClick) {
-        TextView btn = new TextView(context);
-        int sizePx = Math.round(32 * density);
-        int marginPx = Math.round(2 * density);
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(sizePx, sizePx);
-        lp.setMargins(marginPx, 0, marginPx, 0);
-        btn.setLayoutParams(lp);
-        btn.setGravity(Gravity.CENTER);
-        btn.setText(String.valueOf(pageNum));
-        btn.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f);
-        btn.setSingleLine(true);
+        TextView btn = io.github.lecret4.zreader.ao3.ui.Ao3PaginationHelper.createBasePageNumberButton(context, pageNum, density);
 
         if (isActive) {
-            btn.setTextColor(Color.WHITE);
+            btn.setTextColor(ThemePalette.getContrastTextColor(palette.accentPrimary));
             btn.setTypeface(null, Typeface.BOLD);
             btn.setBackground(buildRoundedRectBg(palette.accentPrimary, 0, 6, 0, density));
             TouchEffectHelper.attachTile(btn, (v, isPressed) -> {
@@ -1605,13 +1912,7 @@ public class Ao3ChapterFeedbackNode extends Ao3Node {
     public static TextView createEllipsisView(@NonNull Context context,
                                               @NonNull ReaderThemePalette palette,
                                               float density) {
-        TextView ellipsis = new TextView(context);
-        ellipsis.setText("…");
-        ellipsis.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f);
-        ellipsis.setTextColor(palette.textLight);
-        int hPad = Math.round(4 * density);
-        ellipsis.setPadding(hPad, 0, hPad, 0);
-        return ellipsis;
+        return io.github.lecret4.zreader.ao3.ui.Ao3PaginationHelper.createBaseEllipsisView(context, palette.textLight, density);
     }
 
     public static void resetPressState(@NonNull View view) {

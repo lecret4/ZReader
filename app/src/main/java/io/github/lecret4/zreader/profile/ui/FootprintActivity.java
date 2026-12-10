@@ -16,7 +16,7 @@ import android.widget.Toast;
 import androidx.activity.OnBackPressedCallback;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
-import androidx.appcompat.app.AppCompatActivity;
+import io.github.lecret4.zreader.common.ui.BaseActivity;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
@@ -48,7 +48,7 @@ import java.util.Locale;
  * 3. 点击条目委托 FootprintActionHelper 执行书架/本地文件/AO3重下/缺失报告分支逻辑；
  * 4. 支持搜索过滤、单条长按管理及清空全部足迹。
  */
-public class FootprintActivity extends AppCompatActivity
+public class FootprintActivity extends BaseActivity
         implements FootprintBookAdapter.OnFootprintActionListener, Themable {
 
     private FootprintManager footprintManager;
@@ -263,7 +263,8 @@ public class FootprintActivity extends AppCompatActivity
         }
 
         if (tvCountText != null) {
-            tvCountText.setText(getString(R.string.footprint_count_format, models.size()));
+            int count = models.size();
+            tvCountText.setText(getResources().getQuantityString(R.plurals.footprint_count, count, count));
         }
 
         boolean isEmpty = models.isEmpty();

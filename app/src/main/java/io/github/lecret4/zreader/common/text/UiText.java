@@ -5,6 +5,7 @@ import android.content.res.Configuration;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.annotation.PluralsRes;
 import androidx.annotation.StringRes;
 
 import io.github.lecret4.zreader.util.AppServices;
@@ -25,16 +26,21 @@ public final class UiText implements Serializable {
 
     private static final long serialVersionUID = 1L;
     private static final int JOINED_RES_ID = -1;
+    private static final int PLURAL_RES_ID = -2;
     private static final ConcurrentHashMap<String, Context> LOCALE_CONTEXT_CACHE = new ConcurrentHashMap<>();
 
     private final int resId;
+    private final int pluralResId;
+    private final int pluralQuantity;
     @NonNull
     private final Object[] args;
     @Nullable
     private final String rawText;
 
-    private UiText(int resId, @NonNull Object[] args, @Nullable String rawText) {
+    private UiText(int resId, int pluralResId, int pluralQuantity, @NonNull Object[] args, @Nullable String rawText) {
         this.resId = resId;
+        this.pluralResId = pluralResId;
+        this.pluralQuantity = pluralQuantity;
         this.args = args;
         this.rawText = rawText;
     }
@@ -48,7 +54,19 @@ public final class UiText implements Serializable {
             throw new IllegalArgumentException("resId must not be 0");
         }
         Object[] safeArgs = (args == null || args.length == 0) ? new Object[0] : args.clone();
-        return new UiText(resId, safeArgs, null);
+        return new UiText(resId, 0, 0, safeArgs, null);
+    }
+
+    /**
+     * 基于复数字符串资源 ID 构造 UiText。
+     */
+    @NonNull
+    public static UiText plural(@PluralsRes int pluralResId, int quantity, @NonNull Object... args) {
+        if (pluralResId == 0) {
+            throw new IllegalArgumentException("pluralResId must not be 0");
+        }
+        Object[] safeArgs = (args == null || args.length == 0) ? new Object[0] : args.clone();
+        return new UiText(PLURAL_RES_ID, pluralResId, quantity, safeArgs, null);
     }
 
     /**
@@ -59,7 +77,7 @@ public final class UiText implements Serializable {
         if (parts.isEmpty()) {
             return empty();
         }
-        return new UiText(JOINED_RES_ID, parts.toArray(new UiText[0]), separator);
+        return new UiText(JOINED_RES_ID, 0, 0, parts.toArray(new UiText[0]), separator);
     }
 
     /**
@@ -67,7 +85,7 @@ public final class UiText implements Serializable {
      */
     @NonNull
     public static UiText raw(@Nullable String text) {
-        return new UiText(0, new Object[0], text != null ? text : "");
+        return new UiText(0, 0, 0, new Object[0], text != null ? text : "");
     }
 
     /**
@@ -75,7 +93,7 @@ public final class UiText implements Serializable {
      */
     @NonNull
     public static UiText empty() {
-        return new UiText(0, new Object[0], "");
+        return new UiText(0, 0, 0, new Object[0], "");
     }
 
     public boolean isResource() {
@@ -101,6 +119,9 @@ public final class UiText implements Serializable {
         if (resId == JOINED_RES_ID) {
             return args.length == 0;
         }
+        if (resId == PLURAL_RES_ID) {
+            return pluralResId == 0;
+        }
         return resId == 0 && (rawText == null || rawText.isEmpty());
     }
 
@@ -122,9 +143,21 @@ public final class UiText implements Serializable {
             }
             return sb.toString();
         }
+        if (resId == PLURAL_RES_ID) {
+            if (args.length == 0) {
+                return context.getResources().getQuantityString(pluralResId, pluralQuantity);
+            }
+            Object[] resolvedArgs = resolveArgs(context);
+            return context.getResources().getQuantityString(pluralResId, pluralQuantity, resolvedArgs);
+        }
         if (args.length == 0) {
             return context.getString(resId);
         }
+        return context.getString(resId, resolveArgs(context));
+    }
+
+    @NonNull
+    private Object[] resolveArgs(@NonNull Context context) {
         Object[] resolvedArgs = new Object[args.length];
         for (int i = 0; i < args.length; i++) {
             Object arg = args[i];
@@ -134,7 +167,7 @@ public final class UiText implements Serializable {
                 resolvedArgs[i] = arg;
             }
         }
-        return context.getString(resId, resolvedArgs);
+        return resolvedArgs;
     }
 
     /**
@@ -205,10 +238,14 @@ public final class UiText implements Serializable {
         return trimmed.replace('_', '-');
     }
 
+    public static void clearLocaleContextCache() {
+        LOCALE_CONTEXT_CACHE.clear();
+    }
+
     @Nullable
     private static Context safeAppContext() {
         try {
-            return AppServices.getAppContext();
+            return AppServices.getLocalizedAppContext();
         } catch (Throwable ignored) {
             return null;
         }
@@ -220,13 +257,15 @@ public final class UiText implements Serializable {
         if (!(o instanceof UiText)) return false;
         UiText uiText = (UiText) o;
         return resId == uiText.resId
+                && pluralResId == uiText.pluralResId
+                && pluralQuantity == uiText.pluralQuantity
                 && Arrays.equals(args, uiText.args)
                 && Objects.equals(rawText, uiText.rawText);
     }
 
     @Override
     public int hashCode() {
-        int result = Objects.hash(resId, rawText);
+        int result = Objects.hash(resId, pluralResId, pluralQuantity, rawText);
         result = 31 * result + Arrays.hashCode(args);
         return result;
     }

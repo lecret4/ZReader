@@ -264,7 +264,11 @@ public class ShelfActionHelper {
 
         List<ZReaderSelectionDialog.SelectionItem> items = new ArrayList<>();
         for (Shelf s : candidateShelves) {
-            items.add(new ZReaderSelectionDialog.SelectionItem(s.getName(), context.getString(R.string.shelf_book_count_suffix_format, s.getBookCount())));
+            int bookCount = s.getBookCount();
+            items.add(new ZReaderSelectionDialog.SelectionItem(
+                    s.getName(),
+                    context.getResources().getQuantityString(R.plurals.shelf_book_count_suffix, bookCount, bookCount)
+            ));
         }
 
         new ZReaderSelectionDialog.Builder(context)
@@ -467,6 +471,12 @@ public class ShelfActionHelper {
         if (sourceBook != null) {
             newBook.copyMetadataFrom(sourceBook);
         }
+        if ("HTML".equalsIgnoreCase(resolvedFormat) || "HTM".equalsIgnoreCase(resolvedFormat)) {
+            Ao3Utils.Ao3WorkMetadata cachedMeta = Ao3Utils.getCachedMetadata(resolvedUri);
+            if (cachedMeta != null && cachedMeta.isValid()) {
+                newBook.applyMetadata(cachedMeta);
+            }
+        }
 
         boolean added = sm.addBookToShelf(targetShelf.getId(), newBook);
         if (added) {
@@ -668,11 +678,65 @@ public class ShelfActionHelper {
             @Nullable Ao3WorkItem work,
             @Nullable Runnable onStateChanged
     ) {
+        addAo3WorkToShelfInternal(context, work, onStateChanged, false, false);
+    }
+
+    /**
+     * 统一的 AO3 作品“立即阅读，并加入书架”流程：
+     * 若已在书架中直接打开阅读器；否则加入书架（本地已存在则直接入架，否则下载入架）并在成功后打开阅读器。
+     */
+    public static void downloadAndAddToShelfAndOpenAo3Work(
+            @Nullable Context context,
+            @Nullable Ao3WorkItem work,
+            @Nullable Runnable onStateChanged
+    ) {
+        if (context == null || work == null) return;
+        if (Ao3AdultWarningHelper.shouldWarnForWork(context, work)) {
+            AlertDialog dialog = Ao3AdultWarningHelper.showWarningDialog(
+                    context,
+                    null,
+                    () -> addAo3WorkToShelfInternal(context, work, onStateChanged, true, true),
+                    null
+            );
+            if (dialog != null) {
+                return;
+            }
+        }
+        addAo3WorkToShelfInternal(
+                context,
+                work,
+                onStateChanged,
+                true,
+                Ao3AdultWarningHelper.isSessionAdultWarningConfirmed()
+        );
+    }
+
+    private static void addAo3WorkToShelfInternal(
+            @Nullable Context context,
+            @Nullable Ao3WorkItem work,
+            @Nullable Runnable onStateChanged,
+            boolean openAfterAdd,
+            boolean adultWarningConfirmed
+    ) {
         if (context == null || work == null) return;
 
         String safeTitle = resolveSafeWorkTitle(context, work);
         ShelfManager shelfManager = ShelfManager.getInstance(context);
-        if (notifyIfAo3WorkAlreadyInShelf(context, shelfManager, work, safeTitle, onStateChanged)) {
+        if (openAfterAdd) {
+            ShelfBook inShelfBook = shelfManager.findBookByAo3WorkId(work.getId());
+            if (inShelfBook != null) {
+                if (!work.isInShelf()) {
+                    work.setInShelf(true);
+                    if (onStateChanged != null) onStateChanged.run();
+                }
+                if (adultWarningConfirmed) {
+                    launchReaderActivity(context, null, inShelfBook, true);
+                } else {
+                    openBookInReader(context, inShelfBook);
+                }
+                return;
+            }
+        } else if (notifyIfAo3WorkAlreadyInShelf(context, shelfManager, work, safeTitle, onStateChanged)) {
             return;
         }
 
@@ -684,13 +748,13 @@ public class ShelfActionHelper {
 
         List<Shelf> shelves = shelfManager.getAllShelves();
         if (resolveAddShelfAction(false, shelves.size()) == AddShelfAction.DIRECT_TO_ONLY_SHELF) {
-            executeAddAo3WorkToShelf(context, work, shelves.get(0), onStateChanged);
+            executeAddAo3WorkToShelf(context, work, shelves.get(0), onStateChanged, openAfterAdd, adultWarningConfirmed);
             return;
         }
 
         showShelfSelectionBottomSheet(context, safeTitle, shelves, null, (dialog, targetShelf) -> {
             dialog.dismiss();
-            executeAddAo3WorkToShelf(context, work, targetShelf, onStateChanged);
+            executeAddAo3WorkToShelf(context, work, targetShelf, onStateChanged, openAfterAdd, adultWarningConfirmed);
         });
     }
 
@@ -698,11 +762,27 @@ public class ShelfActionHelper {
             @NonNull Context context,
             @NonNull Ao3WorkItem work,
             @NonNull Shelf targetShelf,
-            @Nullable Runnable onStateChanged
+            @Nullable Runnable onStateChanged,
+            boolean openAfterAdd,
+            boolean adultWarningConfirmed
     ) {
         String safeTitle = resolveSafeWorkTitle(context, work);
         ShelfManager shelfManager = ShelfManager.getInstance(context);
-        if (notifyIfAo3WorkAlreadyInShelf(context, shelfManager, work, safeTitle, onStateChanged)) {
+        if (openAfterAdd) {
+            ShelfBook inShelfBook = shelfManager.findBookByAo3WorkId(work.getId());
+            if (inShelfBook != null) {
+                if (!work.isInShelf()) {
+                    work.setInShelf(true);
+                    if (onStateChanged != null) onStateChanged.run();
+                }
+                if (adultWarningConfirmed) {
+                    launchReaderActivity(context, null, inShelfBook, true);
+                } else {
+                    openBookInReader(context, inShelfBook);
+                }
+                return;
+            }
+        } else if (notifyIfAo3WorkAlreadyInShelf(context, shelfManager, work, safeTitle, onStateChanged)) {
             return;
         }
 
@@ -723,7 +803,7 @@ public class ShelfActionHelper {
                     if (onStateChanged != null) onStateChanged.run();
                     if (added) {
                         Toast.makeText(context, context.getString(R.string.book_added_to_shelf_toast, safeTitle, validTarget.getName()), Toast.LENGTH_SHORT).show();
-                    } else {
+                    } else if (!openAfterAdd) {
                         Shelf actualShelf = shelfManager.getShelfByAo3WorkId(work.getId());
                         if (actualShelf == null) {
                             actualShelf = shelfManager.getShelfForBook(existingFile.getAbsolutePath());
@@ -732,6 +812,13 @@ public class ShelfActionHelper {
                                 ? context.getString(R.string.book_already_in_shelf_named_toast, safeTitle, actualShelf.getName())
                                 : context.getString(R.string.book_already_in_shelf_toast, safeTitle);
                         Toast.makeText(context, msg, Toast.LENGTH_SHORT).show();
+                    }
+                    if (openAfterAdd) {
+                        if (adultWarningConfirmed) {
+                            launchReaderActivity(context, validTarget.getId(), shelfBook, true);
+                        } else {
+                            openBookInReader(context, validTarget.getId(), shelfBook);
+                        }
                     }
                     return;
                 }
@@ -753,7 +840,7 @@ public class ShelfActionHelper {
                 ? pvm.startGlobal(io.github.lecret4.zreader.common.text.UiText.res(R.string.progress_title_download_to_shelf, safeTitle))
                 : null;
         if (mission != null) {
-            mission.onRetry(() -> executeAddAo3WorkToShelf(context, work, validTarget, onStateChanged));
+            mission.onRetry(() -> executeAddAo3WorkToShelf(context, work, validTarget, onStateChanged, openAfterAdd, adultWarningConfirmed));
         }
 
         Ao3CloudflareSolver.setActivity(Ao3CloudflareSolver.findActivity(context));
@@ -771,6 +858,26 @@ public class ShelfActionHelper {
                         onStateChanged.run();
                     }
                     Toast.makeText(context, context.getString(R.string.book_added_to_shelf_toast, safeTitle, validTarget.getName()), Toast.LENGTH_SHORT).show();
+                    if (openAfterAdd) {
+                        ShelfBook addedBook = shelfManager.findBookByAo3WorkId(work.getId());
+                        if (addedBook != null) {
+                            if (adultWarningConfirmed) {
+                                launchReaderActivity(context, validTarget.getId(), addedBook, true);
+                            } else {
+                                openBookInReader(context, validTarget.getId(), addedBook);
+                            }
+                        } else {
+                            File downloadedFile = Ao3DataManager.findDownloadedWorkFile(context, work);
+                            if (downloadedFile != null && downloadedFile.exists()) {
+                                ShelfBook tempBook = buildAo3ShelfBook(context, downloadedFile, work);
+                                if (adultWarningConfirmed) {
+                                    launchReaderActivity(context, validTarget.getId(), tempBook, true);
+                                } else {
+                                    openBookInReader(context, validTarget.getId(), tempBook);
+                                }
+                            }
+                        }
+                    }
                 });
             }
 
@@ -859,6 +966,13 @@ public class ShelfActionHelper {
     public static void openBookInReader(Context context, String shelfId, IBookItem book) {
         if (context == null || book == null) return;
 
+        String uriStr = book.getUri();
+        if (uriStr != null && uriStr.trim().startsWith("content://")
+                && !FootprintActionHelper.isBookFileAccessible(context, uriStr)) {
+            Toast.makeText(context, R.string.book_uri_permission_expired_toast, Toast.LENGTH_LONG).show();
+            return;
+        }
+
         String resolvedShelfId = resolveShelfId(context, shelfId, book);
         if (Ao3AdultWarningHelper.shouldWarnForBook(context, book)) {
             AlertDialog dialog = Ao3AdultWarningHelper.showWarningDialog(
@@ -870,10 +984,10 @@ public class ShelfActionHelper {
             if (dialog != null) {
                 return;
             }
-            launchReaderActivity(context, resolvedShelfId, book, false);
+            launchReaderActivity(context, resolvedShelfId, book, Ao3AdultWarningHelper.isSessionAdultWarningConfirmed());
             return;
         }
-        launchReaderActivity(context, resolvedShelfId, book, false);
+        launchReaderActivity(context, resolvedShelfId, book, Ao3AdultWarningHelper.isSessionAdultWarningConfirmed());
     }
 
     @Nullable
@@ -904,10 +1018,6 @@ public class ShelfActionHelper {
         intent.putExtra(ReaderActivity.EXTRA_ADULT_WARNING_CONFIRMED, adultWarningConfirmed);
         if (resolvedShelfId != null && !resolvedShelfId.trim().isEmpty()) {
             intent.putExtra(ReaderActivity.EXTRA_SHELF_ID, resolvedShelfId);
-        }
-        if (book.getUri() != null && (book.getUri().startsWith("content://") || book.getUri().startsWith("file://"))) {
-            intent.setData(Uri.parse(book.getUri()));
-            intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION);
         }
         context.startActivity(intent);
     }
@@ -960,7 +1070,8 @@ public class ShelfActionHelper {
             }
         }
         executeDownloadAndOpenAo3Work(
-                context, work, checkExistingLocalFile, beforeOpenCallback, onStateChanged, false
+                context, work, checkExistingLocalFile, beforeOpenCallback, onStateChanged,
+                Ao3AdultWarningHelper.isSessionAdultWarningConfirmed()
         );
     }
 

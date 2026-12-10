@@ -2,244 +2,168 @@
 
 # ZReader
 
+**English** | [简体中文](./README.zh-CN.md)
+
 </div>
 
-ZReader 是一个 Archive of our own (AO3) 第三方安卓阅读器 App，开发初衷是自用，但随着逐步完善，我决定将它分享出来。
+ZReader is an unofficial third-party Android reader app for Archive of Our Own (AO3). It started as a personal project for my own use, and as it matured, I decided to share it.
 
-它完全免费且无广告，可以搜索并下载 AO3 作品，并支持 **点赞**、**评论**、**登录**、**翻译** 等功能。
-
-> [!WARNING]
-> - 这个 App 未经 Archive of our own (AO3) 官方授权与许可，隶属第三方应用；
-> - 提供的必应翻译与谷歌翻译功能并非官方正规接口，未经过服务商授权，可能存在请求被限制 (429) 或其它风险状况；
-> - ZReader 没有自己的服务器，本身并不存储与分发任何作品，其本质上只是一个 **浏览器 + 本地阅读器** 的组合。
-
-> [!NOTE]
-> App 目前仅支持中文界面，但很快就会推出英文界面版本。
->
-> The App currently only supports a Chinese interface, but an English interface version will be released soon.
-
----
-
-## 下载
-
-你可以在这儿找到可供下载的安卓安装包：[ZReader-1.0.0-release.apk](https://github.com/lecret4/ZReader/releases)
-
----
-
-## 功能
-
-### 搜索
-
-支持全部搜索筛选项，与 AO3 官网的筛选功能一致：
-
-<p align="center">
-  <img src="docs/images/图片_筛选器.png" width="30%" alt="筛选器" /><br>
-  <sub>图中只展示了一部分</sub>
-</p>
-
-> 未来还将加入搜索历史记录、收藏标签等功能
-
-### 浏览
-
-作品浏览列表采用类似于 AO3 风格的卡片设计：
-
-<p align="center">
-  <img src="docs/images/图片_作品浏览列表.png" width="35%" alt="作品浏览列表" /><br>
-</p>
-
-在开启翻译功能后，会实时对正在浏览的卡片进行沉浸式翻译：
-
-<table>
-  <tr>
-    <td align="center">
-      <img src="docs/images/图片_作品浏览列表_翻译中.png" width="260" alt="翻译中" /><br>
-      <sub>翻译中</sub>
-    </td>
-    <td align="center">
-      <img src="docs/images/图片_作品浏览列表_已翻译.png" width="260" alt="已翻译" /><br>
-      <sub>已翻译</sub>
-    </td>
-  </tr>
-</table>
-
-> 会优先翻译简介和作品标题，随后按顺序翻译标签
-
-在设置中还可以自定义卡片各个部分的显示效果：
-
-不对作品标题进行翻译、想让标签双语对照显示、想修改简介的字号与间距......等等，这些全都支持自定义。
-
-<table>
-  <tr>
-    <td align="center">
-      <img src="docs/images/图片_预览卡片修改前.png" width="260" alt="预览卡片修改前" />
-    </td>
-    <td align="center">
-      <img src="docs/images/图片_预览卡片修改后.png" width="260" alt="预览卡片修改后" />
-    </td>
-  </tr>
-</table>
-
-> 点击选中预览卡片中的一个位置，就可以对它进行修改了。
-
----
-
-### 阅读
-
-支持导入 AO3 本地作品（目前仅支持 HTML 格式），也可以通过联网搜索功能将作品直接下载加入到书架中。
-
-> [!TIP]
-> ZReader 通过读取作品文件开头的 **来源声明 / 作品原地址链接** 来将文件与一篇 AO3 作品关联。
->
-> 因此，无论是本地导入，还是搜索下载，在使用上没有任何差别，所有功能全都可用，包括 **点赞(Kudos)** 与 **评论(Comments)**。
-
-阅读界面展示:
-
-<table>
-  <tr>
-    <td align="center">
-      <img src="docs/images/图片_阅读页面_序章.png" width="260" alt="序章" /><br>
-      <sub>序章</sub>
-    </td>
-    <td align="center">
-      <img src="docs/images/图片_阅读页面_正文1.png" width="260" alt="正文1" /><br>
-      <sub>正文1</sub>
-    </td>
-    <td align="center">
-      <img src="docs/images/图片_阅读页面_正文2.png" width="260" alt="正文2" /><br>
-      <sub>正文2</sub>
-    </td>
-  </tr>
-</table>
-
-> 解析器对于常规作品表现良好，但目前尚不支持包含 **复杂CSS样式、图片** 等内容的作品，它们可能无法被正确显示，后续更新应该能够提供相关支持。
-
-#### 支持自定义调整
-
-- **排版**：字号、字间距、行间距、段间距、屏幕左右边距、段首缩进
-- **主题**：背景、文字、控制栏的颜色，几乎所有出现了的颜色都允许修改。阅读页面主题与APP主题是分开的，可以制定两套配色方案。
-- **翻译**：可以自由决定作品的各个部分是否需要进行翻译、以及开关双语显示，例如，可以选择不翻译章节名和评论
-
-<table>
-  <tr>
-    <td align="center">
-      <img src="docs/images/图片_阅读页面_排版.png" width="260" alt="排版" /><br>
-      <sub>排版</sub>
-    </td>
-    <td align="center">
-      <img src="docs/images/图片_阅读页面_主题.png" width="260" alt="主题" /><br>
-      <sub>主题</sub>
-    </td>
-    <td align="center">
-      <img src="docs/images/图片_阅读页面_翻译.png" width="260" alt="翻译" /><br>
-      <sub>翻译</sub>
-    </td>
-  </tr>
-</table>
-
-#### 可以很方便地给予创作者反馈
-
-在每个章节的末尾，你都可以为这篇作品点赞 (Kudos)，或是查看本章评论、发表评论。
-
-<p align="center">
-  <img src="docs/images/图片_阅读页面_章末.png" width="35%" alt="阅读页面章末" />
-</p>
-
-点击读评论后，将内联显示这一章的前几条评论，如果还存在更多评论，则可以点击展开以查看。
-
-<p align="center">
-  <img src="docs/images/图片_阅读页面_章末_展开评论.png" width="35%" alt="阅读页面章末展开评论" />
-</p>
-
-点击发表评论后，我们会提供一个内置 WebView 页面，一键跳转到官网该篇作品的评论区，你可以发表完成后再返回阅读页面。
-
-#### 稍后再赞
-
-如果你暂时只想离线阅读，或者是官网正在维护，那 **稍后再赞** 功能可能可以帮到你！
-
-你随时都可以为一篇作品点赞 (Kudos)，即使你此时没有联网。这些失败的点赞请求会被自动移至 **稍后再赞** 中，等你连上网之后，一键即可补发所有 Kudos。
-
-开发此功能为的是解决离线阅读不方便点赞，从而懒得给予创作者反馈的问题。
-
-如果这个做法成功，我会尝试制作稍后再评功能。
-
-> 顺带一提，阅读期间，每次点击屏幕呼出控制栏时，你都可以在右下角直接找到点赞按键，觉得不错时随时可以点赞，不一定非得划到章末。
-
-> [!NOTE]
-> 为了不给 AO3 服务器造成负担，在你点击一键补发后，这些 Kudos 请求将以默认每 60 秒一条的间隔在后台自动补发；
->
-> 你可以在设置中调整这个时间间隔，但最低 30 秒，没有最大限制；
->
-> 所有这些 Kudos 都是你曾经手动给予的，APP 没有提供任何恶意批量点赞 / 下载 / 评论功能。
-
----
-
-### 翻译
-
-支持 **远程机器翻译**、**AI 翻译**、**本地小模型翻译** 三种可选翻译方式。
-
-#### 1. 远程机器翻译
-
-提供**非官方接口**的 **谷歌翻译 (Google GTX)** 与 **必应翻译 (Bing 网页)**。它们开箱即用，无需任何配置。
+It is completely free and ad-free, allowing you to search and download AO3 works, with support for **Kudos**, **Comments**, **Account Login**, **Translation**, and more.
 
 > [!WARNING]
-> 其中，谷歌翻译 (Google GTX) 应该是传统神经网络机器翻译，没有掺杂任何 LLM 生成式大模型。
+> - This app is an unofficial third-party client and is not affiliated with, authorized, or endorsed by Archive of Our Own (AO3);
+> - The built-in Bing Translate and Google Translate options use unofficial, non-official endpoints without provider authorization, so they may be subject to rate limiting (HTTP 429) or other risks;
+> - ZReader has no backend server of its own—it does not store or distribute any works, nor does it upload your data. It is essentially a combination of a **browser + local reader**.
+
+---
+
+## Download
+
+You can download the Android APK here: [ZReader-1.1.0-release.apk](https://github.com/lecret4/ZReader/releases)
+
+---
+
+## Features
+
+### Search
+
+Supports 22 **Include** filters and 11 **Exclude** filters, including but not limited to: Characters, Relationships, Fandoms, and more.
+
+You can combine these filters freely to get precise search results.
+
+The filter panel layout is customizable—you can collapse or hide filters you rarely use, drag to reorder sections, or pin frequently used quick-filter presets.
+
+Your recent search filters are automatically saved in local history, and you can favorite them for quick re-searching. This is a convenience feature and can be disabled.
+
+---
+
+### Browse
+
+The work browsing list uses an AO3-inspired card layout.
+
+Supports fullscreen browsing, importing custom fonts and background images, and adjusting the UI color scheme.
+
+Work metadata can be translated on the fly, with deeply integrated translation for an immersive browsing experience.
+
+Tags, series, and author names are all clickable, and you can customize their tap actions.
+
+---
+
+### Reading
+
+You can download works directly to your bookshelf while browsing, or import local AO3 work files (currently HTML format only).
+
+> The parser handles standard works well, but works containing **complex CSS styles or images** are not yet supported and may not render properly. Support for these is planned for future updates.
+
+#### Customizing the UI
+
+- **Typography**: Font size, letter spacing, line spacing, paragraph spacing, translation spacing, horizontal screen margins, and first-line indentation
+- **Themes**: Fullscreen reading, importing custom fonts and background images, and adjusting the UI color scheme
+- **Translation**: Choose independently which parts of a work to translate and toggle bilingual display—for example, you can choose not to translate chapter titles and comments
+
+#### Kudos & Comments
+
+> ZReader links a file to an AO3 work by reading the **source statement / original work URL** at the beginning of the file.
 >
-> 但必应翻译 (Bing 网页) 在返回报文中标注了 `"usedLLM": true`，这可能表明它在翻译时会使用生成式 AI 进行辅助。
+> Therefore, whether a work is imported locally or downloaded via search, there is no difference in functionality—every feature is available, including **Kudos** and **Comments**.
 
-#### 2. AI 翻译
+At the end of each chapter, you can leave **Kudos**, view chapter comments, or post a comment.
 
-支持任何兼容 OpenAI `/v1/chat/completions` 规范的模型服务。只需填入接口地址（Base URL）、API Key 与模型名称即可使用，适合对翻译质量、语境连贯性有更高要求的场景。
+Tapping to read comments displays the first few comments for the chapter inline; if more comments exist, you can tap to expand and view them.
 
-> [!WARNING]
-> 请尊重创作者，**绝对不要**在声明了禁止“AI 翻译”或类似内容的作品上使用此服务。
->
-> 即使作者没有标注，也请在使用之前，先检查一下你的 AI 服务商的相关条款，确认在协议中明确表明不会将使用过程中产生的数据用作 LLM 训练。
-
-在选择 AI 翻译时，提供三档翻译质量可选，它们主要与额外附带上下文的多少有关：
-
-- **【低档】** 不会附带任何上下文，仅发送本次待译内容，Token 消耗最少
-- **【中档】** 附带待译内容的前后几个段落作为上下文，让 AI 知道最近发生了什么，提高翻译质量，避免前言不搭后语等现象
-- **【高档】** 附带几乎全量上下文，如果 AI 能力较弱，还可能起反效果。Token 消耗非常依赖缓存命中折扣，请警惕选择
+Tapping to leave a comment opens a built-in WebView that takes you directly to the comment section of the work on AO3, so you can post your comment and return to reading.
 
 > [!TIP]
-> - 为了避免请求次数过多，进行翻译时会将多条待译文本合并到一起发送，合并上限可在设置中修改；
-> - 如果是按次计费的 API，可以调高此值以节省花费，但 AI 返回的结果可能更容易出错，出现翻译失败的情况；
-> - 翻译失败时会自动降级重试，所以如果你发现花费反而变得更高，那么请降低此值；
-> - 也可以在“我的 - 右上角菜单 - 错误日志”中打开错误日志记录功能，然后观察是否频繁出现翻译错误。
+> Many works allow guests to leave kudos and comments, so even if you are not logged in, you can still use these features whenever the work permits.
+>
+> The app also supports account login—once signed in, you can search login-restricted works and leave kudos and comments without guest restrictions.
 
-提示词允许修改，可以按喜好随意填写：
+#### Later Kudos
 
-- **“批量翻译时追加”** 和 **“保留样式时追加”** 这两段提示词是仅在条件满足时才会追加到常规提示词末尾的内容；
-- 其中 **“保留样式时追加”**，仅在你开启了保留样式功能，并且本次请求的待译原文中出现了相关样式时才会被写入提示词；
-- 部分样式在本地就可以完成处理，所以即使原文包含了样式，这段提示词也不一定会被写入。
+If you only want to read offline for now, or if AO3 is undergoing maintenance, **Later Kudos** can help!
 
-#### 3. 本地翻译
-
-采用 Google ML Kit 设备端翻译模型。首次启用对应语种时需联网下载离线语言包，之后即可在无网络环境下直接翻译，数据完全不上传，隐私安全且响应迅速。
+You can give Kudos to a work at any time, even without an internet connection. Failed kudos requests are automatically moved to **Later Kudos**, and once you are back online, you can send all queued kudos with a single tap.
 
 > [!NOTE]
-> 本地模型为轻量级传统机器翻译（非生成式 AI），适合快速浏览与离线阅读，质量并不是它的强项。
-
+> To avoid putting load on AO3's servers, after you tap to send all, queued kudos requests are sent automatically in the background at a default interval of one every 60 seconds;
+>
+> You can adjust this interval in Settings (minimum 30 seconds, no maximum limit);
+>
+> All of these kudos were **manually given** by you—the app provides no automated bulk kudos, download, or commenting features.
 
 ---
 
+### Translation
 
-### 术语对照库功能
+Supports three optional translation engines: **Remote Machine Translation**, **AI Translation**, and **On-Device Model Translation**.
 
-支持添加术语，以使得翻译结果更符合你的喜好
-- 对于 机器翻译，这是通过占位符或生硬替换实现的，所以可能会降低翻译质量。
-- 对于 AI 翻译，则通过将术语自动注入提示词中，来告知 AI 该如何翻译这些词汇，以更好地保证质量。
+#### 1. Remote Machine Translation
+
+Provides **unofficial endpoints** for **Google Translate (Google GTX)** and **Bing Translate (Bing Web)**. They work out of the box with no configuration required.
+
+> [!WARNING]
+> Google Translate (Google GTX) appears to be traditional neural machine translation without any generative LLM mixed in.
+>
+> However, Bing Translate (Bing Web) responses include `"usedLLM": true`, which may indicate that generative AI is used to assist with translation.
+
+#### 2. AI Translation
+
+Supports any model service compatible with the OpenAI `/v1/chat/completions` specification. Simply enter your Base URL, API Key, and model name to get started—ideal for scenarios requiring higher translation quality and contextual coherence.
+
+> [!WARNING]
+> Please respect creators and **never** use this service on works whose authors state that "AI translation" or similar usage is prohibited.
+>
+> Even if the author has not stated this, please check your AI provider's terms of service beforehand to confirm that their agreement explicitly states your usage data will not be used for LLM training.
+
+When using AI Translation, three translation quality tiers are available, differing mainly in how much extra context is attached:
+
+- **[Low]** Attaches no context and sends only the current text to translate, minimizing token usage
+- **[Medium]** Includes a few preceding and following paragraphs as context so the AI knows what has just happened, improving translation quality and avoiding disjointed phrasing
+- **[High]** Includes nearly full context; if the AI model is weak, this may backfire. Token cost relies heavily on prompt-cache hit discounts, so choose carefully
 
 > [!TIP]
-> 在阅读期间也能快速添加术语，首先长按选取一个单词，接着点击一下屏幕其它地方
->
-> 就会自动弹出添加至术语的小窗口，你可以直接填写译文然后保存它
->
-> 随后，屏幕内包含这个单词的段落都会被自动重新翻译
+> - To reduce the number of requests, multiple text segments are merged into a single batch when translating. The batch limit can be modified in Settings;
+> - If you use a pay-per-request API, you can raise this value to save costs, though the AI output may become more error-prone and fail translation checks;
+> - Failed translations automatically fall back and retry, so if you notice your costs actually increasing, please lower this value;
+> - You can also enable error logging under **Profile → Top-right menu → Error Logs** to observe whether translation errors occur frequently.
 
+Prompts can be modified freely to suit your preferences:
+
+- **Append for Batch Translation** and **Append for Style Retention** are appended to the end of your regular prompt only when their respective conditions are met;
+- **Append for Style Retention** is written into the prompt only when you have enabled style retention and the source text in the current request actually contains relevant styles;
+- Some styles can be handled locally, so even if the source text contains styles, this prompt is not necessarily included.
+
+#### 3. Offline Translation
+
+Uses Google ML Kit on-device translation models. An internet connection is required only the first time you enable a language to download the offline language pack; afterward, you can translate directly offline with zero data uploaded, ensuring privacy and fast responses.
+
+> [!NOTE]
+> The on-device models use lightweight traditional machine translation (non-generative AI). They are suitable for quick browsing and offline reading, though translation quality is not their strong suit.
 
 ---
 
-## 许可证
+### Glossary
 
-本项目基于 MPL-2.0 协议开源。
+Allows you to add glossary terms so translation results better match your preferences:
+- For **Machine Translation**, this is implemented through placeholders or direct replacement, which may reduce translation quality.
+- For **AI Translation**, glossary entries are automatically injected into the prompt to instruct the AI on how to translate these terms, better preserving quality.
+
+> [!TIP]
+> You can also quickly add glossary terms while reading: long-press to select a word, then tap anywhere else on the screen.
+>
+> A quick-add glossary popup will appear automatically, allowing you to enter the translation and save it.
+>
+> Afterward, all paragraphs on screen containing this word will be automatically re-translated.
+
+---
+
+### Known Issues
+
+- English UI layout adaptation is not yet complete; some words may overflow or be truncated due to text width constraints
+- Some UI text descriptions may be inaccurate or phrased awkwardly
+
+---
+
+## License
+
+This project is open-sourced under the MPL-2.0 License.

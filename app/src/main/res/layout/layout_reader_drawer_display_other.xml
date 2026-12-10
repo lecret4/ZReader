@@ -1,0 +1,224 @@
+<?xml version="1.0" encoding="utf-8"?>
+<androidx.core.widget.NestedScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/scroll_display_other"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:overScrollMode="never"
+    android:scrollbars="none">
+
+    <LinearLayout
+        android:id="@+id/content_display_other"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:paddingStart="18dp"
+        android:paddingEnd="18dp"
+        android:paddingTop="14dp"
+        android:paddingBottom="14dp"
+        android:clipChildren="false"
+        android:clipToPadding="false">
+
+        <!-- 第 0 行：翻页方式 (上下滚动 / 左右平移 / 左右覆盖) -->
+        <LinearLayout
+            android:id="@+id/row_page_turn_mode"
+            android:layout_width="match_parent"
+            android:layout_height="34dp"
+            android:layout_marginBottom="10dp"
+            android:orientation="horizontal"
+            android:gravity="center_vertical">
+
+            <TextView
+                android:id="@+id/tv_label_page_turn_mode"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginEnd="10dp"
+                android:maxLines="1"
+                android:text="@string/reader_display_page_turn_mode"
+                android:textSize="11.5sp"
+                android:textStyle="bold"
+                android:textColor="#7A7266" />
+
+            <LinearLayout
+                android:id="@+id/capsule_group_page_turn"
+                android:layout_width="0dp"
+                android:layout_height="32dp"
+                android:layout_weight="1"
+                android:orientation="horizontal"
+                android:padding="2dp">
+
+                <TextView
+                    android:id="@+id/pill_page_anim_scroll"
+                    android:layout_width="0dp"
+                    android:layout_height="match_parent"
+                    android:layout_weight="1"
+                    android:gravity="center"
+                    android:maxLines="1"
+                    android:ellipsize="end"
+                    android:paddingStart="4dp"
+                    android:paddingEnd="4dp"
+                    android:text="@string/page_anim_scroll"
+                    android:textSize="11sp"
+                    android:clickable="true"
+                    android:focusable="true" />
+
+                <TextView
+                    android:id="@+id/pill_page_anim_slide"
+                    android:layout_width="0dp"
+                    android:layout_height="match_parent"
+                    android:layout_weight="1"
+                    android:layout_marginStart="2dp"
+                    android:gravity="center"
+                    android:maxLines="1"
+                    android:ellipsize="end"
+                    android:paddingStart="4dp"
+                    android:paddingEnd="4dp"
+                    android:text="@string/page_anim_slide"
+                    android:textSize="11sp"
+                    android:clickable="true"
+                    android:focusable="true" />
+
+                <TextView
+                    android:id="@+id/pill_page_anim_cover"
+                    android:layout_width="0dp"
+                    android:layout_height="match_parent"
+                    android:layout_weight="1"
+                    android:layout_marginStart="2dp"
+                    android:gravity="center"
+                    android:maxLines="1"
+                    android:ellipsize="end"
+                    android:paddingStart="4dp"
+                    android:paddingEnd="4dp"
+                    android:text="@string/page_anim_cover"
+                    android:textSize="11sp"
+                    android:clickable="true"
+                    android:focusable="true" />
+            </LinearLayout>
+        </LinearLayout>
+
+        <!-- 第 1 行开关 (2列) -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal">
+
+            <include
+                android:id="@+id/card_toggle_keep_screen_on"
+                layout="@layout/item_reader_drawer_toggle"
+                android:layout_width="0dp"
+                android:layout_height="38dp"
+                android:layout_weight="1" />
+
+            <include
+                android:id="@+id/card_toggle_hide_status_bar"
+                layout="@layout/item_reader_drawer_toggle"
+                android:layout_width="0dp"
+                android:layout_height="38dp"
+                android:layout_weight="1"
+                android:layout_marginStart="8dp" />
+        </LinearLayout>
+
+        <!-- 第 2 行开关 (2列) -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:orientation="horizontal">
+
+            <include
+                android:id="@+id/card_toggle_hide_nav_bar"
+                layout="@layout/item_reader_drawer_toggle"
+                android:layout_width="0dp"
+                android:layout_height="38dp"
+                android:layout_weight="1" />
+
+            <include
+                android:id="@+id/card_toggle_volume_key_turn"
+                layout="@layout/item_reader_drawer_toggle"
+                android:layout_width="0dp"
+                android:layout_height="38dp"
+                android:layout_weight="1"
+                android:layout_marginStart="8dp" />
+        </LinearLayout>
+
+        <View
+            android:id="@+id/other_comment_divider"
+            android:layout_width="match_parent"
+            android:layout_height="1dp"
+            android:layout_marginTop="8dp"
+            android:background="#14463C30" />
+
+        <!-- 第 3 行：预览评论显示上限 (显示抽屉专属紧凑 InputNumber) -->
+        <LinearLayout
+            android:id="@+id/row_comment_preview_limit"
+            android:layout_width="match_parent"
+            android:layout_height="38dp"
+            android:layout_marginTop="8dp"
+            android:orientation="horizontal"
+            android:gravity="center_vertical"
+            android:paddingStart="10dp"
+            android:paddingEnd="6dp">
+
+            <TextView
+                android:id="@+id/tv_label_comment_limit"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:maxLines="1"
+                android:ellipsize="end"
+                android:text="@string/reader_display_comment_limit"
+                android:textSize="11.5sp"
+                android:textStyle="bold"
+                android:textColor="#26221D" />
+
+            <LinearLayout
+                android:id="@+id/box_drawer_comment_limit"
+                android:layout_width="wrap_content"
+                android:layout_height="26dp"
+                android:orientation="vertical"
+                android:gravity="center"
+                android:paddingStart="6dp"
+                android:paddingEnd="6dp"
+                android:clickable="true"
+                android:focusable="false">
+
+                <EditText
+                    android:id="@+id/et_drawer_comment_limit"
+                    android:layout_width="wrap_content"
+                    android:minWidth="44dp"
+                    android:layout_height="wrap_content"
+                    android:background="@null"
+                    android:gravity="center"
+                    android:hint="600"
+                    android:imeOptions="actionDone"
+                    android:inputType="number"
+                    android:maxLength="4"
+                    android:paddingStart="4dp"
+                    android:paddingEnd="4dp"
+                    android:paddingTop="1dp"
+                    android:paddingBottom="1dp"
+                    android:singleLine="true"
+                    android:textColor="#3E5F75"
+                    android:textSize="12.5sp"
+                    android:textStyle="bold" />
+
+                <View
+                    android:id="@+id/underline_drawer_comment_limit"
+                    android:layout_width="match_parent"
+                    android:layout_height="1.5dp"
+                    android:background="#403E5F75" />
+            </LinearLayout>
+
+            <TextView
+                android:id="@+id/tv_unit_comment_limit"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="4dp"
+                android:text="@string/settings_unit_chars"
+                android:textSize="11.5sp"
+                android:textStyle="bold"
+                android:textColor="#7A7266" />
+
+        </LinearLayout>
+
+    </LinearLayout>
+</androidx.core.widget.NestedScrollView>

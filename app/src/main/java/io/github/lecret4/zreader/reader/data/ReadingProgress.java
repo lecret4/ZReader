@@ -25,6 +25,7 @@ public class ReadingProgress implements Serializable {
     private int offsetY;
     private int progressPercent;
     private long totalLength;
+    private long charOffset;
     private long updateTime;
 
     public ReadingProgress() {
@@ -32,12 +33,17 @@ public class ReadingProgress implements Serializable {
     }
 
     public ReadingProgress(String uri, int chapterIndex, int nodeIndex, int offsetY, int progressPercent, long totalLength, long updateTime) {
+        this(uri, chapterIndex, nodeIndex, offsetY, progressPercent, totalLength, 0L, updateTime);
+    }
+
+    public ReadingProgress(String uri, int chapterIndex, int nodeIndex, int offsetY, int progressPercent, long totalLength, long charOffset, long updateTime) {
         this.uri = uri != null ? uri : "";
         this.chapterIndex = Math.max(0, chapterIndex);
         this.nodeIndex = Math.max(0, nodeIndex);
         this.offsetY = offsetY;
         this.progressPercent = Math.max(0, Math.min(100, progressPercent));
         this.totalLength = Math.max(0L, totalLength);
+        this.charOffset = Math.max(0L, charOffset);
         this.updateTime = updateTime > 0 ? updateTime : System.currentTimeMillis();
     }
 
@@ -102,6 +108,14 @@ public class ReadingProgress implements Serializable {
         this.totalLength = Math.max(0L, totalLength);
     }
 
+    public long getCharOffset() {
+        return charOffset;
+    }
+
+    public void setCharOffset(long charOffset) {
+        this.charOffset = Math.max(0L, charOffset);
+    }
+
     public long getUpdateTime() {
         return updateTime;
     }
@@ -119,6 +133,7 @@ public class ReadingProgress implements Serializable {
             json.put("offsetY", offsetY);
             json.put("progressPercent", progressPercent);
             json.put("totalLength", totalLength);
+            json.put("charOffset", charOffset);
             json.put("updateTime", updateTime);
         } catch (JSONException e) {
             android.util.Log.e("ReadingProgress", "Failed to serialize ReadingProgress to JSON", e);
@@ -134,8 +149,9 @@ public class ReadingProgress implements Serializable {
         int offsetY = json.optInt("offsetY", 0);
         int progressPercent = json.optInt("progressPercent", 0);
         long totalLength = json.optLong("totalLength", 0L);
+        long charOffset = json.optLong("charOffset", 0L);
         long updateTime = json.optLong("updateTime", System.currentTimeMillis());
 
-        return new ReadingProgress(uri, chapterIndex, nodeIndex, offsetY, progressPercent, totalLength, updateTime);
+        return new ReadingProgress(uri, chapterIndex, nodeIndex, offsetY, progressPercent, totalLength, charOffset, updateTime);
     }
 }

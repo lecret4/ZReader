@@ -1,5 +1,6 @@
 package io.github.lecret4.zreader;
 
+import android.animation.ValueAnimator;
 import android.content.Context;
 import android.content.Intent;
 import android.graphics.Color;
@@ -8,7 +9,10 @@ import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.view.View;
+import android.view.ViewGroup;
 import android.view.ViewStub;
+import android.view.WindowManager;
+import android.view.animation.DecelerateInterpolator;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
@@ -18,26 +22,40 @@ import androidx.activity.OnBackPressedCallback;
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.annotation.Nullable;
-import androidx.appcompat.app.AppCompatActivity;
+import io.github.lecret4.zreader.common.ui.BaseActivity;
 import androidx.core.content.ContextCompat;
+import androidx.core.graphics.Insets;
+import androidx.core.view.ViewCompat;
+import androidx.core.view.WindowCompat;
+import androidx.core.view.WindowInsetsCompat;
 
 import io.github.lecret4.zreader.R;
+import io.github.lecret4.zreader.ao3.data.Ao3DataManager;
+import io.github.lecret4.zreader.ao3.data.Ao3WorkItem;
 import io.github.lecret4.zreader.reader.ReaderActivity;
+import io.github.lecret4.zreader.settings.SettingManager;
+import io.github.lecret4.zreader.settings.definition.SettingKey;
+import io.github.lecret4.zreader.settings.model.SettingContext;
 import io.github.lecret4.zreader.settings.ui.SettingsTabController;
 import io.github.lecret4.zreader.shelf.model.ShelfBook;
 import io.github.lecret4.zreader.shelf.ui.ShelfPageController;
+import io.github.lecret4.zreader.storage.Ao3CacheData;
+import io.github.lecret4.zreader.storage.Ao3ScrollPosition;
 import io.github.lecret4.zreader.storage.StorageManager;
 import io.github.lecret4.zreader.storage.pref.PreferencesStore;
+import io.github.lecret4.zreader.theme.ReaderThemeHelper;
 import io.github.lecret4.zreader.theme.Themable;
 import io.github.lecret4.zreader.theme.ThemeBinder;
 import io.github.lecret4.zreader.theme.ThemeManager;
 import io.github.lecret4.zreader.theme.ThemePalette;
 import io.github.lecret4.zreader.theme.ThemeScope;
+import io.github.lecret4.zreader.translation.coordinator.TranslationCoordinator;
 import io.github.lecret4.zreader.util.AppServices;
+import io.github.lecret4.zreader.util.FileUtils;
+
+import java.util.List;
 
 import androidx.annotation.NonNull;
-
-import java.io.File;
 
 /**
  * ZReader 主界面 Activity (MainActivity)
@@ -47,7 +65,7 @@ import java.io.File;
  * 3. 承接系统文件选取器 (Document Picker) 授权并安全委托给书架控制器；
  * 4. 接入 Themable 架构，支持 App 主题全局响应与系统栏变色。
  */
-public class MainActivity extends AppCompatActivity implements ShelfPageController.FilePickerRequester, Themable {
+public class MainActivity extends BaseActivity implements ShelfPageController.FilePickerRequester, Themable {
 
     public static final int TAB_SHELF = 0;
     public static final int TAB_AO3 = 1;
@@ -55,14 +73,40 @@ public class MainActivity extends AppCompatActivity implements ShelfPageControll
     public static final int TAB_PROFILE = 3;
 
     public static final String EXTRA_SKIP_RESUME_READING = "extra_skip_resume_reading";
+    public static final String ACTION_APPLY_AO3_FILTER = "action_apply_ao3_filter";
+    public static final String EXTRA_AO3_FILTER_TARGET_TYPE = "extra_ao3_filter_target_type";
+    public static final String EXTRA_AO3_FILTER_TARGET_VALUE = "extra_ao3_filter_target_value";
+    public static final String EXTRA_AO3_FILTER_OVERRIDE = "extra_ao3_filter_override";
+    public static final String EXTRA_AO3_FILTER_SEARCH_IMMEDIATELY = "extra_ao3_filter_search_immediately";
+    private static final String STATE_CURRENT_TAB = "state_current_tab";
+    private static final String STATE_SETTINGS_CATEGORY = "state_settings_category";
 
     private int currentTab = TAB_SHELF;
 
-    // 底部导航栏控件
+    // 底部导航栏与全屏控制视图
+    private View mainRootContainer;
+    private View phoneAppViewport;
+    private View bottomNavClipContainer;
+    private View bottomNavContainer;
+    private View viewMainStatusBarBg;
+    private View viewMainNavBarBg;
     private LinearLayout btnNavShelf;
     private LinearLayout btnNavAo3;
     private LinearLayout btnNavSettings;
     private LinearLayout btnNavProfile;
+
+    // 边到边边距与浏览页全屏状态
+    private int lastStatusBarInset = 0;
+    private int lastNavBarInset = 0;
+    private int lastImeBottom = 0;
+    private boolean isAo3Fullscreen = false;
+    private boolean isAo3StickyHeaderVisible = false;
+    private boolean ao3FullscreenHideStatusBar = true;
+    private boolean ao3FullscreenTransparentStatusBar = true;
+    private boolean ao3FullscreenHideNavBar = true;
+    private float fullscreenProgress = 0f;
+    private ValueAnimator fullscreenAnimator;
+    private boolean fullscreenAnimatorCancelled = false;
     private ImageView ivNavShelf;
     private ImageView ivNavAo3;
     private ImageView ivNavSettings;
@@ -85,10 +129,26 @@ public class MainActivity extends AppCompatActivity implements ShelfPageControll
     private io.github.lecret4.zreader.ao3.ui.Ao3PageController ao3PageController;
     private io.github.lecret4.zreader.profile.ui.ProfilePageController profilePageController;
     private ThemePalette currentPalette;
+    private final Themable browseThemeObserver = new Themable() {
+        @NonNull
+        @Override
+        public ThemeScope getThemeScope() {
+            return ThemeScope.ao3Browse();
+        }
+
+        @Override
+        public void applyTheme(@NonNull ThemePalette palette) {
+            if (currentTab == TAB_AO3) {
+                applyChromePalette(palette);
+            }
+        }
+    };
 
     private ActivityResultLauncher<Intent> filePickerLauncher;
     private ActivityResultLauncher<Intent> settingsPageLauncher;
     private ActivityResultLauncher<Intent> promptLauncher;
+    private ActivityResultLauncher<String[]> fontPickerLauncher;
+    private ActivityResultLauncher<Intent> backgroundGalleryLauncher;
     private String pendingAddShelfId = null;
     private boolean mainUiInitialized = false;
     private boolean waitingForResumeAfterAutoLaunch = false;
@@ -107,12 +167,13 @@ public class MainActivity extends AppCompatActivity implements ShelfPageControll
             return;
         }
 
-        initMainUi(launchIntent);
+        initMainUi(launchIntent, savedInstanceState);
     }
 
     private boolean tryResumeLastReading(@Nullable Intent launchIntent) {
         if (launchIntent != null) {
-            if ("switch_tab".equals(launchIntent.getAction())) {
+            if ("switch_tab".equals(launchIntent.getAction())
+                    || ACTION_APPLY_AO3_FILTER.equals(launchIntent.getAction())) {
                 return false;
             }
             if (launchIntent.getBooleanExtra(EXTRA_SKIP_RESUME_READING, false)) {
@@ -124,14 +185,8 @@ public class MainActivity extends AppCompatActivity implements ShelfPageControll
             }
         }
 
-        StorageManager storage = StorageManager.getInstance(this);
-        PreferencesStore.ActiveReadingSession session = storage.loadActiveReadingSession();
-        if (session == null || !storage.isResumeLastReadingEnabled()) {
-            return false;
-        }
-        File localFile = ShelfBook.resolveLocalFile(session.fileUri);
-        if (localFile != null && !localFile.exists()) {
-            storage.clearActiveReadingSession();
+        PreferencesStore.ActiveReadingSession session = PreferencesStore.loadAutoResumeSessionFast(this);
+        if (session == null) {
             return false;
         }
 
@@ -146,10 +201,6 @@ public class MainActivity extends AppCompatActivity implements ShelfPageControll
         readerIntent.putExtra(ReaderActivity.EXTRA_SHELF_ID_RESOLVED, true);
         readerIntent.putExtra(ReaderActivity.EXTRA_ADULT_WARNING_CONFIRMED, session.adultConfirmed);
         readerIntent.putExtra(ReaderActivity.EXTRA_FROM_AUTO_RESUME, true);
-        if (session.fileUri.startsWith("content://") || session.fileUri.startsWith("file://")) {
-            readerIntent.setData(Uri.parse(session.fileUri));
-            readerIntent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION);
-        }
 
         waitingForResumeAfterAutoLaunch = true;
         readyToInitUiOnReturn = false;
@@ -159,6 +210,10 @@ public class MainActivity extends AppCompatActivity implements ShelfPageControll
     }
 
     private void initMainUi(@Nullable Intent intent) {
+        initMainUi(intent, null);
+    }
+
+    private void initMainUi(@Nullable Intent intent, @Nullable Bundle savedInstanceState) {
         if (mainUiInitialized) {
             return;
         }
@@ -177,29 +232,91 @@ public class MainActivity extends AppCompatActivity implements ShelfPageControll
         initPageControllers();
         setupNavigationListeners();
 
-        switchTab(TAB_SHELF);
+        int initialTab = (savedInstanceState != null)
+                ? savedInstanceState.getInt(STATE_CURRENT_TAB, TAB_SHELF)
+                : TAB_SHELF;
+        switchTab(initialTab);
+        if (savedInstanceState != null && initialTab == TAB_SETTINGS && settingsTabController != null) {
+            String catName = savedInstanceState.getString(STATE_SETTINGS_CATEGORY);
+            if (catName != null && !catName.isEmpty()) {
+                try {
+                    io.github.lecret4.zreader.settings.definition.SettingsCategory cat =
+                            io.github.lecret4.zreader.settings.definition.SettingsCategory.valueOf(catName);
+                    settingsTabController.navigateToCategory(cat, false);
+                } catch (IllegalArgumentException ignored) {
+                }
+            }
+        }
         skipNextResumeShelfReload = true;
 
         handleIntent(intent);
         ThemeManager.getInstance(this).register(this);
+        ThemeManager.getInstance(this).register(browseThemeObserver);
 
         android.os.Looper.myQueue().addIdleHandler(() -> {
             if (!isFinishing() && !isDestroyed()) {
                 ensureSettingsTabInitialized();
+                warmupAo3FirstScreenCacheAsync();
             }
             return false;
         });
     }
 
-    private void initSystemUi() {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-            View decor = getWindow().getDecorView();
-            decor.setSystemUiVisibility(decor.getSystemUiVisibility() | View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR);
-            getWindow().setStatusBarColor(Color.WHITE);
+    private void warmupAo3FirstScreenCacheAsync() {
+        if (ao3PageController != null) {
+            return;
         }
+        final Context appCtx = getApplicationContext();
+        Thread t = new Thread(() -> {
+            try {
+                Ao3CacheData cache = StorageManager.getInstance(appCtx).loadAo3Cache();
+                if (cache.isEmpty()) {
+                    return;
+                }
+                SettingManager sm = AppServices.getSettingManager();
+                if (sm == null) {
+                    sm = SettingManager.getInstance(appCtx);
+                }
+                if (sm == null || !Boolean.TRUE.equals(sm.get(SettingKey.AO3_TRANSLATION_ENABLED))) {
+                    return;
+                }
+                Ao3ScrollPosition pos = cache.getScrollPosition();
+                int anchorStart = (pos != null && pos.getFirstVisibleItemPosition() >= 0)
+                        ? pos.getFirstVisibleItemPosition()
+                        : 0;
+                List<Ao3WorkItem> firstScreenWorks = Ao3DataManager.selectFirstScreenWorks(cache.getWorks(), anchorStart);
+                TranslationCoordinator.getInstance().warmCacheForUnits(firstScreenWorks, SettingContext.workInfo());
+            } catch (Throwable ignored) {
+            }
+        }, "Ao3CacheWarmup");
+        t.setDaemon(true);
+        t.start();
+    }
+
+    private void initSystemUi() {
+        WindowCompat.setDecorFitsSystemWindows(getWindow(), false);
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            WindowManager.LayoutParams lp = getWindow().getAttributes();
+            if (lp.layoutInDisplayCutoutMode != WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES) {
+                lp.layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;
+                getWindow().setAttributes(lp);
+            }
+        }
+        getWindow().setStatusBarColor(Color.TRANSPARENT);
+        getWindow().setNavigationBarColor(Color.TRANSPARENT);
     }
 
     private void initViews() {
+        mainRootContainer = findViewById(R.id.main_root_container);
+        phoneAppViewport = findViewById(R.id.phone_app_viewport);
+        bottomNavClipContainer = findViewById(R.id.bottom_nav_clip_container);
+        bottomNavContainer = findViewById(R.id.bottom_nav_container);
+        if (bottomNavClipContainer != null) {
+            bottomNavClipContainer.setClipToOutline(true);
+        }
+        viewMainStatusBarBg = findViewById(R.id.view_main_status_bar_bg);
+        viewMainNavBarBg = findViewById(R.id.view_main_nav_bar_bg);
+
         btnNavShelf = findViewById(R.id.btn_nav_shelf);
         btnNavAo3 = findViewById(R.id.btn_nav_ao3);
         btnNavSettings = findViewById(R.id.btn_nav_settings);
@@ -216,6 +333,52 @@ public class MainActivity extends AppCompatActivity implements ShelfPageControll
         tvNavProfile = findViewById(R.id.tv_nav_profile);
 
         pageShelf = findViewById(R.id.page_shelf);
+
+        setupWindowInsetsListener();
+    }
+
+    private void setupWindowInsetsListener() {
+        if (mainRootContainer == null) return;
+        ViewCompat.setOnApplyWindowInsetsListener(mainRootContainer, (v, insets) -> {
+            Insets sysBars = insets.getInsets(
+                    WindowInsetsCompat.Type.systemBars() | WindowInsetsCompat.Type.displayCutout());
+            Insets stableBars = insets.getInsetsIgnoringVisibility(
+                    WindowInsetsCompat.Type.systemBars() | WindowInsetsCompat.Type.displayCutout());
+            Insets ime = insets.getInsets(WindowInsetsCompat.Type.ime());
+
+            int effectiveTop = Math.max(sysBars.top, stableBars.top);
+            if (effectiveTop > 0) {
+                lastStatusBarInset = effectiveTop;
+            }
+            int effectiveBottom = Math.max(sysBars.bottom, stableBars.bottom);
+            boolean expectHiddenNav = currentTab == TAB_AO3
+                    && ao3FullscreenHideNavBar
+                    && (isAo3Fullscreen || (fullscreenAnimator != null && fullscreenAnimator.isRunning()));
+            if (effectiveBottom > 0 || !expectHiddenNav) {
+                lastNavBarInset = effectiveBottom;
+            }
+            lastImeBottom = ime.bottom;
+
+            applyMainChromeLayout();
+            return insets;
+        });
+        ViewCompat.requestApplyInsets(mainRootContainer);
+        mainRootContainer.addOnLayoutChangeListener((v, left, top, right, bottom, oldLeft, oldTop, oldRight, oldBottom) -> {
+            int newHeight = bottom - top;
+            if (newHeight > 0 && ao3PageController != null) {
+                ao3PageController.setFullViewportHeight(newHeight);
+            }
+            if (newHeight != (oldBottom - oldTop)) {
+                syncAo3BackToTopPosition();
+            }
+        });
+        if (phoneAppViewport != null) {
+            phoneAppViewport.addOnLayoutChangeListener((v, left, top, right, bottom, oldLeft, oldTop, oldRight, oldBottom) -> {
+                if (bottom != oldBottom) {
+                    syncAo3BackToTopPosition();
+                }
+            });
+        }
     }
 
     private void initLaunchers() {
@@ -253,6 +416,26 @@ public class MainActivity extends AppCompatActivity implements ShelfPageControll
                     }
                 }
         );
+
+        fontPickerLauncher = registerForActivityResult(
+                new ActivityResultContracts.OpenDocument(),
+                uri -> {
+                    if (uri != null && settingsTabController != null) {
+                        settingsTabController.handleFontPicked(uri);
+                    }
+                }
+        );
+
+        backgroundGalleryLauncher = registerForActivityResult(
+                new ActivityResultContracts.StartActivityForResult(),
+                result -> {
+                    if (result.getResultCode() == RESULT_OK && result.getData() != null && result.getData().getData() != null) {
+                        if (settingsTabController != null) {
+                            settingsTabController.handleBackgroundImagePicked(result.getData().getData());
+                        }
+                    }
+                }
+        );
     }
 
     private void initPageControllers() {
@@ -270,10 +453,27 @@ public class MainActivity extends AppCompatActivity implements ShelfPageControll
             }
         }
         if (pageAo3 != null) {
-            if (currentPalette != null) {
-                pageAo3.setBackgroundColor(currentPalette.primaryBg);
-            }
+            pageAo3.setBackgroundColor(ThemeManager.getInstance(this).resolveAo3BrowsePalette().primaryBg);
             ao3PageController = new io.github.lecret4.zreader.ao3.ui.Ao3PageController(this, pageAo3);
+            ao3PageController.setStatusBarInset(lastStatusBarInset);
+            if (mainRootContainer != null && mainRootContainer.getHeight() > 0) {
+                ao3PageController.setFullViewportHeight(mainRootContainer.getHeight());
+            }
+            ao3PageController.setFullscreenHost(new io.github.lecret4.zreader.ao3.ui.Ao3PageController.FullscreenHost() {
+                @Override
+                public void onAo3FullscreenStateChanged(boolean fullscreen,
+                                                        boolean hideStatusBar,
+                                                        boolean transparentStatusBar,
+                                                        boolean hideNavBar,
+                                                        boolean animate) {
+                    applyAo3FullscreenState(fullscreen, hideStatusBar, transparentStatusBar, hideNavBar, animate);
+                }
+
+                @Override
+                public void onAo3StickyFilterBarVisibilityChanged(boolean visible) {
+                    applyAo3StickyHeaderVisibility(visible);
+                }
+            });
             if (currentTab != TAB_AO3) {
                 pageAo3.setVisibility(View.GONE);
             }
@@ -291,7 +491,7 @@ public class MainActivity extends AppCompatActivity implements ShelfPageControll
             }
         }
         if (pageSettings != null) {
-            settingsTabController = new SettingsTabController(this, pageSettings, promptLauncher, settingsPageLauncher);
+            settingsTabController = new SettingsTabController(this, pageSettings, promptLauncher, settingsPageLauncher, fontPickerLauncher, backgroundGalleryLauncher);
             if (currentTab != TAB_SETTINGS) {
                 pageSettings.setVisibility(View.GONE);
             }
@@ -321,7 +521,15 @@ public class MainActivity extends AppCompatActivity implements ShelfPageControll
 
     private void setupNavigationListeners() {
         btnNavShelf.setOnClickListener(v -> switchTab(TAB_SHELF));
-        btnNavAo3.setOnClickListener(v -> switchTab(TAB_AO3));
+        btnNavAo3.setOnClickListener(v -> {
+            if (currentTab == TAB_AO3) {
+                if (ao3PageController != null) {
+                    ao3PageController.onBrowseTabReclicked();
+                }
+            } else {
+                switchTab(TAB_AO3);
+            }
+        });
         btnNavSettings.setOnClickListener(v -> {
             if (currentTab == TAB_SETTINGS && settingsTabController != null && settingsTabController.isInSubPage()) {
                 settingsTabController.handleBackPress();
@@ -336,6 +544,9 @@ public class MainActivity extends AppCompatActivity implements ShelfPageControll
         getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
             @Override
             public void handleOnBackPressed() {
+                if (currentTab == TAB_AO3 && ao3PageController != null && ao3PageController.handleBackPressed()) {
+                    return;
+                }
                 if (currentTab == TAB_SETTINGS && settingsTabController != null && settingsTabController.handleBackPress()) {
                     return;
                 }
@@ -370,18 +581,32 @@ public class MainActivity extends AppCompatActivity implements ShelfPageControll
     }
 
     private void handleIntent(@Nullable Intent intent) {
-        if (intent != null && "switch_tab".equals(intent.getAction())) {
+        if (intent == null) return;
+        if ("switch_tab".equals(intent.getAction())) {
             int targetTab = intent.getIntExtra("tab", TAB_SHELF);
             if (targetTab == TAB_SHELF && settingsTabController != null && settingsTabController.isInSubPage()) {
                 settingsTabController.handleBackPress();
             }
             switchTab(targetTab);
+        } else if (ACTION_APPLY_AO3_FILTER.equals(intent.getAction())) {
+            String targetType = intent.getStringExtra(EXTRA_AO3_FILTER_TARGET_TYPE);
+            String targetValue = intent.getStringExtra(EXTRA_AO3_FILTER_TARGET_VALUE);
+            boolean isOverride = intent.getBooleanExtra(EXTRA_AO3_FILTER_OVERRIDE, false);
+            boolean searchImmediately = intent.getBooleanExtra(EXTRA_AO3_FILTER_SEARCH_IMMEDIATELY, false);
+            switchTab(TAB_AO3);
+            if (ao3PageController != null && targetType != null && targetValue != null) {
+                ao3PageController.applyExternalFilterAction(targetType, targetValue, isOverride, searchImmediately);
+            }
         }
     }
 
     public void switchTab(int tabIndex) {
-        if (currentTab == TAB_AO3 && tabIndex != TAB_AO3 && ao3PageController != null) {
-            ao3PageController.onTabUnselected();
+        if (currentTab == TAB_AO3 && tabIndex != TAB_AO3) {
+            if (ao3PageController != null) {
+                ao3PageController.exitFullscreen(false);
+                ao3PageController.onTabUnselected();
+            }
+            resetAo3FullscreenImmediate();
         }
         currentTab = tabIndex;
         lastBackPressTime = 0L;
@@ -400,13 +625,8 @@ public class MainActivity extends AppCompatActivity implements ShelfPageControll
         if (pageSettings != null) pageSettings.setVisibility(tabIndex == TAB_SETTINGS ? View.VISIBLE : View.GONE);
         if (pageProfile != null) pageProfile.setVisibility(tabIndex == TAB_PROFILE ? View.VISIBLE : View.GONE);
 
-        int activeColor = (currentPalette != null) ? currentPalette.accent : ContextCompat.getColor(this, R.color.v3_nav_active);
-        int inactiveColor = (currentPalette != null) ? currentPalette.textSecondary : ContextCompat.getColor(this, R.color.v3_nav_inactive);
-
-        updateNavItem(ivNavShelf, tvNavShelf, tabIndex == TAB_SHELF, activeColor, inactiveColor);
-        updateNavItem(ivNavAo3, tvNavAo3, tabIndex == TAB_AO3, activeColor, inactiveColor);
-        updateNavItem(ivNavSettings, tvNavSettings, tabIndex == TAB_SETTINGS, activeColor, inactiveColor);
-        updateNavItem(ivNavProfile, tvNavProfile, tabIndex == TAB_PROFILE, activeColor, inactiveColor);
+        applyMainChromeLayout();
+        applyChromePalette(resolveActiveChromePalette());
 
         if (tabIndex == TAB_SHELF && shelfPageController != null) {
             shelfPageController.loadBooksForCurrentCategory();
@@ -431,18 +651,7 @@ public class MainActivity extends AppCompatActivity implements ShelfPageControll
     public void requestPickDocument(String targetShelfId) {
         this.pendingAddShelfId = targetShelfId;
         try {
-            Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
-            intent.addCategory(Intent.CATEGORY_OPENABLE);
-            intent.setType("*/*");
-            String[] extraMimeTypes = new String[]{
-                    "text/plain",
-                    "text/markdown",
-                    "text/html",
-                    "application/octet-stream",
-                    "text/*"
-            };
-            intent.putExtra(Intent.EXTRA_MIME_TYPES, extraMimeTypes);
-            filePickerLauncher.launch(intent);
+            filePickerLauncher.launch(FileUtils.createOpenDocumentIntent());
         } catch (Exception e) {
             Toast.makeText(this, getString(R.string.main_file_picker_failed, e.getMessage()), Toast.LENGTH_SHORT).show();
         }
@@ -487,16 +696,48 @@ public class MainActivity extends AppCompatActivity implements ShelfPageControll
     }
 
     @Override
+    protected void onSaveInstanceState(@NonNull Bundle outState) {
+        super.onSaveInstanceState(outState);
+        outState.putInt(STATE_CURRENT_TAB, currentTab);
+        if (settingsTabController != null && settingsTabController.getCurrentCategory() != null) {
+            outState.putString(STATE_SETTINGS_CATEGORY, settingsTabController.getCurrentCategory().name());
+        }
+    }
+
+    @Override
     protected void onPause() {
         super.onPause();
         if (waitingForResumeAfterAutoLaunch && !mainUiInitialized) {
             readyToInitUiOnReturn = true;
+        }
+        if (mainUiInitialized && currentTab == TAB_AO3 && ao3PageController != null) {
+            ao3PageController.onPause();
+        }
+    }
+
+    @Override
+    protected void onStop() {
+        super.onStop();
+        if (mainUiInitialized && currentTab == TAB_AO3 && ao3PageController != null) {
+            ao3PageController.onPause();
+        }
+    }
+
+    @Override
+    public void onWindowFocusChanged(boolean hasFocus) {
+        super.onWindowFocusChanged(hasFocus);
+        if (hasFocus && mainUiInitialized) {
+            syncSystemBarsVisibility();
         }
     }
 
     @Override
     protected void onDestroy() {
         super.onDestroy();
+        if (fullscreenAnimator != null) {
+            fullscreenAnimator.cancel();
+            fullscreenAnimator = null;
+        }
         if (shelfPageController != null) {
             shelfPageController.onDestroy();
         }
@@ -507,6 +748,7 @@ public class MainActivity extends AppCompatActivity implements ShelfPageControll
             profilePageController.onDestroy();
         }
         if (mainUiInitialized) {
+            ThemeManager.getInstance(this).unregister(browseThemeObserver);
             ThemeManager.getInstance(this).unregister(this);
         }
     }
@@ -520,15 +762,38 @@ public class MainActivity extends AppCompatActivity implements ShelfPageControll
     @Override
     public void applyTheme(@NonNull ThemePalette palette) {
         this.currentPalette = palette;
-        getWindow().getDecorView().setBackgroundColor(palette.primaryBg);
-        ThemeBinder.bindSystemBars(this, palette);
 
-        View rootContainer = findViewById(R.id.main_root_container);
-        if (rootContainer != null) {
-            rootContainer.setBackgroundColor(palette.primaryBg);
-        }
-        if (pageAo3 != null) pageAo3.setBackgroundColor(palette.primaryBg);
         if (pageProfile != null) pageProfile.setBackgroundColor(palette.primaryBg);
+        applyChromePalette(resolveActiveChromePalette());
+        // 各子页面控制器 (Shelf/Settings/Ao3/Profile) 均独立向 ThemeManager 注册监听，无需在此重复驱动 applyTheme
+    }
+
+    @NonNull
+    private ThemePalette resolveActiveChromePalette() {
+        if (currentTab == TAB_AO3) {
+            return ThemeManager.getInstance(this).resolveAo3BrowsePalette();
+        }
+        return currentPalette != null ? currentPalette : ThemeManager.getInstance(this).resolveAppPalette();
+    }
+
+    private void applyChromePalette(@NonNull ThemePalette palette) {
+        getWindow().getDecorView().setBackgroundColor(palette.primaryBg);
+        if (mainRootContainer != null) {
+            mainRootContainer.setBackgroundColor(palette.primaryBg);
+        }
+        ThemeBinder.bindSystemBars(this, palette);
+        getWindow().setStatusBarColor(Color.TRANSPARENT);
+        getWindow().setNavigationBarColor(Color.TRANSPARENT);
+
+        if (viewMainStatusBarBg != null) {
+            viewMainStatusBarBg.setBackgroundColor(palette.barBg);
+        }
+        if (viewMainNavBarBg != null) {
+            viewMainNavBarBg.setBackgroundColor(palette.navBarBg);
+        }
+        if (bottomNavContainer != null) {
+            bottomNavContainer.setBackgroundColor(palette.navBarBg);
+        }
         View dividerBottomNav = findViewById(R.id.divider_bottom_nav);
         if (dividerBottomNav != null) {
             dividerBottomNav.setBackgroundColor(palette.divider);
@@ -544,6 +809,198 @@ public class MainActivity extends AppCompatActivity implements ShelfPageControll
         updateNavItem(ivNavAo3, tvNavAo3, currentTab == TAB_AO3, activeColor, inactiveColor);
         updateNavItem(ivNavSettings, tvNavSettings, currentTab == TAB_SETTINGS, activeColor, inactiveColor);
         updateNavItem(ivNavProfile, tvNavProfile, currentTab == TAB_PROFILE, activeColor, inactiveColor);
-        // 各子页面控制器 (Shelf/Settings/Ao3/Profile) 均独立向 ThemeManager 注册监听，无需在此重复驱动 applyTheme
+    }
+
+    private void applyAo3FullscreenState(boolean fullscreen,
+                                         boolean hideStatusBar,
+                                         boolean transparentStatusBar,
+                                         boolean hideNavBar,
+                                         boolean animate) {
+        boolean targetFullscreen = fullscreen && currentTab == TAB_AO3;
+        boolean stateChanged = (this.isAo3Fullscreen != targetFullscreen)
+                || (this.ao3FullscreenHideStatusBar != hideStatusBar)
+                || (this.ao3FullscreenTransparentStatusBar != transparentStatusBar)
+                || (this.ao3FullscreenHideNavBar != hideNavBar);
+
+        this.isAo3Fullscreen = targetFullscreen;
+        this.ao3FullscreenHideStatusBar = hideStatusBar;
+        this.ao3FullscreenTransparentStatusBar = transparentStatusBar;
+        this.ao3FullscreenHideNavBar = hideNavBar;
+        syncSystemBarsVisibility();
+
+        float targetProgress = targetFullscreen ? 1f : 0f;
+        if (fullscreenAnimator != null) {
+            fullscreenAnimatorCancelled = true;
+            fullscreenAnimator.cancel();
+            fullscreenAnimator = null;
+        }
+
+        if (!animate || (!stateChanged && Math.abs(fullscreenProgress - targetProgress) < 0.001f)) {
+            fullscreenProgress = targetProgress;
+            applyMainChromeLayout(true);
+            return;
+        }
+
+        // 进入全屏时立即放开底层视口边距，退出全屏时在动画结束后再恢复底栏占位，避免动画期间高频 requestLayout 产生缝隙与闪烁
+        if (targetFullscreen) {
+            updatePhoneViewportLayout(true);
+        }
+        applyMainChromeLayout(false);
+
+        fullscreenAnimatorCancelled = false;
+        fullscreenAnimator = ValueAnimator.ofFloat(fullscreenProgress, targetProgress);
+        fullscreenAnimator.setDuration(220L);
+        fullscreenAnimator.setInterpolator(new DecelerateInterpolator());
+        fullscreenAnimator.addUpdateListener(anim -> {
+            fullscreenProgress = (float) anim.getAnimatedValue();
+            applyMainChromeLayout(false);
+        });
+        fullscreenAnimator.addListener(new android.animation.AnimatorListenerAdapter() {
+            @Override
+            public void onAnimationEnd(android.animation.Animator animation) {
+                if (!fullscreenAnimatorCancelled) {
+                    fullscreenProgress = targetProgress;
+                    applyMainChromeLayout(true);
+                }
+            }
+        });
+        fullscreenAnimator.start();
+    }
+
+    private void resetAo3FullscreenImmediate() {
+        if (fullscreenAnimator != null) {
+            fullscreenAnimatorCancelled = true;
+            fullscreenAnimator.cancel();
+            fullscreenAnimator = null;
+        }
+        isAo3Fullscreen = false;
+        fullscreenProgress = 0f;
+        syncSystemBarsVisibility();
+    }
+
+    private void applyAo3StickyHeaderVisibility(boolean visible) {
+        if (this.isAo3StickyHeaderVisible == visible) {
+            return;
+        }
+        this.isAo3StickyHeaderVisible = visible;
+        if (currentTab == TAB_AO3 && isAo3Fullscreen) {
+            syncSystemBarsVisibility();
+        }
+    }
+
+    private void syncSystemBarsVisibility() {
+        boolean hideStatus = currentTab == TAB_AO3
+                && isAo3Fullscreen
+                && ao3FullscreenHideStatusBar
+                && !isAo3StickyHeaderVisible;
+        boolean hideNav = currentTab == TAB_AO3 && isAo3Fullscreen && ao3FullscreenHideNavBar;
+        ReaderThemeHelper.updateSystemBars(this, hideStatus, hideNav, false);
+    }
+
+    private int resolveBottomNavContentHeight() {
+        if (bottomNavContainer != null && bottomNavContainer.getHeight() > 0) {
+            return bottomNavContainer.getHeight();
+        }
+        float density = getResources().getDisplayMetrics().density;
+        return Math.round(57f * density);
+    }
+
+    private void applyMainChromeLayout() {
+        applyMainChromeLayout(fullscreenAnimator == null || !fullscreenAnimator.isRunning());
+    }
+
+    private void applyMainChromeLayout(boolean syncViewportMargins) {
+        int navContentHeight = resolveBottomNavContentHeight();
+        boolean hideNav = (currentTab == TAB_AO3 && ao3FullscreenHideNavBar);
+
+        if (bottomNavClipContainer != null && bottomNavClipContainer.getLayoutParams() instanceof ViewGroup.MarginLayoutParams) {
+            ViewGroup.MarginLayoutParams clipLp = (ViewGroup.MarginLayoutParams) bottomNavClipContainer.getLayoutParams();
+            if (clipLp.bottomMargin != lastNavBarInset) {
+                clipLp.bottomMargin = lastNavBarInset;
+                bottomNavClipContainer.setLayoutParams(clipLp);
+            }
+            bottomNavClipContainer.setTranslationY(hideNav ? (lastNavBarInset * fullscreenProgress) : 0f);
+            bottomNavClipContainer.setVisibility(fullscreenProgress >= 0.999f ? View.INVISIBLE : View.VISIBLE);
+        }
+
+        if (bottomNavContainer != null) {
+            bottomNavContainer.setTranslationY(navContentHeight * fullscreenProgress);
+        }
+
+        if (viewMainStatusBarBg != null) {
+            ViewGroup.LayoutParams sbLp = viewMainStatusBarBg.getLayoutParams();
+            if (sbLp != null && sbLp.height != lastStatusBarInset) {
+                sbLp.height = lastStatusBarInset;
+                viewMainStatusBarBg.setLayoutParams(sbLp);
+            }
+            boolean fadeOutStatusBarBg = currentTab == TAB_AO3
+                    && (ao3FullscreenHideStatusBar || ao3FullscreenTransparentStatusBar);
+            float sbAlpha = fadeOutStatusBarBg ? (1f - fullscreenProgress) : 1f;
+            viewMainStatusBarBg.setAlpha(sbAlpha);
+            viewMainStatusBarBg.setVisibility((lastStatusBarInset > 0 && sbAlpha > 0.01f) ? View.VISIBLE : View.GONE);
+        }
+
+        if (viewMainNavBarBg != null) {
+            ViewGroup.LayoutParams nbLp = viewMainNavBarBg.getLayoutParams();
+            if (nbLp != null && nbLp.height != lastNavBarInset) {
+                nbLp.height = lastNavBarInset;
+                viewMainNavBarBg.setLayoutParams(nbLp);
+            }
+            viewMainNavBarBg.setTranslationY(hideNav ? (lastNavBarInset * fullscreenProgress) : 0f);
+            viewMainNavBarBg.setAlpha(1f);
+            viewMainNavBarBg.setVisibility((lastNavBarInset > 0 && (!hideNav || fullscreenProgress < 0.999f))
+                    ? View.VISIBLE : View.GONE);
+        }
+
+        if (syncViewportMargins) {
+            updatePhoneViewportLayout(currentTab == TAB_AO3 && isAo3Fullscreen);
+        }
+
+        if (ao3PageController != null) {
+            ao3PageController.setStatusBarInset(lastStatusBarInset);
+            if (mainRootContainer != null && mainRootContainer.getHeight() > 0) {
+                ao3PageController.setFullViewportHeight(mainRootContainer.getHeight());
+            }
+            syncAo3BackToTopPosition();
+        }
+    }
+
+    private void syncAo3BackToTopPosition() {
+        if (ao3PageController == null) {
+            return;
+        }
+        if (currentTab != TAB_AO3 || mainRootContainer == null || phoneAppViewport == null) {
+            ao3PageController.setBackToTopTranslationY(0f);
+            return;
+        }
+        int rootHeight = mainRootContainer.getHeight();
+        int viewportBottom = phoneAppViewport.getBottom();
+        if (rootHeight <= 0 || phoneAppViewport.getHeight() <= 0) {
+            return;
+        }
+        int navContentHeight = resolveBottomNavContentHeight();
+        float chromeBottomOffset = navContentHeight * (1f - fullscreenProgress)
+                + (ao3FullscreenHideNavBar ? (lastNavBarInset * (1f - fullscreenProgress)) : lastNavBarInset);
+        float desiredBottomOffset = Math.max(chromeBottomOffset, (float) lastImeBottom);
+        float desiredViewportBottom = rootHeight - desiredBottomOffset;
+        ao3PageController.setBackToTopTranslationY(desiredViewportBottom - viewportBottom);
+    }
+
+    private void updatePhoneViewportLayout(boolean fullscreenActive) {
+        if (phoneAppViewport == null || !(phoneAppViewport.getLayoutParams() instanceof ViewGroup.MarginLayoutParams)) {
+            return;
+        }
+        int navContentHeight = resolveBottomNavContentHeight();
+        ViewGroup.MarginLayoutParams vpLp = (ViewGroup.MarginLayoutParams) phoneAppViewport.getLayoutParams();
+        int targetTop = (currentTab == TAB_AO3) ? 0 : lastStatusBarInset;
+        int baseBottom = fullscreenActive
+                ? (ao3FullscreenHideNavBar ? 0 : lastNavBarInset)
+                : (navContentHeight + lastNavBarInset);
+        int targetBottom = Math.max(baseBottom, lastImeBottom);
+        if (vpLp.topMargin != targetTop || vpLp.bottomMargin != targetBottom) {
+            vpLp.topMargin = targetTop;
+            vpLp.bottomMargin = targetBottom;
+            phoneAppViewport.setLayoutParams(vpLp);
+        }
     }
 }

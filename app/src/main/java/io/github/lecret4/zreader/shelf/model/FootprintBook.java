@@ -89,7 +89,7 @@ public class FootprintBook implements IBookItem {
     @Override
     public String getDisplayName() {
         if (title == null || title.trim().isEmpty()) {
-            android.content.Context ctx = io.github.lecret4.zreader.util.AppServices.getAppContext();
+            android.content.Context ctx = io.github.lecret4.zreader.util.AppServices.getLocalizedAppContext();
             return (ctx != null) ? ctx.getString(io.github.lecret4.zreader.R.string.common_unknown_document) : "Unknown Document";
         }
         String cleaned = FileUtils.cleanDisplayTitle(title);

@@ -35,7 +35,7 @@ public final class AIProfileUtils {
      */
     public static String extractDefaultName(String endpoint) {
         if (endpoint == null || endpoint.trim().isEmpty()) {
-            android.content.Context ctx = io.github.lecret4.zreader.util.AppServices.getAppContext();
+            android.content.Context ctx = io.github.lecret4.zreader.util.AppServices.getLocalizedAppContext();
             return (ctx != null)
                     ? ctx.getString(io.github.lecret4.zreader.R.string.ai_profile_default_name)
                     : "Default";

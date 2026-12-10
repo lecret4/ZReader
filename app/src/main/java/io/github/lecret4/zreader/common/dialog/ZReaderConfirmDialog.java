@@ -174,6 +174,7 @@ public final class ZReaderConfirmDialog {
             if (window != null) {
                 window.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
                 ThemeBinder.applyDialogSystemBars(window, palette.navBarBg);
+                io.github.lecret4.zreader.common.ui.AppBrightnessHelper.applyToWindow(context, window);
             }
 
             // 4. 按键设置

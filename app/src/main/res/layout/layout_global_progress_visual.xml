@@ -35,7 +35,7 @@
             android:ellipsize="end"
             android:textSize="12sp"
             android:textStyle="bold"
-            tools:text="正在加载下一页" />
+            tools:text="Loading next page" />
 
         <ProgressBar
             android:id="@+id/pb_collapsed_loading"
@@ -90,7 +90,7 @@
                 android:ellipsize="end"
                 android:textSize="13sp"
                 android:textStyle="bold"
-                tools:text="正在加载下一页" />
+                tools:text="Loading next page" />
 
             <TextView
                 android:id="@+id/tv_expanded_status"
@@ -99,7 +99,7 @@
                 android:layout_alignParentEnd="true"
                 android:layout_centerVertical="true"
                 android:textSize="11.5sp"
-                tools:text="进行中" />
+                tools:text="In progress" />
 
         </RelativeLayout>
 

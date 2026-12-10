@@ -12,23 +12,30 @@ import io.github.lecret4.zreader.theme.ThemePalette;
  * AO3 分级枚举 (Ao3Rating)
  */
 public enum Ao3Rating {
-    GENERAL("G", R.string.ao3_rating_general_label),
-    TEEN("T", R.string.ao3_rating_teen_label),
-    MATURE("M", R.string.ao3_rating_mature_label),
-    EXPLICIT("E", R.string.ao3_rating_explicit_label),
-    NOT_RATED("?", R.string.ao3_rating_not_rated_label);
+    GENERAL("G", R.string.ao3_rating_general_label, "General Audiences"),
+    TEEN("T", R.string.ao3_rating_teen_label, "Teen And Up Audiences"),
+    MATURE("M", R.string.ao3_rating_mature_label, "Mature"),
+    EXPLICIT("E", R.string.ao3_rating_explicit_label, "Explicit"),
+    NOT_RATED("?", R.string.ao3_rating_not_rated_label, "Not Rated");
 
     private final String code;
     @StringRes
     private final int displayNameRes;
+    private final String officialName;
 
-    Ao3Rating(String code, @StringRes int displayNameRes) {
+    Ao3Rating(String code, @StringRes int displayNameRes, String officialName) {
         this.code = code;
         this.displayNameRes = displayNameRes;
+        this.officialName = officialName;
     }
 
     public String getCode() {
         return code;
+    }
+
+    @NonNull
+    public String getOfficialName() {
+        return officialName;
     }
 
     @StringRes
@@ -45,7 +52,14 @@ public enum Ao3Rating {
      * 获取对应调色盘下的背景色彩
      */
     public int getBadgeBgColor(@NonNull ThemePalette palette) {
-        if (palette.isDark) {
+        return getBadgeBgColor(palette.isDark);
+    }
+
+    /**
+     * 根据背景深浅获取对应分级徽章背景色彩
+     */
+    public int getBadgeBgColor(boolean isDark) {
+        if (isDark) {
             switch (this) {
                 case GENERAL: return 0x3322C55E; // 20% green
                 case TEEN: return 0x33F59E0B;    // 20% yellow
@@ -70,7 +84,14 @@ public enum Ao3Rating {
      * 获取对应调色盘下的文字色彩
      */
     public int getBadgeTextColor(@NonNull ThemePalette palette) {
-        if (palette.isDark) {
+        return getBadgeTextColor(palette.isDark);
+    }
+
+    /**
+     * 根据背景深浅获取对应分级徽章文字色彩
+     */
+    public int getBadgeTextColor(boolean isDark) {
+        if (isDark) {
             switch (this) {
                 case GENERAL: return 0xFF4ADE80;
                 case TEEN: return 0xFFFCD34D;

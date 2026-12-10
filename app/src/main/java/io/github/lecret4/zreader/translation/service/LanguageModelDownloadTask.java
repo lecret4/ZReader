@@ -116,7 +116,7 @@ public class LanguageModelDownloadTask {
 
             String size = (sizeText != null && !sizeText.isEmpty())
                     ? sizeText
-                    : LanguagePackViewTemplate.getModelSizeText(AppServices.getAppContext(), langCode);
+                    : LanguagePackViewTemplate.getModelSizeText(AppServices.getLocalizedAppContext(), langCode);
             mission.stepTimed(UiText.res(R.string.mlkit_download_downloading, name, size));
             modelManager.download(model, conditions).addOnSuccessListener(unused -> {
                 if (isCancelled) return;

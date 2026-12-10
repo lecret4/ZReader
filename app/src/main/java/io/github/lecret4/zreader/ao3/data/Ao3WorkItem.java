@@ -32,7 +32,7 @@ import java.util.Set;
  * 遵循自渲染组件与调度单元规范：
  * 1. 实现 TranslatableUnit，作为视口与调度生命周期实体；
  * 2. 内部持有对称的 originalData（不可变原文）与 translationData（渐进填充译文）；
- * 3. 瞬时运行时状态 (translationStatus, errorInfo, showingOriginalParts 等) 声明为 transient，不参与序列化；
+ * 3. 瞬时运行时状态 (translationStatus, errorInfo 等) 声明为 transient，不参与序列化；
  * 4. 对外透明暴露便利委托方法，与旧代码保持一致调用。
  */
 public class Ao3WorkItem implements Serializable, TranslatableUnit {
@@ -57,8 +57,16 @@ public class Ao3WorkItem implements Serializable, TranslatableUnit {
     private transient TranslationStatus translationStatus = TranslationStatus.IDLE;
     private transient String errorInfo = null;
     private transient Ao3WorkItem.Data translationData = null;
-    private transient final Set<String> showingOriginalParts = new HashSet<>();
     private transient boolean inShelf;
+    @Nullable
+    private transient String authorPath = null;
+    private transient boolean seriesCard = false;
+    private transient int seriesWorksCount = 0;
+    private transient boolean showingOriginalTitle = false;
+    private transient final Set<Integer> showingOriginalFandomIndices = new HashSet<>();
+    private transient final Set<Integer> showingOriginalTagIndices = new HashSet<>();
+    private transient final Set<Integer> showingOriginalSeriesIndices = new HashSet<>();
+    private transient final Set<Integer> showingOriginalSummaryParas = new HashSet<>();
 
     // 2. 原文数据模型 (包含卡片所有元数据，字段全部只读不可变)
     private final Ao3WorkItem.Data originalData;
@@ -178,14 +186,12 @@ public class Ao3WorkItem implements Serializable, TranslatableUnit {
     public boolean isTranslationEnabled(@Nullable SettingManager settings, @Nullable SettingContext settingCtx) {
         if (settings == null) settings = AppServices.getSettingManager();
         if (settings == null) return true;
-        SettingContext ctx = (settingCtx != null) ? settingCtx : SettingContext.workInfo();
-        return !"ORIGINAL".equalsIgnoreCase(settings.get(SettingKey.AO3_CARD_TITLE_PRESENTATION, String.class, ctx, "BILINGUAL")) ||
-                !"ORIGINAL".equalsIgnoreCase(settings.get(SettingKey.AO3_CARD_FANDOM_PRESENTATION, String.class, ctx, "ORIGINAL")) ||
-                !"ORIGINAL".equalsIgnoreCase(settings.get(SettingKey.AO3_CARD_SUMMARY_PRESENTATION, String.class, ctx, "ORIGINAL")) ||
-                !"ORIGINAL".equalsIgnoreCase(settings.get(SettingKey.AO3_CARD_TAGS_WARNING_PRESENTATION, String.class, ctx, "ORIGINAL")) ||
-                !"ORIGINAL".equalsIgnoreCase(settings.get(SettingKey.AO3_CARD_TAGS_RELATIONSHIP_PRESENTATION, String.class, ctx, "ORIGINAL")) ||
-                !"ORIGINAL".equalsIgnoreCase(settings.get(SettingKey.AO3_CARD_TAGS_CHARACTER_PRESENTATION, String.class, ctx, "ORIGINAL")) ||
-                !"ORIGINAL".equalsIgnoreCase(settings.get(SettingKey.AO3_CARD_TAGS_FREEFORM_PRESENTATION, String.class, ctx, "ORIGINAL"));
+        return Ao3CardRenderConfig.get(settings).anyWorkPartTranslationEnabled;
+    }
+
+    @Override
+    public boolean hasCrossWorkSlots() {
+        return true;
     }
 
     @Override
@@ -199,28 +205,93 @@ public class Ao3WorkItem implements Serializable, TranslatableUnit {
         return slotIndex >= originalData.getSummaryLineCount() + 1;
     }
 
-    // =========================================================================
-    // 原文与译文展示切换控制 (showingOriginalParts)
-    // =========================================================================
-
-    public boolean isShowingOriginalPart(@NonNull String partId) {
-        return showingOriginalParts.contains(partId);
+    @Nullable
+    public String getAuthorPath() {
+        return authorPath;
     }
 
-    public void setShowingOriginalPart(@NonNull String partId, boolean showingOriginal) {
-        if (showingOriginal) {
-            showingOriginalParts.add(partId);
-        } else {
-            showingOriginalParts.remove(partId);
+    public void setAuthorPath(@Nullable String authorPath) {
+        this.authorPath = (authorPath != null && !authorPath.trim().isEmpty()) ? authorPath.trim() : null;
+    }
+
+    public boolean isShowingOriginalTitle() {
+        return showingOriginalTitle;
+    }
+
+    public void toggleShowingOriginalTitle() {
+        this.showingOriginalTitle = !this.showingOriginalTitle;
+    }
+
+    public boolean isShowingOriginalFandom(int index) {
+        return showingOriginalFandomIndices.contains(index);
+    }
+
+    public void toggleShowingOriginalFandom(int index) {
+        if (!showingOriginalFandomIndices.remove(index)) {
+            showingOriginalFandomIndices.add(index);
         }
     }
 
-    public void toggleShowingOriginalPart(@NonNull String partId) {
-        setShowingOriginalPart(partId, !isShowingOriginalPart(partId));
+    public boolean isShowingOriginalTag(int index) {
+        return showingOriginalTagIndices.contains(index);
+    }
+
+    public void toggleShowingOriginalTag(int index) {
+        if (!showingOriginalTagIndices.remove(index)) {
+            showingOriginalTagIndices.add(index);
+        }
+    }
+
+    public boolean isShowingOriginalSeries(int index) {
+        return showingOriginalSeriesIndices.contains(index);
+    }
+
+    public void toggleShowingOriginalSeries(int index) {
+        if (!showingOriginalSeriesIndices.remove(index)) {
+            showingOriginalSeriesIndices.add(index);
+        }
+    }
+
+    public boolean isShowingOriginalSummaryPara(int paraIndex) {
+        return showingOriginalSummaryParas.contains(paraIndex);
+    }
+
+    public void toggleShowingOriginalSummaryPara(int paraIndex) {
+        if (!showingOriginalSummaryParas.remove(paraIndex)) {
+            showingOriginalSummaryParas.add(paraIndex);
+        }
+    }
+
+    @NonNull
+    public Set<Integer> getShowingOriginalSummaryParas() {
+        return Collections.unmodifiableSet(showingOriginalSummaryParas);
+    }
+
+    public void toggleAllSummaryOriginal(int totalParas, @Nullable List<String> transLines) {
+        if (totalParas <= 0) return;
+        boolean allTransHidden = true;
+        for (int i = 0; i < totalParas; i++) {
+            String t = (transLines != null && i < transLines.size()) ? transLines.get(i) : null;
+            if (Data.hasValidTranslation(t) && !showingOriginalSummaryParas.contains(i)) {
+                allTransHidden = false;
+                break;
+            }
+        }
+        if (allTransHidden) {
+            showingOriginalSummaryParas.clear();
+        } else {
+            for (int i = 0; i < totalParas; i++) {
+                showingOriginalSummaryParas.add(i);
+            }
+        }
     }
 
     public void resetShowingOriginal() {
-        showingOriginalParts.clear();
+        showingOriginalTitle = false;
+        showingOriginalFandomIndices.clear();
+        showingOriginalTagIndices.clear();
+        showingOriginalSeriesIndices.clear();
+        showingOriginalSummaryParas.clear();
     }
 
     @Override
@@ -267,6 +338,19 @@ public class Ao3WorkItem implements Serializable, TranslatableUnit {
 
     public String getId() {
         return originalData.getId();
+    }
+
+    public boolean isSeriesCard() {
+        return seriesCard;
+    }
+
+    public int getSeriesWorksCount() {
+        return seriesWorksCount;
+    }
+
+    public void setSeriesCard(boolean seriesCard, int seriesWorksCount) {
+        this.seriesCard = seriesCard;
+        this.seriesWorksCount = Math.max(0, seriesWorksCount);
     }
 
     public String getTitle() {
@@ -894,12 +978,13 @@ public class Ao3WorkItem implements Serializable, TranslatableUnit {
             List<String> list = new ArrayList<>();
             Ao3WorkItem.Data otherData = (other instanceof Ao3WorkItem.Data) ? (Ao3WorkItem.Data) other : null;
             SettingManager sm = AppServices.getSettingManager();
+            Ao3CardRenderConfig config = (sm != null) ? Ao3CardRenderConfig.get(sm) : null;
             boolean isSameLang = targetLang != null && Language.from(this.language).isSame(targetLang);
 
             // 1. Summary Lines (槽位 0 ~ S - 1，优先入队)
             // 当作品本身语言与目标语言一致时，简介固定无需翻译
-            boolean summaryEnabled = (sm == null || !"ORIGINAL".equalsIgnoreCase(sm.get(SettingKey.AO3_CARD_SUMMARY_PRESENTATION, String.class, "ORIGINAL")));
-            int cardSummaryMask = SimpleStyleCodec.resolveCardSummaryRetainedMask(sm);
+            boolean summaryEnabled = config == null || config.summaryTranslationEnabled;
+            int cardSummaryMask = (config != null) ? config.summaryRetainedMask : SimpleStyleCodec.resolveCardSummaryRetainedMask(null);
             for (int i = 0; i < summaryLines.size(); i++) {
                 String origLine = summaryLines.get(i);
                 if (!summaryEnabled || SimpleStyleCodec.isVisiblyBlank(origLine) || isSameLang) {
@@ -912,7 +997,7 @@ public class Ao3WorkItem implements Serializable, TranslatableUnit {
             }
 
             // 2. Title (槽位 S)
-            boolean titleEnabled = (sm == null || !"ORIGINAL".equalsIgnoreCase(sm.get(SettingKey.AO3_CARD_TITLE_PRESENTATION, String.class, "BILINGUAL")));
+            boolean titleEnabled = config == null || config.titleTranslationEnabled;
             if (!titleEnabled || title == null || title.trim().isEmpty()) {
                 list.add(null);
             } else if (otherData != null && isResolved(otherData.title)) {
@@ -922,7 +1007,7 @@ public class Ao3WorkItem implements Serializable, TranslatableUnit {
             }
 
             // 3. Fandoms (槽位 2 ~ F + 1)
-            boolean fandomEnabled = (sm == null || !"ORIGINAL".equalsIgnoreCase(sm.get(SettingKey.AO3_CARD_FANDOM_PRESENTATION, String.class, "ORIGINAL")));
+            boolean fandomEnabled = config == null || config.fandomTranslationEnabled;
             for (int i = 0; i < fandoms.size(); i++) {
                 String fandom = fandoms.get(i);
                 if (!fandomEnabled || fandom == null || fandom.trim().isEmpty()) {
@@ -935,10 +1020,10 @@ public class Ao3WorkItem implements Serializable, TranslatableUnit {
             }
 
             // 4. Tags (槽位 F + 2 ~ F + T + 1)
-            boolean warningEnabled = (sm == null || !"ORIGINAL".equalsIgnoreCase(sm.get(SettingKey.AO3_CARD_TAGS_WARNING_PRESENTATION, String.class, "ORIGINAL")));
-            boolean relEnabled = (sm == null || !"ORIGINAL".equalsIgnoreCase(sm.get(SettingKey.AO3_CARD_TAGS_RELATIONSHIP_PRESENTATION, String.class, "ORIGINAL")));
-            boolean charEnabled = (sm == null || !"ORIGINAL".equalsIgnoreCase(sm.get(SettingKey.AO3_CARD_TAGS_CHARACTER_PRESENTATION, String.class, "ORIGINAL")));
-            boolean freeEnabled = (sm == null || !"ORIGINAL".equalsIgnoreCase(sm.get(SettingKey.AO3_CARD_TAGS_FREEFORM_PRESENTATION, String.class, "ORIGINAL")));
+            boolean warningEnabled = config == null || config.warningTranslationEnabled;
+            boolean relEnabled = config == null || config.relationshipTranslationEnabled;
+            boolean charEnabled = config == null || config.characterTranslationEnabled;
+            boolean freeEnabled = config == null || config.freeformTranslationEnabled;
 
             for (int i = 0; i < tags.size(); i++) {
                 Ao3Tag tag = tags.get(i);
@@ -961,8 +1046,7 @@ public class Ao3WorkItem implements Serializable, TranslatableUnit {
             }
 
             // 5. Series (槽位 F + T + 2 ~ F + T + S + 1)
-            String seriesPres = (sm != null) ? sm.get(SettingKey.AO3_CARD_SERIES_PRESENTATION, String.class, "TRANSLATION") : "TRANSLATION";
-            boolean seriesTitleEnabled = "TRANSLATION".equalsIgnoreCase(seriesPres) || "BILINGUAL".equalsIgnoreCase(seriesPres);
+            boolean seriesTitleEnabled = config == null || config.seriesTranslationEnabled;
             for (int i = 0; i < seriesList.size(); i++) {
                 Ao3SeriesInfo s = seriesList.get(i);
                 if (!seriesTitleEnabled || s == null || s.getSeriesTitle().trim().isEmpty()) {
@@ -1046,11 +1130,11 @@ public class Ao3WorkItem implements Serializable, TranslatableUnit {
         @Override
         public boolean isFullyTranslated() {
             SettingManager sm = AppServices.getSettingManager();
-            boolean titleEnabled = (sm == null || !"ORIGINAL".equalsIgnoreCase(sm.get(SettingKey.AO3_CARD_TITLE_PRESENTATION, String.class, "BILINGUAL")));
-            boolean fandomEnabled = (sm == null || !"ORIGINAL".equalsIgnoreCase(sm.get(SettingKey.AO3_CARD_FANDOM_PRESENTATION, String.class, "ORIGINAL")));
-            boolean summaryEnabled = (sm == null || !"ORIGINAL".equalsIgnoreCase(sm.get(SettingKey.AO3_CARD_SUMMARY_PRESENTATION, String.class, "ORIGINAL")));
-            String seriesPres = (sm != null) ? sm.get(SettingKey.AO3_CARD_SERIES_PRESENTATION, String.class, "TRANSLATION") : "TRANSLATION";
-            boolean seriesTitleEnabled = "TRANSLATION".equalsIgnoreCase(seriesPres) || "BILINGUAL".equalsIgnoreCase(seriesPres);
+            Ao3CardRenderConfig config = (sm != null) ? Ao3CardRenderConfig.get(sm) : null;
+            boolean titleEnabled = config == null || config.titleTranslationEnabled;
+            boolean fandomEnabled = config == null || config.fandomTranslationEnabled;
+            boolean summaryEnabled = config == null || config.summaryTranslationEnabled;
+            boolean seriesTitleEnabled = config == null || config.seriesTranslationEnabled;
 
             // 1. Title
             if (titleEnabled && !isResolved(title)) return false;
@@ -1063,10 +1147,10 @@ public class Ao3WorkItem implements Serializable, TranslatableUnit {
             }
 
             // 3. Tags
-            boolean warningEnabled = (sm == null || !"ORIGINAL".equalsIgnoreCase(sm.get(SettingKey.AO3_CARD_TAGS_WARNING_PRESENTATION, String.class, "ORIGINAL")));
-            boolean relEnabled = (sm == null || !"ORIGINAL".equalsIgnoreCase(sm.get(SettingKey.AO3_CARD_TAGS_RELATIONSHIP_PRESENTATION, String.class, "ORIGINAL")));
-            boolean charEnabled = (sm == null || !"ORIGINAL".equalsIgnoreCase(sm.get(SettingKey.AO3_CARD_TAGS_CHARACTER_PRESENTATION, String.class, "ORIGINAL")));
-            boolean freeEnabled = (sm == null || !"ORIGINAL".equalsIgnoreCase(sm.get(SettingKey.AO3_CARD_TAGS_FREEFORM_PRESENTATION, String.class, "ORIGINAL")));
+            boolean warningEnabled = config == null || config.warningTranslationEnabled;
+            boolean relEnabled = config == null || config.relationshipTranslationEnabled;
+            boolean charEnabled = config == null || config.characterTranslationEnabled;
+            boolean freeEnabled = config == null || config.freeformTranslationEnabled;
 
             for (Ao3Tag t : tags) {
                 if (t != null && t.getType() != null) {

@@ -10,6 +10,7 @@ import androidx.annotation.Nullable;
 
 import io.github.lecret4.zreader.R;
 import io.github.lecret4.zreader.settings.SettingManager;
+import io.github.lecret4.zreader.settings.background.ReaderBackgroundManager;
 import io.github.lecret4.zreader.settings.definition.ViewGroup;
 import io.github.lecret4.zreader.settings.definition.SettingDefinition;
 import io.github.lecret4.zreader.settings.definition.SettingDefinitions;
@@ -18,6 +19,8 @@ import io.github.lecret4.zreader.settings.definition.ViewTemplate;
 import io.github.lecret4.zreader.settings.definition.ViewType;
 import io.github.lecret4.zreader.settings.definition.ViewStatus;
 import io.github.lecret4.zreader.settings.definition.template.Ao3WorkTranslationViewTemplate;
+import io.github.lecret4.zreader.settings.definition.template.BackgroundImageViewTemplate;
+import io.github.lecret4.zreader.settings.definition.template.FontSelectorViewTemplate;
 import io.github.lecret4.zreader.settings.definition.template.LanguagePackViewTemplate;
 import io.github.lecret4.zreader.settings.definition.template.PromptViewTemplate;
 import io.github.lecret4.zreader.settings.model.LevelSettings;
@@ -45,12 +48,18 @@ public class SettingGroupSectionController {
         void onSettingChanged(SettingKey key, Object newValue);
     }
 
+    public interface FileImportRequestHandler {
+        void requestImportFile(@androidx.annotation.NonNull SettingKey targetKey, @androidx.annotation.NonNull SettingContext targetContext);
+    }
+
     private final ViewGroup viewGroup;
     private final android.view.ViewGroup container;
     private final SettingScopeCoordinator scopeCoordinator;
     private final SettingManager settingsManager;
     @Nullable
     private final ActivityResultLauncher<Intent> promptLauncher;
+    @Nullable
+    private final FileImportRequestHandler fileImportHandler;
     private final OnSettingChangedCallback changeCallback;
 
     private static class ItemHolder {
@@ -68,6 +77,7 @@ public class SettingGroupSectionController {
 
     private final List<ItemHolder> itemHolders = new ArrayList<>();
     private boolean isUpdatingUi = false;
+    private boolean compactMode = false;
     private SettingContext lastBoundContext;
     private ThemePalette currentPalette;
 
@@ -76,12 +86,14 @@ public class SettingGroupSectionController {
                                          SettingScopeCoordinator scopeCoordinator,
                                          SettingManager settingsManager,
                                          @Nullable ActivityResultLauncher<Intent> promptLauncher,
+                                         @Nullable FileImportRequestHandler fileImportHandler,
                                          OnSettingChangedCallback changeCallback) {
         this.viewGroup = viewGroup;
         this.container = container;
         this.scopeCoordinator = scopeCoordinator;
         this.settingsManager = settingsManager;
         this.promptLauncher = promptLauncher;
+        this.fileImportHandler = fileImportHandler;
         this.changeCallback = changeCallback;
 
         buildViews();
@@ -89,6 +101,10 @@ public class SettingGroupSectionController {
 
     public ViewGroup getGroup() {
         return viewGroup;
+    }
+
+    public void setCompactMode(boolean compactMode) {
+        this.compactMode = compactMode;
     }
 
     public android.view.ViewGroup getContainer() {
@@ -118,19 +134,32 @@ public class SettingGroupSectionController {
     }
 
     private void handleValueChanged(SettingDefinition<?> def, Object newValue) {
+        if (def != null && def.getKey() == SettingKey.APP_LANGUAGE) {
+            AppLanguageHelper.applySelection(newValue != null ? String.valueOf(newValue) : null);
+            if (changeCallback != null) {
+                changeCallback.onSettingChanged(def.getKey(), newValue);
+            }
+            refreshUi();
+            return;
+        }
         SettingContext ctx = (scopeCoordinator != null)
                 ? scopeCoordinator.getCurrentSettingContext()
                 : SettingContext.global();
 
         if (newValue instanceof Map) {
             Map<?, ?> map = (Map<?, ?>) newValue;
-            for (Map.Entry<?, ?> entry : map.entrySet()) {
-                if (entry.getKey() instanceof SettingKey) {
-                    settingsManager.set((SettingKey) entry.getKey(), entry.getValue(), ctx);
-                } else if (entry.getKey() instanceof String) {
-                    settingsManager.set((String) entry.getKey(), entry.getValue(), ctx);
+            settingsManager.batchUpdate(batch -> {
+                for (Map.Entry<?, ?> entry : map.entrySet()) {
+                    if (entry.getKey() instanceof SettingKey) {
+                        batch.set((SettingKey) entry.getKey(), entry.getValue(), ctx);
+                    } else if (entry.getKey() instanceof String) {
+                        SettingKey resolved = SettingKey.fromKey((String) entry.getKey());
+                        if (resolved != null) {
+                            batch.set(resolved, entry.getValue(), ctx);
+                        }
+                    }
                 }
-            }
+            });
         } else {
             settingsManager.set(def.getKey(), newValue, ctx);
         }
@@ -141,13 +170,18 @@ public class SettingGroupSectionController {
                 StorageManager.getInstance(androidCtx).checkAndTrimTranslationCache(mb);
             }
             AppCacheDataHelper.notifyAppCacheChanged();
-        } else if (def != null && def.getKey() == SettingKey.CHAPTER_CACHE_SIZE_MB && newValue instanceof Number) {
+        } else if (def != null && def.getKey() == SettingKey.AO3_NETWORK_CACHE_SIZE_MB && newValue instanceof Number) {
             int mb = ((Number) newValue).intValue();
             Context androidCtx = container.getContext();
             if (androidCtx != null) {
-                StorageManager.getInstance(androidCtx).checkAndTrimChapterCache(mb);
+                StorageManager.getInstance(androidCtx).checkAndTrimNetworkCache(mb);
             }
             AppCacheDataHelper.notifyAppCacheChanged();
+        } else if (def != null && (def.getKey() == SettingKey.READER_BG_IMAGE || def.getKey() == SettingKey.AO3_CARD_BG_IMAGE)) {
+            Context androidCtx = container.getContext();
+            if (androidCtx != null) {
+                ReaderBackgroundManager.getInstance(androidCtx).pruneUnusedFilesAsync(settingsManager);
+            }
         }
         if (changeCallback != null) {
             changeCallback.onSettingChanged(def.getKey(), newValue);
@@ -231,6 +265,9 @@ public class SettingGroupSectionController {
                 holder.view = holder.template.createView(context);
                 if (holder.view != null) {
                     holder.view.setTag(holder.definition.getKey());
+                    if (compactMode && holder.template.applyCompactStyle(holder.view)) {
+                        holder.view.setTag(R.id.tag_compact_handled, Boolean.TRUE);
+                    }
 
                     int targetIndex = (blockHeader != null ? 1 : 0);
                     for (int j = 0; j < i; j++) {
@@ -275,6 +312,36 @@ public class SettingGroupSectionController {
                                     scopeCoordinator.setScope(SettingScope.GLOBAL);
                                 }
                             });
+                        } else if (holder.template instanceof FontSelectorViewTemplate) {
+                            ((FontSelectorViewTemplate) holder.template).bindActionContext(
+                                    holder.view,
+                                    () -> {
+                                        if (fileImportHandler != null) {
+                                            SettingContext targetCtx = (scopeCoordinator != null)
+                                                    ? scopeCoordinator.getCurrentSettingContext()
+                                                    : SettingContext.global();
+                                            fileImportHandler.requestImportFile(holder.definition.getKey(), targetCtx);
+                                        }
+                                    },
+                                    () -> {
+                                        if (changeCallback != null) {
+                                            changeCallback.onSettingChanged(holder.definition.getKey(), null);
+                                        }
+                                        refreshUi();
+                                    }
+                            );
+                        } else if (holder.template instanceof BackgroundImageViewTemplate) {
+                            ((BackgroundImageViewTemplate) holder.template).bindActionContext(
+                                    holder.view,
+                                    () -> {
+                                        if (fileImportHandler != null) {
+                                            SettingContext targetCtx = (scopeCoordinator != null)
+                                                    ? scopeCoordinator.getCurrentSettingContext()
+                                                    : SettingContext.global();
+                                            fileImportHandler.requestImportFile(holder.definition.getKey(), targetCtx);
+                                        }
+                                    }
+                            );
                         }
                         holder.template.setOnValueChangedListener(holder.view, newValue -> {
                             if (isUpdatingUi) return;
@@ -294,15 +361,20 @@ public class SettingGroupSectionController {
                 } else {
                     // 当前生效值绑定
                     Object effectiveVal;
-                    if (holder.definition.getViewType() == ViewType.EFFECT_PREVIEW) {
+                    if (holder.definition.getKey() == SettingKey.APP_LANGUAGE) {
+                        effectiveVal = AppLanguageHelper.getCurrentSelectionValue();
+                    } else if (holder.definition.getViewType() == ViewType.EFFECT_PREVIEW) {
                         effectiveVal = effectiveSettings;
+                    } else if (effectiveSettings != null && effectiveSettings.has(holder.definition.getKey())) {
+                        effectiveVal = effectiveSettings.get(holder.definition.getKey());
                     } else {
                         effectiveVal = settingsManager.get(holder.definition.getKey(), settingContext);
                     }
                     holder.template.bindValue(holder.view, effectiveVal);
 
                     // 独立定制覆盖与重置（提示词需联动配套的 TRANS_PROMPT_BATCH_APPEND）
-                    boolean isCustomized = isItemCustomized(holder.definition.getKey(), settingContext);
+                    boolean isCustomized = holder.definition.getKey() != SettingKey.APP_LANGUAGE
+                            && isItemCustomized(holder.definition.getKey(), settingContext);
                     holder.template.updateCustomizedState(holder.view, isCustomized, scope, () -> {
                         clearItemOverride(holder.definition.getKey(), settingContext);
                         if (holder.definition.getKey() == SettingKey.TRANS_CACHE_SIZE_MB) {
@@ -311,12 +383,17 @@ public class SettingGroupSectionController {
                                 StorageManager.getInstance(ctx).checkAndTrimTranslationCache(100);
                             }
                             AppCacheDataHelper.notifyAppCacheChanged();
-                        } else if (holder.definition.getKey() == SettingKey.CHAPTER_CACHE_SIZE_MB) {
+                        } else if (holder.definition.getKey() == SettingKey.AO3_NETWORK_CACHE_SIZE_MB) {
                             Context ctx = container.getContext();
                             if (ctx != null) {
-                                StorageManager.getInstance(ctx).checkAndTrimChapterCache(20);
+                                StorageManager.getInstance(ctx).checkAndTrimNetworkCache(100);
                             }
                             AppCacheDataHelper.notifyAppCacheChanged();
+                        } else if (holder.definition.getKey() == SettingKey.READER_BG_IMAGE || holder.definition.getKey() == SettingKey.AO3_CARD_BG_IMAGE) {
+                            Context ctx = container.getContext();
+                            if (ctx != null) {
+                                ReaderBackgroundManager.getInstance(ctx).pruneUnusedFilesAsync(settingsManager);
+                            }
                         }
                         if (changeCallback != null) {
                             changeCallback.onSettingChanged(holder.definition.getKey(), null);
@@ -365,11 +442,15 @@ public class SettingGroupSectionController {
 
     private void clearItemOverride(@Nullable SettingKey key, SettingContext context) {
         if (key == null) return;
-        settingsManager.reset(key, context);
         if (key == SettingKey.TRANS_PROMPT) {
-            for (SettingKey companion : PROMPT_COMPANION_KEYS) {
-                settingsManager.reset(companion, context);
-            }
+            settingsManager.batchUpdate(batch -> {
+                batch.reset(key, context);
+                for (SettingKey companion : PROMPT_COMPANION_KEYS) {
+                    batch.reset(companion, context);
+                }
+            });
+        } else {
+            settingsManager.reset(key, context);
         }
     }
 

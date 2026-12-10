@@ -3,15 +3,17 @@ package io.github.lecret4.zreader.ao3.network;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
+import io.github.lecret4.zreader.ao3.model.Ao3AuthorProfile;
+import io.github.lecret4.zreader.ao3.model.Ao3AuthorResult;
 import io.github.lecret4.zreader.ao3.model.Ao3ChapterEntry;
 import io.github.lecret4.zreader.ao3.model.Ao3CommentDraft;
 import io.github.lecret4.zreader.ao3.model.Ao3CommentPageResult;
 import io.github.lecret4.zreader.ao3.model.Ao3CommentResult;
+import io.github.lecret4.zreader.ao3.model.Ao3FilterCondition;
 import io.github.lecret4.zreader.ao3.model.Ao3FilterParams;
 import io.github.lecret4.zreader.ao3.model.Ao3KudosResult;
 import io.github.lecret4.zreader.ao3.model.Ao3SearchResult;
 import io.github.lecret4.zreader.ao3.model.Ao3SeriesResult;
-import io.github.lecret4.zreader.ao3.model.Ao3Suggestion;
 import io.github.lecret4.zreader.ao3.model.Ao3WorkRemoteSnapshot;
 import io.github.lecret4.zreader.ao3.data.Ao3WorkItem;
 import io.github.lecret4.zreader.common.progress.ProgressVisualMission;
@@ -37,9 +39,9 @@ public interface Ao3ApiService {
     void searchWorks(@NonNull Ao3FilterParams params, int page, int pageSize, @Nullable ProgressVisualMission mission, @NonNull Callback<Ao3SearchResult> callback);
 
     /**
-     * 智能联想补全：根据前缀词和类别返回推荐列表
+     * 智能联想补全：根据前缀词和类别返回推荐条件列表
      */
-    void getSuggestions(@NonNull String query, @NonNull String category, @NonNull Callback<List<Ao3Suggestion>> callback);
+    void getSuggestions(@NonNull String query, @NonNull String category, @NonNull Callback<List<Ao3FilterCondition>> callback);
 
     /**
      * 离线下载作品文件并返回本地 File（不自动加入书架，专供“立即阅读”或缓存流转）
@@ -121,6 +123,47 @@ public interface Ao3ApiService {
      * @param page 页码 (从 1 开始)
      */
     void getSeries(@NonNull String seriesId, int page, @Nullable ProgressVisualMission mission, @NonNull Callback<Ao3SeriesResult> callback);
+
+    /**
+     * 获取指定作者的作品列表及元数据
+     * @param authorName 作者展示名
+     * @param authorPath 可选作者 AO3 路径（如 /users/name/pseuds/pseud）
+     * @param fandomId 可选同人圈 ID 筛选
+     * @param fandomName 可选同人圈名称筛选（当 fandomId 为空时使用）
+     * @param page 页码 (从 1 开始)
+     */
+    default void getAuthorWorks(@NonNull String authorName,
+                                @Nullable String authorPath,
+                                @Nullable String fandomId,
+                                @Nullable String fandomName,
+                                int page,
+                                @Nullable ProgressVisualMission mission,
+                                @NonNull Callback<Ao3AuthorResult> callback) {
+        callback.onError(new UnsupportedOperationException("getAuthorWorks not implemented"));
+    }
+
+    /**
+     * 获取指定作者的系列列表
+     * @param authorName 作者展示名
+     * @param authorPath 可选作者 AO3 路径（如 /users/name/pseuds/pseud）
+     * @param page 页码 (从 1 开始)
+     */
+    default void getAuthorSeries(@NonNull String authorName,
+                                 @Nullable String authorPath,
+                                 int page,
+                                 @Nullable ProgressVisualMission mission,
+                                 @NonNull Callback<Ao3AuthorResult> callback) {
+        callback.onError(new UnsupportedOperationException("getAuthorSeries not implemented"));
+    }
+
+    /**
+     * 获取指定作者的个人档案信息 (/users/{user}/profile)
+     */
+    default void getAuthorProfile(@NonNull String authorName,
+                                  @Nullable String authorPath,
+                                  @NonNull Callback<Ao3AuthorProfile> callback) {
+        callback.onError(new UnsupportedOperationException("getAuthorProfile not implemented"));
+    }
 
     /**
      * 静默访问作品主页以触发 1 次 Hit 统计（不弹窗、不干扰阅读，并顺带预取 CSRF Token 与同步会话状态）

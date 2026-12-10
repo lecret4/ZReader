@@ -41,6 +41,7 @@ import io.github.lecret4.zreader.theme.Themable;
 import io.github.lecret4.zreader.theme.ThemeManager;
 import io.github.lecret4.zreader.theme.ThemePalette;
 import io.github.lecret4.zreader.theme.ThemeScope;
+import io.github.lecret4.zreader.util.Ao3Utils;
 import io.github.lecret4.zreader.util.FileUtils;
 
 import androidx.annotation.NonNull;
@@ -442,7 +443,8 @@ public class ShelfPageController implements ShelfBookItemAdapter.OnBookActionLis
         }
 
         if (tvBookCountText != null) {
-            tvBookCountText.setText(activity.getString(R.string.shelf_count_works_format, filtered.size()));
+            int count = filtered.size();
+            tvBookCountText.setText(activity.getResources().getQuantityString(R.plurals.shelf_count_works, count, count));
         }
 
         boolean isEmpty = filtered.isEmpty();
@@ -479,7 +481,10 @@ public class ShelfPageController implements ShelfBookItemAdapter.OnBookActionLis
     public void onFilePicked(Uri uri, String targetShelfId) {
         if (uri == null) return;
         final int takeFlags = Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION;
-        io.github.lecret4.zreader.storage.StorageManager.getInstance(activity).takePersistableUriPermission(uri, takeFlags);
+        if (!io.github.lecret4.zreader.storage.StorageManager.getInstance(activity).takePersistableUriPermission(uri, takeFlags)) {
+            Toast.makeText(activity, R.string.reader_persist_uri_failed, Toast.LENGTH_LONG).show();
+            return;
+        }
 
         String fileName = FileUtils.getFileName(activity, uri);
         String format = FileUtils.getFileFormat(fileName);
@@ -508,6 +513,15 @@ public class ShelfPageController implements ShelfBookItemAdapter.OnBookActionLis
             } else {
                 Toast.makeText(activity, activity.getString(R.string.book_already_in_shelf_named_toast, fileName, sName), Toast.LENGTH_SHORT).show();
             }
+        }
+
+        if ("HTML".equalsIgnoreCase(format) || "HTM".equalsIgnoreCase(format)) {
+            final String bookUriStr = uri.toString();
+            Ao3Utils.loadMetadataAsync(activity, uri, meta -> {
+                if (meta != null && meta.isValid()) {
+                    shelfManager.updateBookAo3Metadata(bookUriStr, meta, meta.workId);
+                }
+            });
         }
 
         loadBooksForCurrentCategory();

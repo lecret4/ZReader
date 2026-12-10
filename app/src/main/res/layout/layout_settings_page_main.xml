@@ -52,8 +52,8 @@
                 android:gravity="center_vertical"
                 android:paddingStart="16dp"
                 android:paddingEnd="16dp"
-                android:paddingTop="20dp"
-                android:paddingBottom="20dp">
+                android:paddingTop="16dp"
+                android:paddingBottom="16dp">
 
                 <ImageView
                     android:id="@+id/iv_icon_category_reading"
@@ -75,9 +75,18 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:text="@string/settings_cat_text_display_title"
-                        android:textSize="17sp"
+                        android:textSize="14.5sp"
                         android:textColor="@color/text_primary"
                         android:textStyle="bold" />
+
+                    <TextView
+                        android:id="@+id/tv_category_reading_desc"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="3dp"
+                        android:text="@string/settings_cat_text_display_desc"
+                        android:textSize="11.5sp"
+                        android:textColor="@color/text_secondary" />
                 </LinearLayout>
 
                 <ImageView
@@ -110,8 +119,8 @@
                 android:gravity="center_vertical"
                 android:paddingStart="16dp"
                 android:paddingEnd="16dp"
-                android:paddingTop="20dp"
-                android:paddingBottom="20dp">
+                android:paddingTop="16dp"
+                android:paddingBottom="16dp">
 
                 <ImageView
                     android:id="@+id/iv_icon_category_trans_display"
@@ -133,9 +142,18 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:text="@string/settings_cat_trans_display_title"
-                        android:textSize="17sp"
+                        android:textSize="14.5sp"
                         android:textColor="@color/text_primary"
                         android:textStyle="bold" />
+
+                    <TextView
+                        android:id="@+id/tv_category_trans_display_desc"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="3dp"
+                        android:text="@string/settings_cat_trans_display_desc"
+                        android:textSize="11.5sp"
+                        android:textColor="@color/text_secondary" />
                 </LinearLayout>
 
                 <ImageView
@@ -168,8 +186,8 @@
                 android:gravity="center_vertical"
                 android:paddingStart="16dp"
                 android:paddingEnd="16dp"
-                android:paddingTop="20dp"
-                android:paddingBottom="20dp">
+                android:paddingTop="16dp"
+                android:paddingBottom="16dp">
 
                 <ImageView
                     android:id="@+id/iv_icon_category_ai_config"
@@ -191,9 +209,18 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:text="@string/settings_cat_ai_config_title"
-                        android:textSize="17sp"
+                        android:textSize="14.5sp"
                         android:textColor="@color/text_primary"
                         android:textStyle="bold" />
+
+                    <TextView
+                        android:id="@+id/tv_category_ai_config_desc"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="3dp"
+                        android:text="@string/settings_cat_ai_config_desc"
+                        android:textSize="11.5sp"
+                        android:textColor="@color/text_secondary" />
                 </LinearLayout>
 
                 <ImageView
@@ -204,7 +231,7 @@
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
 
-        <!-- 4. 搜索相关 (目前为空) -->
+        <!-- 4. 浏览相关 -->
         <com.google.android.material.card.MaterialCardView
             android:id="@+id/card_category_search"
             android:layout_width="match_parent"
@@ -226,14 +253,14 @@
                 android:gravity="center_vertical"
                 android:paddingStart="16dp"
                 android:paddingEnd="16dp"
-                android:paddingTop="20dp"
-                android:paddingBottom="20dp">
+                android:paddingTop="16dp"
+                android:paddingBottom="16dp">
 
                 <ImageView
                     android:id="@+id/iv_icon_category_search"
                     android:layout_width="32dp"
                     android:layout_height="32dp"
-                    android:src="@drawable/ic_search"
+                    android:src="@drawable/ic_nav_ao3"
                     app:tint="#2563EB" />
 
                 <LinearLayout
@@ -249,9 +276,18 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:text="@string/settings_cat_search_title"
-                        android:textSize="17sp"
+                        android:textSize="14.5sp"
                         android:textColor="@color/text_primary"
                         android:textStyle="bold" />
+
+                    <TextView
+                        android:id="@+id/tv_category_search_desc"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="3dp"
+                        android:text="@string/settings_cat_search_desc"
+                        android:textSize="11.5sp"
+                        android:textColor="@color/text_secondary" />
                 </LinearLayout>
 
                 <ImageView
@@ -285,8 +321,8 @@
                 android:gravity="center_vertical"
                 android:paddingStart="16dp"
                 android:paddingEnd="16dp"
-                android:paddingTop="20dp"
-                android:paddingBottom="20dp">
+                android:paddingTop="16dp"
+                android:paddingBottom="16dp">
 
                 <ImageView
                     android:id="@+id/iv_icon_category_cache"
@@ -308,9 +344,18 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:text="@string/settings_cat_app_cache_title"
-                        android:textSize="17sp"
+                        android:textSize="14.5sp"
                         android:textColor="@color/text_primary"
                         android:textStyle="bold" />
+
+                    <TextView
+                        android:id="@+id/tv_category_cache_desc"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="3dp"
+                        android:text="@string/settings_cat_app_cache_desc"
+                        android:textSize="11.5sp"
+                        android:textColor="@color/text_secondary" />
                 </LinearLayout>
 
                 <ImageView
@@ -343,8 +388,8 @@
                 android:gravity="center_vertical"
                 android:paddingStart="16dp"
                 android:paddingEnd="16dp"
-                android:paddingTop="20dp"
-                android:paddingBottom="20dp">
+                android:paddingTop="16dp"
+                android:paddingBottom="16dp">
 
                 <ImageView
                     android:id="@+id/iv_icon_category_system"
@@ -366,9 +411,18 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:text="@string/settings_cat_system_title"
-                        android:textSize="17sp"
+                        android:textSize="14.5sp"
                         android:textColor="@color/text_primary"
                         android:textStyle="bold" />
+
+                    <TextView
+                        android:id="@+id/tv_category_system_desc"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="3dp"
+                        android:text="@string/settings_cat_system_desc"
+                        android:textSize="11.5sp"
+                        android:textColor="@color/text_secondary" />
                 </LinearLayout>
 
                 <ImageView

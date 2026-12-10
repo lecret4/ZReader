@@ -185,6 +185,12 @@ public class PreferencesStore {
         commitOrApply(editor, sync);
     }
 
+    public void patchGlobalSettings(@NonNull Map<String, Object> toPut,
+                                    @NonNull Collection<String> toRemove,
+                                    boolean sync) {
+        patchEntries(PREF_GLOBAL_SETTINGS, toPut, toRemove, sync);
+    }
+
     @NonNull
     public Map<String, Object> loadWorkInfoSettings() {
         return loadAllEntries(PREF_WORK_INFO_SETTINGS);
@@ -203,6 +209,12 @@ public class PreferencesStore {
         editor.clear();
         putTypedEntries(editor, entries);
         commitOrApply(editor, sync);
+    }
+
+    public void patchWorkInfoSettings(@NonNull Map<String, Object> toPut,
+                                      @NonNull Collection<String> toRemove,
+                                      boolean sync) {
+        patchEntries(PREF_WORK_INFO_SETTINGS, toPut, toRemove, sync);
     }
 
     public boolean deleteWorkInfoSettingsFile() {
@@ -227,6 +239,13 @@ public class PreferencesStore {
         editor.clear();
         putTypedEntries(editor, entries);
         commitOrApply(editor, sync);
+    }
+
+    public void patchShelfSettings(@NonNull String shelfId,
+                                   @NonNull Map<String, Object> toPut,
+                                   @NonNull Collection<String> toRemove,
+                                   boolean sync) {
+        patchEntries(getShelfPrefName(shelfId), toPut, toRemove, sync);
     }
 
     public boolean deleteShelfSettingsFile(@NonNull String shelfId) {
@@ -263,6 +282,36 @@ public class PreferencesStore {
         SharedPreferences.Editor editor = sp.edit();
         editor.clear();
         putTypedEntries(editor, entries);
+        commitOrApply(editor, sync);
+    }
+
+    public void patchBookSettings(@NonNull String bookUri,
+                                  @NonNull Map<String, Object> toPut,
+                                  @NonNull Collection<String> toRemove,
+                                  boolean sync) {
+        patchEntries(getBookPrefName(bookUri), toPut, toRemove, sync);
+    }
+
+    private void patchEntries(@NonNull String prefName,
+                              @NonNull Map<String, Object> toPut,
+                              @NonNull Collection<String> toRemove,
+                              boolean sync) {
+        if (toPut.isEmpty() && toRemove.isEmpty()) {
+            return;
+        }
+        SharedPreferences sp = getPrefs(prefName, false);
+        if (sp == null) {
+            return;
+        }
+        SharedPreferences.Editor editor = sp.edit();
+        for (String removeKey : toRemove) {
+            if (removeKey != null) {
+                editor.remove(removeKey);
+            }
+        }
+        if (!toPut.isEmpty()) {
+            putTypedEntries(editor, toPut);
+        }
         commitOrApply(editor, sync);
     }
 
@@ -336,6 +385,74 @@ public class PreferencesStore {
         if (sp != null) {
             sp.edit().putFloat(KEY_SPLIT_RATIO, ratio).apply();
         }
+    }
+
+    public void clearSettingValueAcrossOverrides(@NonNull Collection<String> prefKeys, @NonNull String targetValue) {
+        if (prefKeys.isEmpty()) {
+            return;
+        }
+        List<String> prefNames = new ArrayList<>();
+        for (String shelfId : listShelfOverrideIds()) {
+            prefNames.add(getShelfPrefName(shelfId));
+        }
+        for (String hash : listBookOverrideHashes()) {
+            prefNames.add(PREF_BOOK_PREFIX + hash);
+        }
+        for (String prefName : prefNames) {
+            SharedPreferences sp = getPrefs(prefName, false);
+            if (sp == null) continue;
+            Map<String, ?> all = sp.getAll();
+            if (all == null || all.isEmpty()) continue;
+            List<String> toRemove = null;
+            for (String key : prefKeys) {
+                if (key == null) continue;
+                Object val = all.get(key);
+                if (val != null && targetValue.equals(String.valueOf(val))) {
+                    if (toRemove == null) toRemove = new ArrayList<>(2);
+                    toRemove.add(key);
+                }
+            }
+            if (toRemove != null && !toRemove.isEmpty()) {
+                if (toRemove.size() >= all.size()) {
+                    clearAndDeletePlainPrefFile(prefName);
+                } else {
+                    SharedPreferences.Editor editor = sp.edit();
+                    for (String k : toRemove) {
+                        editor.remove(k);
+                    }
+                    commitOrApply(editor, false);
+                }
+            }
+        }
+    }
+
+    @NonNull
+    public Set<String> collectSettingValuesAcrossOverrides(@NonNull String prefKey) {
+        Set<String> values = new HashSet<>();
+        if (prefKey.trim().isEmpty()) {
+            return values;
+        }
+        List<String> prefNames = new ArrayList<>();
+        for (String shelfId : listShelfOverrideIds()) {
+            prefNames.add(getShelfPrefName(shelfId));
+        }
+        for (String hash : listBookOverrideHashes()) {
+            prefNames.add(PREF_BOOK_PREFIX + hash);
+        }
+        for (String prefName : prefNames) {
+            SharedPreferences sp = getPrefs(prefName, false);
+            if (sp == null) continue;
+            Map<String, ?> all = sp.getAll();
+            if (all == null || all.isEmpty()) continue;
+            Object val = all.get(prefKey);
+            if (val != null) {
+                String str = String.valueOf(val).trim();
+                if (!str.isEmpty()) {
+                    values.add(str);
+                }
+            }
+        }
+        return values;
     }
 
     @NonNull
@@ -639,8 +756,34 @@ public class PreferencesStore {
     }
 
     @Nullable
+    public static ActiveReadingSession loadAutoResumeSessionFast(@Nullable Context context) {
+        if (context == null) {
+            return null;
+        }
+        Context appCtx = context.getApplicationContext();
+        SharedPreferences activeSp = appCtx.getSharedPreferences(PREF_ACTIVE_READING, Context.MODE_PRIVATE);
+        ActiveReadingSession session = readActiveReadingSession(activeSp);
+        if (session == null) {
+            return null;
+        }
+        String trimmedUri = session.fileUri.trim();
+        if (trimmedUri.toLowerCase(java.util.Locale.ROOT).startsWith("mock://")) {
+            return null;
+        }
+        SharedPreferences globalSp = appCtx.getSharedPreferences(PREF_GLOBAL_SETTINGS, Context.MODE_PRIVATE);
+        if (!readResumeLastReadingEnabled(globalSp)) {
+            return null;
+        }
+        return session;
+    }
+
+    @Nullable
     public ActiveReadingSession loadActiveReadingSession() {
-        SharedPreferences sp = getPrefs(PREF_ACTIVE_READING, false);
+        return readActiveReadingSession(getPrefs(PREF_ACTIVE_READING, false));
+    }
+
+    @Nullable
+    private static ActiveReadingSession readActiveReadingSession(@Nullable SharedPreferences sp) {
         if (sp == null || !sp.getBoolean(KEY_RESUME_ACTIVE, false)) {
             return null;
         }
@@ -696,7 +839,10 @@ public class PreferencesStore {
     }
 
     public boolean isResumeLastReadingEnabled() {
-        SharedPreferences sp = getPrefs(PREF_GLOBAL_SETTINGS, false);
+        return readResumeLastReadingEnabled(getPrefs(PREF_GLOBAL_SETTINGS, false));
+    }
+
+    private static boolean readResumeLastReadingEnabled(@Nullable SharedPreferences sp) {
         if (sp == null) {
             return true;
         }

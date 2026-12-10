@@ -137,7 +137,9 @@
                         android:id="@+id/layout_work_left_header"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:orientation="vertical">
+                        android:orientation="vertical"
+                        android:clipChildren="false"
+                        android:clipToPadding="false">
 
                         <!-- 作品标题 -->
                         <TextView
@@ -149,7 +151,7 @@
                             android:lineSpacingExtra="2dp"
                             android:includeFontPadding="false"
                             android:textColor="#2D241E"
-                            tools:text="作品标题示例" />
+                            tools:text="Sample Work Title" />
 
                         <!-- 作者名：位于标题下方 -->
                         <TextView
@@ -162,7 +164,7 @@
                             android:textSize="12.5sp"
                             android:includeFontPadding="false"
                             android:textColor="#736152"
-                            tools:text="作者名" />
+                            tools:text="Author Name" />
 
                         <!-- 同人原典/圈子：位于作者名下方，按单词换行，文本下虚线 -->
                         <TextView
@@ -214,7 +216,7 @@
                 android:lineSpacingExtra="3dp"
                 android:includeFontPadding="false"
                 android:textColor="#736152"
-                tools:text="警告 1, 配对 1, 角色 1, 自由标签 1" />
+                tools:text="Warning 1, Relationship 1, Character 1, Tag 1" />
 
             <!-- 作品简介 (Summary) -->
             <FrameLayout
@@ -231,7 +233,7 @@
                     android:lineSpacingExtra="3dp"
                     android:includeFontPadding="false"
                     android:textColor="#2D241E"
-                    tools:text="这里是作品简介示例..." />
+                    tools:text="Sample work summary goes here..." />
 
                 <TextView
                     android:id="@+id/tv_work_summary_trans"
@@ -242,7 +244,7 @@
                     android:includeFontPadding="false"
                     android:textColor="#2D241E"
                     android:visibility="gone"
-                    tools:text="译文内容展示..." />
+                    tools:text="Translated content preview..." />
             </FrameLayout>
 
             <!-- 系列信息行 (Series) - 位于简介下方、统计信息上方 -->

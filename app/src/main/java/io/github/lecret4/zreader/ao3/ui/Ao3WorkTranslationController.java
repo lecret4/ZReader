@@ -10,6 +10,7 @@ import androidx.recyclerview.widget.RecyclerView;
 
 import io.github.lecret4.zreader.R;
 import io.github.lecret4.zreader.ao3.adapter.Ao3WorkAdapter;
+import io.github.lecret4.zreader.ao3.data.Ao3DataManager;
 import io.github.lecret4.zreader.ao3.data.Ao3WorkItem;
 import io.github.lecret4.zreader.common.progress.ProgressVisualManager;
 import io.github.lecret4.zreader.common.progress.ProgressVisualMission;
@@ -70,6 +71,10 @@ public class Ao3WorkTranslationController {
         this.translationBatchListener = batch -> {
             if (batch == null || batch.isEmpty() || this.workAdapter == null) return;
             for (BatchUpdateBuffer.DeliveredItem item : batch) {
+                if (item.getType() == BatchUpdateBuffer.DeliveredItem.PartType.WORK_ITEM
+                        && item.getUnit() instanceof Ao3WorkItem) {
+                    continue;
+                }
                 if (item.getWorkId() != null) {
                     this.workAdapter.notifyWorkChanged(item.getWorkId());
                 }
@@ -214,6 +219,9 @@ public class Ao3WorkTranslationController {
                 }
             }
         }
+        if (reEnqueueVisible && isTranslationEnabled) {
+            prehydrateVisibleWorks();
+        }
         workAdapter.notifyDataSetChanged();
         if (reEnqueueVisible && isTranslationEnabled) {
             checkAndEnqueueVisibleWorks();
@@ -239,14 +247,44 @@ public class Ao3WorkTranslationController {
         this.isTranslationEnabled = enabled;
         if (!enabled) {
             clearPendingLayoutListener();
+            if (workAdapter != null) {
+                workAdapter.setTranslationEnabled(false);
+            }
+            return;
         }
+        prehydrateVisibleWorks();
         if (workAdapter != null) {
-            workAdapter.setTranslationEnabled(enabled);
-            workAdapter.notifyDataSetChanged();
+            workAdapter.setTranslationEnabled(true);
         }
-        if (enabled) {
-            checkAndEnqueueVisibleWorks();
+        checkAndEnqueueVisibleWorks();
+    }
+
+    private void prehydrateVisibleWorks() {
+        if (workAdapter == null) return;
+        List<Ao3WorkItem> works = workAdapter.getWorks();
+        if (works == null || works.isEmpty()) return;
+
+        int firstWorkIndex = 0;
+        int lastWorkIndex = Math.min(works.size() - 1, Ao3DataManager.FIRST_SCREEN_PREHYDRATE_COUNT - 1);
+        if (recyclerView != null && recyclerView.getLayoutManager() instanceof LinearLayoutManager) {
+            LinearLayoutManager layoutManager = (LinearLayoutManager) recyclerView.getLayoutManager();
+            int firstPos = layoutManager.findFirstVisibleItemPosition();
+            int lastPos = layoutManager.findLastVisibleItemPosition();
+            if (firstPos != RecyclerView.NO_POSITION && lastPos != RecyclerView.NO_POSITION) {
+                int headerOffset = (workAdapter.getHeaderView() != null) ? 1 : 0;
+                int computedFirst = Math.max(0, firstPos - headerOffset);
+                int computedLast = Math.min(works.size() - 1, lastPos - headerOffset);
+                if (computedLast >= computedFirst) {
+                    firstWorkIndex = computedFirst;
+                    lastWorkIndex = computedLast;
+                }
+            }
         }
+        if (lastWorkIndex < firstWorkIndex) return;
+        TranslationCoordinator.getInstance().hydrateCachedUnits(
+                works.subList(firstWorkIndex, lastWorkIndex + 1),
+                SettingContext.workInfo()
+        );
     }
 
     public void checkAndEnqueueVisibleWorks() {

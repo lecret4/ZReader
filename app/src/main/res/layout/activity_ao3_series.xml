@@ -52,6 +52,14 @@
         android:layout_width="match_parent"
         android:layout_height="match_parent">
 
+        <ImageView
+            android:id="@+id/iv_series_bg_image"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:scaleType="centerCrop"
+            android:visibility="gone"
+            tools:ignore="ContentDescription" />
+
         <!-- 系列作品列表 -->
         <androidx.recyclerview.widget.RecyclerView
             android:id="@+id/rv_series_works"

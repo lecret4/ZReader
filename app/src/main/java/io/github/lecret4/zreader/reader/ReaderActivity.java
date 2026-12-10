@@ -1,5 +1,7 @@
 package io.github.lecret4.zreader.reader;
 
+import android.content.ActivityNotFoundException;
+import android.content.ContentResolver;
 import android.content.Context;
 import android.content.Intent;
 import android.net.Uri;
@@ -8,10 +10,14 @@ import android.os.Bundle;
 import android.view.KeyEvent;
 import android.view.View;
 import android.view.WindowManager;
+import android.widget.ImageView;
 import android.widget.Toast;
 
+import androidx.activity.result.ActivityResultLauncher;
+import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.appcompat.app.AlertDialog;
-import androidx.appcompat.app.AppCompatActivity;
+import io.github.lecret4.zreader.common.ui.BaseActivity;
+import androidx.core.graphics.ColorUtils;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowCompat;
 import androidx.core.view.WindowInsetsCompat;
@@ -36,7 +42,6 @@ import io.github.lecret4.zreader.reader.data.FileRandomAccessSource;
 import io.github.lecret4.zreader.reader.dialog.SelectionTranslationDialog;
 import io.github.lecret4.zreader.translation.coordinator.TranslationCoordinator;
 import io.github.lecret4.zreader.translation.repository.TranslationRepository;
-import io.github.lecret4.zreader.translation.scheduler.TranslationScheduler;
 import io.github.lecret4.zreader.reader.helper.ReaderAnchorModel;
 import io.github.lecret4.zreader.reader.data.ByteArrayRandomAccessSource;
 import io.github.lecret4.zreader.reader.data.Chapter;
@@ -55,12 +60,14 @@ import io.github.lecret4.zreader.reader.helper.ReaderGlossaryInvalidator;
 import io.github.lecret4.zreader.reader.parser.ChapterParser;
 import io.github.lecret4.zreader.settings.SettingsActivity;
 import io.github.lecret4.zreader.settings.SettingManager;
+import io.github.lecret4.zreader.settings.background.ReaderBackgroundManager;
+import io.github.lecret4.zreader.settings.font.CustomFontManager;
 import io.github.lecret4.zreader.settings.definition.SettingKey;
 import io.github.lecret4.zreader.settings.definition.SettingsCategory;
+import io.github.lecret4.zreader.settings.model.PageAnimation;
 import io.github.lecret4.zreader.settings.model.SettingContext;
 import io.github.lecret4.zreader.settings.model.ThemeSetting;
 import io.github.lecret4.zreader.theme.ThemeType;
-import io.github.lecret4.zreader.settings.model.FontFamily;
 import io.github.lecret4.zreader.shelf.FootprintManager;
 import io.github.lecret4.zreader.shelf.ShelfActionHelper;
 import io.github.lecret4.zreader.shelf.model.FootprintBook;
@@ -83,10 +90,12 @@ import io.github.lecret4.zreader.util.FileUtils;
 import io.github.lecret4.zreader.util.TranslationUtils;
 
 import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
 
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Objects;
@@ -104,7 +113,7 @@ import java.util.concurrent.Executors;
  * 5. ReaderThemePalette: 沉浸式与多主题动态调色盘；
  * 6. Themable: 统一接入主题解耦架构。
  */
-public class ReaderActivity extends AppCompatActivity implements Themable {
+public class ReaderActivity extends BaseActivity implements Themable {
 
     public static final String EXTRA_FILE_URI = "extra_file_uri";
     public static final String EXTRA_FILE_TITLE = "extra_file_title";
@@ -128,7 +137,6 @@ public class ReaderActivity extends AppCompatActivity implements Themable {
     private Document document;
     private IBookItem currentBookItem;
     private int loadGeneration = 0;
-    private int lastAppliedBlockSize = -1;
     private int currentChapterIndex = 0;
     private Uri currentUri;
     private String currentTitle;
@@ -138,8 +146,16 @@ public class ReaderActivity extends AppCompatActivity implements Themable {
     private SettingManager settingsManager;
     private ReaderThemePalette currentPalette;
     private SettingManager.OnSettingsChangeListener settingsChangeListener;
+    private long lastListenerAppliedRevision = -1L;
+    private SettingContext lastListenerAppliedContext = null;
 
     private boolean isOverlayVisible = false;
+    private ImageView ivReaderBgImage;
+    private View viewReaderBgOverlay;
+    private View viewReaderStatusBarBg;
+    private String activeBgImageKey = "";
+    @Nullable
+    private Boolean activeContentLightStatusBar = null;
     private boolean currentIntentAdultWarningConfirmed = false;
     private boolean isFromAutoResume = false;
     private boolean skipNextResumeShelfLookup = false;
@@ -155,6 +171,10 @@ public class ReaderActivity extends AppCompatActivity implements Themable {
         }
     });
     private AlertDialog adultWarningDialog;
+    private ActivityResultLauncher<Intent> persistDocumentPickerLauncher;
+    private ActivityResultLauncher<String[]> displayFontPickerLauncher;
+    private ActivityResultLauncher<Intent> displayBgGalleryLauncher;
+    private Ao3Utils.Ao3WorkMetadata currentParsedAo3Metadata;
     private int lastStatusBarHeight = 0;
     private int lastNavBarHeight = 0;
 
@@ -171,6 +191,9 @@ public class ReaderActivity extends AppCompatActivity implements Themable {
         }
 
         setContentView(R.layout.activity_reader);
+        ivReaderBgImage = findViewById(R.id.iv_reader_bg_image);
+        viewReaderBgOverlay = findViewById(R.id.view_reader_bg_overlay);
+        viewReaderStatusBarBg = findViewById(R.id.view_reader_status_bar_bg);
 
         AppServices.init(this);
 
@@ -180,13 +203,63 @@ public class ReaderActivity extends AppCompatActivity implements Themable {
 
         settingsManager = AppServices.getSettingManager();
         setupSettingsListener();
+        persistDocumentPickerLauncher = registerForActivityResult(
+                new ActivityResultContracts.StartActivityForResult(),
+                result -> {
+                    if (result.getResultCode() == RESULT_OK && result.getData() != null) {
+                        Uri pickedUri = result.getData().getData();
+                        if (pickedUri != null) {
+                            handlePersistableDocumentPickedForShelf(pickedUri);
+                        }
+                    }
+                }
+        );
+        displayFontPickerLauncher = registerForActivityResult(
+                new ActivityResultContracts.OpenDocument(),
+                uri -> {
+                    if (uri != null) {
+                        CustomFontManager.getInstance(this).importFontAsync(this, uri, result -> {
+                            if (result.success && result.font != null) {
+                                String msg = getString(
+                                        result.duplicate ? R.string.settings_font_import_duplicate : R.string.settings_font_import_success,
+                                        result.font.getDisplayName(this)
+                                );
+                                Toast.makeText(this, msg, Toast.LENGTH_SHORT).show();
+                                applyQuickSettingChange(SettingKey.FONT_FAMILY, result.font.getId());
+                            } else {
+                                String err = result.errorMessage != null ? result.errorMessage : getString(R.string.settings_font_import_failed);
+                                Toast.makeText(this, err, Toast.LENGTH_SHORT).show();
+                            }
+                        });
+                    }
+                }
+        );
+        displayBgGalleryLauncher = registerForActivityResult(
+                new ActivityResultContracts.StartActivityForResult(),
+                result -> {
+                    if (result.getResultCode() == RESULT_OK && result.getData() != null && result.getData().getData() != null) {
+                        Uri uri = result.getData().getData();
+                        ReaderBackgroundManager bgMgr = ReaderBackgroundManager.getInstance(this);
+                        bgMgr.importImageAsync(this, uri, importResult -> {
+                            if (importResult.success && importResult.fileName != null) {
+                                Toast.makeText(this, R.string.settings_bg_import_success, Toast.LENGTH_SHORT).show();
+                                applyQuickSettingChange(SettingKey.READER_BG_IMAGE, importResult.fileName);
+                                bgMgr.pruneUnusedFilesAsync(settingsManager);
+                            } else {
+                                String err = importResult.errorMessage != null ? importResult.errorMessage : getString(R.string.settings_bg_import_failed);
+                                Toast.makeText(this, err, Toast.LENGTH_SHORT).show();
+                            }
+                        });
+                    }
+                }
+        );
 
         initControllers();
         setupInsets();
 
         // 默认全屏纯净阅读
-        topBarController.getView().setVisibility(View.GONE);
-        bottomConsoleController.getView().setVisibility(View.GONE);
+        topBarController.hideImmediate();
+        bottomConsoleController.hideImmediate();
         if (kudosController != null && kudosController.getView() != null) {
             kudosController.getView().setVisibility(View.GONE);
         }
@@ -355,6 +428,11 @@ public class ReaderActivity extends AppCompatActivity implements Themable {
             public void onContentLayoutCompleted() {
                 enqueueVisibleTranslationNow();
             }
+
+            @Override
+            public boolean isOverlayOrDrawerOpen() {
+                return isOverlayVisible || (bottomConsoleController != null && bottomConsoleController.isDrawerOpen());
+            }
         });
 
         // 4. 底部控制台与一体化抽屉控制器 (复刻 reader_drawer_v4.html)
@@ -380,7 +458,9 @@ public class ReaderActivity extends AppCompatActivity implements Themable {
             @Override
             public void onSeekProgress(int progress, boolean fromUser) {
                 if (fromUser && contentController != null) {
-                    int topOffset = (topBarController != null && topBarController.isVisible()) ? topBarController.getView().getHeight() : 0;
+                    View topBarView = (topBarController != null) ? topBarController.getView() : null;
+                    int topOffset = (topBarController != null && topBarController.isVisible() && topBarView != null)
+                            ? topBarView.getHeight() : 0;
                     contentController.seekToChapterProgress(progress, topOffset);
                 }
             }
@@ -425,8 +505,17 @@ public class ReaderActivity extends AppCompatActivity implements Themable {
             }
 
             @Override
-            public void onFontSizeChanged(int fontSize) {
-                applyQuickSettingChange(SettingKey.FONT_SIZE, (float) fontSize);
+            public void onBrightnessChanged(float brightnessPercent) {
+                if (settingsManager == null) settingsManager = AppServices.getSettingManager();
+                if (settingsManager != null) {
+                    settingsManager.set(SettingKey.APP_BRIGHTNESS, brightnessPercent, SettingContext.global());
+                }
+                io.github.lecret4.zreader.common.ui.AppBrightnessHelper.applyToActivity(ReaderActivity.this);
+            }
+
+            @Override
+            public void onFontSizeChanged(float fontSize) {
+                applyQuickSettingChange(SettingKey.FONT_SIZE, fontSize);
             }
 
             @Override
@@ -436,7 +525,53 @@ public class ReaderActivity extends AppCompatActivity implements Themable {
 
             @Override
             public void onParagraphSpacingChanged(int paragraphSpacing) {
-                applyQuickSettingChange(SettingKey.PARAGRAPH_SPACING, (float) paragraphSpacing);
+                applyQuickSettingChange(SettingKey.PARAGRAPH_SPACING, Integer.valueOf(paragraphSpacing));
+            }
+
+            @Override
+            public void onOrigTransSpacingChanged(float origTransSpacing) {
+                applyQuickSettingChange(SettingKey.ORIG_TRANS_SPACING, origTransSpacing);
+            }
+
+            @Override
+            public void onScreenHorizontalMarginChanged(int marginDp) {
+                applyQuickSettingChange(SettingKey.SCREEN_HORIZONTAL_MARGIN, Integer.valueOf(marginDp));
+            }
+
+            @Override
+            public void onParagraphIndentChanged(int indentSpaces) {
+                applyQuickSettingChange(SettingKey.PARAGRAPH_INDENT, Integer.valueOf(indentSpaces));
+            }
+
+            @Override
+            public void onFontFamilyChanged(@NonNull String fontId) {
+                applyQuickSettingChange(SettingKey.FONT_FAMILY, fontId);
+            }
+
+            @Override
+            public void onFontWeightChanged(float fontWeight) {
+                applyQuickSettingChange(SettingKey.FONT_WEIGHT, fontWeight);
+            }
+
+            @Override
+            public void onLetterSpacingChanged(float letterSpacing) {
+                applyQuickSettingChange(SettingKey.LETTER_SPACING, letterSpacing);
+            }
+
+            @Override
+            public void onImportFontRequested() {
+                if (displayFontPickerLauncher != null) {
+                    displayFontPickerLauncher.launch(CustomFontManager.FONT_PICKER_MIME_TYPES);
+                }
+            }
+
+            @Override
+            public void onCustomFontsMutated(@Nullable String fallbackFontId) {
+                if (fallbackFontId != null) {
+                    applyQuickSettingChange(SettingKey.FONT_FAMILY, fallbackFontId);
+                } else {
+                    applyEffectiveSettings();
+                }
             }
 
             @Override
@@ -450,13 +585,67 @@ public class ReaderActivity extends AppCompatActivity implements Themable {
             }
 
             @Override
-            public void onOpenSettingsRequested() {
-                openSettingsActivity();
+            public void onThemeSettingChanged(@NonNull ThemeSetting themeSetting) {
+                applyQuickSettingChange(SettingKey.READER_THEME, themeSetting);
             }
 
             @Override
-            public void onOpenReadingSettingsRequested() {
-                openSettingsCategory(SettingsCategory.TEXT_DISPLAY);
+            public void onImportBgImageRequested() {
+                if (displayBgGalleryLauncher != null) {
+                    try {
+                        displayBgGalleryLauncher.launch(ReaderBackgroundManager.createGalleryPickerIntent());
+                    } catch (ActivityNotFoundException e) {
+                        displayBgGalleryLauncher.launch(ReaderBackgroundManager.createFallbackImageGetContentIntent());
+                    }
+                }
+            }
+
+            @Override
+            public void onRemoveBgImageRequested() {
+                applyQuickSettingChange(SettingKey.READER_BG_IMAGE, "");
+                if (settingsManager != null) {
+                    ReaderBackgroundManager.getInstance(ReaderActivity.this).pruneUnusedFilesAsync(settingsManager);
+                }
+            }
+
+            @Override
+            public void onBgOverlayAlphaChanged(int alphaPercent) {
+                applyQuickSettingChange(SettingKey.READER_BG_OVERLAY_ALPHA, Integer.valueOf(alphaPercent));
+            }
+
+            @Override
+            public void onKeepScreenOnChanged(boolean enabled) {
+                applyGlobalSettingChange(SettingKey.KEEP_SCREEN_ON, enabled);
+            }
+
+            @Override
+            public void onHideStatusBarChanged(boolean enabled) {
+                applyGlobalSettingChange(SettingKey.HIDE_STATUS_BAR, enabled);
+            }
+
+            @Override
+            public void onHideNavBarChanged(boolean enabled) {
+                applyGlobalSettingChange(SettingKey.HIDE_NAVIGATION_BAR, enabled);
+            }
+
+            @Override
+            public void onVolumeKeyTurnChanged(boolean enabled) {
+                applyGlobalSettingChange(SettingKey.VOLUME_KEY_TURN, enabled);
+            }
+
+            @Override
+            public void onPageAnimationChanged(@NonNull PageAnimation pageAnimation) {
+                applyQuickSettingChange(SettingKey.PAGE_ANIMATION, pageAnimation);
+            }
+
+            @Override
+            public void onCommentPreviewMaxCharsChanged(int maxChars) {
+                applyQuickSettingChange(SettingKey.COMMENT_PREVIEW_MAX_CHARS, Integer.valueOf(maxChars));
+            }
+
+            @Override
+            public void onOpenSettingsRequested() {
+                openSettingsActivity();
             }
 
             @Override
@@ -619,6 +808,127 @@ public class ReaderActivity extends AppCompatActivity implements Themable {
 
     private void showAddToShelfDialog() {
         String uriStr = (currentUri != null) ? currentUri.toString() : (getIntent() != null ? getIntent().getStringExtra(EXTRA_FILE_URI) : "mock://" + currentTitle);
+        if (!isBookAlreadyInAnyShelf(uriStr)
+                && currentUri != null
+                && ContentResolver.SCHEME_CONTENT.equalsIgnoreCase(currentUri.getScheme())) {
+            boolean persisted = StorageManager.getInstance(this)
+                    .takePersistableUriPermission(currentUri, Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            if (!persisted) {
+                promptPersistDocumentPermissionForShelf();
+                return;
+            }
+        }
+        openAddToShelfDialogNow();
+    }
+
+    private boolean isBookAlreadyInAnyShelf(@Nullable String uriStr) {
+        io.github.lecret4.zreader.shelf.ShelfManager sm = AppServices.getShelfManager();
+        if (uriStr != null && !uriStr.trim().isEmpty() && sm.getShelfForBook(uriStr) != null) {
+            return true;
+        }
+        String workId = null;
+        if (currentBookItem instanceof ShelfBook) {
+            io.github.lecret4.zreader.shelf.model.AO3BindInfo info = ((ShelfBook) currentBookItem).getAo3BindInfo();
+            if (info != null && info.isValid()) {
+                workId = info.getWorkId();
+            }
+        } else if (currentBookItem instanceof FootprintBook) {
+            workId = ((FootprintBook) currentBookItem).peekAo3WorkId();
+        }
+        if ((workId == null || workId.trim().isEmpty()) && currentParsedAo3Metadata != null && !currentParsedAo3Metadata.workId.isEmpty()) {
+            workId = currentParsedAo3Metadata.workId;
+        }
+        return workId != null && !workId.trim().isEmpty() && sm.getShelfByAo3WorkId(workId.trim()) != null;
+    }
+
+    private void promptPersistDocumentPermissionForShelf() {
+        if (isFinishing() || isDestroyed()) {
+            return;
+        }
+        new ZReaderConfirmDialog.Builder(this)
+                .setTitle(getString(R.string.reader_persist_uri_title))
+                .setMessage(getString(R.string.reader_persist_uri_message))
+                .setNegativeButton(getString(R.string.common_cancel), null)
+                .setPositiveButton(getString(R.string.reader_persist_uri_confirm), dialog -> {
+                    try {
+                        persistDocumentPickerLauncher.launch(FileUtils.createOpenDocumentIntent());
+                    } catch (Exception e) {
+                        Toast.makeText(this, getString(R.string.reader_persist_uri_picker_failed, e.getMessage()), Toast.LENGTH_SHORT).show();
+                    }
+                })
+                .show();
+    }
+
+    private void handlePersistableDocumentPickedForShelf(@NonNull Uri pickedUri) {
+        final int takeFlags = Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION;
+        if (!StorageManager.getInstance(this).takePersistableUriPermission(pickedUri, takeFlags)) {
+            Toast.makeText(this, R.string.reader_persist_uri_failed, Toast.LENGTH_LONG).show();
+            return;
+        }
+        String oldUriStr = (currentUri != null) ? currentUri.toString() : null;
+        String newUriStr = pickedUri.toString();
+        if (oldUriStr != null && !oldUriStr.equals(newUriStr)) {
+            migrateReaderUriToPersisted(oldUriStr, pickedUri, newUriStr);
+        } else {
+            this.currentUri = pickedUri;
+        }
+        openAddToShelfDialogNow();
+    }
+
+    private void migrateReaderUriToPersisted(@NonNull String oldUriStr, @NonNull Uri pickedUri, @NonNull String newUriStr) {
+        String pickedFileName = FileUtils.getFileName(this, pickedUri);
+        if (this.currentTitle == null || this.currentTitle.trim().isEmpty()) {
+            this.currentTitle = FileUtils.cleanDisplayTitle(pickedFileName);
+        }
+
+        ReadingProgressManager rpm = ReadingProgressManager.getInstance(this);
+        ReadingProgress oldProgress = rpm.getProgress(oldUriStr);
+        if (oldProgress != null) {
+            rpm.removeProgress(oldUriStr);
+            oldProgress.setUri(newUriStr);
+            rpm.saveProgress(oldProgress);
+        }
+
+        StorageManager sm = StorageManager.getInstance(this);
+        sm.migrateBookSettings(oldUriStr, newUriStr);
+        sm.clearChapterCacheForFileSync(oldUriStr);
+        GlossaryManager.getInstance(this).migrateBookUri(oldUriStr, newUriStr);
+
+        FootprintManager fm = AppServices.getFootprintManager();
+        fm.migrateFootprintUri(oldUriStr, newUriStr, pickedFileName, null);
+        if (currentParsedAo3Metadata != null && currentParsedAo3Metadata.isValid()) {
+            Ao3Utils.cacheMetadata(newUriStr, currentParsedAo3Metadata);
+            fm.updateAo3Metadata(newUriStr, currentParsedAo3Metadata, currentParsedAo3Metadata.workId);
+        }
+
+        this.currentUri = pickedUri;
+        Intent intent = getIntent();
+        if (intent != null) {
+            intent.putExtra(EXTRA_FILE_URI, newUriStr);
+        }
+        FootprintBook migratedFootprint = fm.findFootprint(newUriStr);
+        if (migratedFootprint != null) {
+            this.currentBookItem = migratedFootprint;
+        } else if (this.currentBookItem != null && oldUriStr.equals(this.currentBookItem.getUri())) {
+            this.currentBookItem = null;
+        }
+
+        if (StorageUriNormalizer.isValidTrackableUri(newUriStr)) {
+            String sessionTitle = (currentTitle != null && !currentTitle.isEmpty())
+                    ? currentTitle
+                    : (document != null ? document.getTitle() : FileUtils.cleanDisplayTitle(pickedFileName));
+            sm.saveActiveReadingSession(
+                    newUriStr,
+                    sessionTitle,
+                    currentShelfId,
+                    currentIntentAdultWarningConfirmed || Ao3AdultWarningHelper.isSessionAdultWarningConfirmed()
+            );
+        }
+        applyEffectiveSettings();
+    }
+
+    private void openAddToShelfDialogNow() {
+        String uriStr = (currentUri != null) ? currentUri.toString() : (getIntent() != null ? getIntent().getStringExtra(EXTRA_FILE_URI) : "mock://" + currentTitle);
         Runnable onShelfUpdated = () -> {
             String checkUri = (currentUri != null) ? currentUri.toString() : uriStr;
             if (checkUri != null) {
@@ -635,7 +945,7 @@ public class ReaderActivity extends AppCompatActivity implements Themable {
         String title = (fileName != null && !fileName.trim().isEmpty())
                 ? fileName
                 : ((currentTitle != null) ? currentTitle : getString(R.string.common_current_book));
-        String format = null;
+        String format;
         if (document != null && document.getFileType() != null && !document.getFileType().trim().isEmpty()) {
             format = document.getFileType().replace(".", "").toUpperCase(Locale.ROOT);
         } else if (fileName != null && !fileName.trim().isEmpty()) {
@@ -661,6 +971,7 @@ public class ReaderActivity extends AppCompatActivity implements Themable {
         this.currentBookItem = null;
         this.currentUri = null;
         this.currentTitle = null;
+        this.currentParsedAo3Metadata = null;
         this.lastReaderGlossaryStateKey = null;
 
         Intent intent = getIntent();
@@ -756,7 +1067,13 @@ public class ReaderActivity extends AppCompatActivity implements Themable {
         executorService.execute(() -> {
             try {
                 final Document doc = Document.fromBookItem(ReaderActivity.this, bookItem);
-                runOnUiThread(() -> onDocumentParsedForLoad(doc, bookItem.getReadingProgress(), bookItem.getFormat(), gen));
+                final boolean isAo3Work = Ao3WorkDetector.isAo3Work(doc);
+                final List<ReaderBlock> prebuiltBlocks = isAo3Work
+                        ? Collections.emptyList()
+                        : doc.generateBlocks(Document.DEFAULT_BLOCK_SIZE);
+                final String preResolvedWorkId = Ao3WorkDetector.resolveWorkId(bookItem, doc, currentUri, ReaderActivity.this);
+                runOnUiThread(() -> onDocumentParsedForLoad(
+                        doc, bookItem.getReadingProgress(), bookItem.getFormat(), prebuiltBlocks, preResolvedWorkId, gen));
             } catch (final Exception e) {
                 io.github.lecret4.zreader.log.ErrorLogManager.getInstance().recordOtherException(
                         UiText.res(R.string.error_src_reader_load_book), UiText.raw(e.getMessage()), e);
@@ -807,6 +1124,11 @@ public class ReaderActivity extends AppCompatActivity implements Themable {
                 final Document doc = (resolvedBook != null)
                         ? Document.fromBookItem(ReaderActivity.this, resolvedBook)
                         : FileUtils.parseDocument(ReaderActivity.this, uri, prettyTitle);
+                final boolean isAo3Work = Ao3WorkDetector.isAo3Work(doc);
+                final List<ReaderBlock> prebuiltBlocks = isAo3Work
+                        ? Collections.emptyList()
+                        : doc.generateBlocks(Document.DEFAULT_BLOCK_SIZE);
+                final String preResolvedWorkId = Ao3WorkDetector.resolveWorkId(resolvedBook, doc, uri, ReaderActivity.this);
                 final IBookItem finalBook = resolvedBook;
                 final String finalShelfId = resolvedShelfId;
                 final String finalFormat = (resolvedBook != null && resolvedBook.getFormat() != null)
@@ -823,7 +1145,7 @@ public class ReaderActivity extends AppCompatActivity implements Themable {
                         this.currentShelfId = finalShelfId;
                         applyEffectiveSettings();
                     }
-                    onDocumentParsedForLoad(doc, directProgress, finalFormat, gen);
+                    onDocumentParsedForLoad(doc, directProgress, finalFormat, prebuiltBlocks, preResolvedWorkId, gen);
                 });
             } catch (final Exception e) {
                 io.github.lecret4.zreader.log.ErrorLogManager.getInstance().recordOtherException(
@@ -849,6 +1171,8 @@ public class ReaderActivity extends AppCompatActivity implements Themable {
             final Document doc,
             final ReadingProgress directProgress,
             final String formatHint,
+            @Nullable final List<ReaderBlock> prebuiltBlocks,
+            @Nullable final String preResolvedWorkId,
             final int gen
     ) {
         if (isDestroyed() || isFinishing() || gen != loadGeneration) {
@@ -867,7 +1191,7 @@ public class ReaderActivity extends AppCompatActivity implements Themable {
                         }
                         currentIntentAdultWarningConfirmed = true;
                         adultWarningDialog = null;
-                        bindDocumentToReader(doc, directProgress, formatHint);
+                        bindDocumentToReader(doc, directProgress, formatHint, prebuiltBlocks, preResolvedWorkId);
                     },
                     () -> {
                         if (gen != loadGeneration) {
@@ -881,7 +1205,7 @@ public class ReaderActivity extends AppCompatActivity implements Themable {
             );
             return;
         }
-        bindDocumentToReader(doc, directProgress, formatHint);
+        bindDocumentToReader(doc, directProgress, formatHint, prebuiltBlocks, preResolvedWorkId);
     }
 
     private void dismissAdultWarningDialog() {
@@ -892,19 +1216,23 @@ public class ReaderActivity extends AppCompatActivity implements Themable {
     }
 
     private void bindDocumentToReader(Document doc) {
-        bindDocumentToReader(doc, null, null);
+        bindDocumentToReader(doc, null, null, null, null);
     }
 
-    private void bindDocumentToReader(Document doc, ReadingProgress directProgress, String formatHint) {
+    private void bindDocumentToReader(Document doc,
+                                      @Nullable ReadingProgress directProgress,
+                                      @Nullable String formatHint,
+                                      @Nullable List<ReaderBlock> prebuiltBlocks,
+                                      @Nullable String preResolvedWorkId) {
         if (isDestroyed() || isFinishing()) return;
         this.document = doc;
         topBarController.setTitle(doc.getTitle());
 
         String bookIdentifier = (currentUri != null) ? currentUri.toString() : (currentTitle != null ? currentTitle : (doc != null ? doc.getTitle() : ""));
         SettingContext readerCtx = SettingContext.forReader(currentShelfId, bookIdentifier);
-        int blockSize = (settingsManager != null) ? settingsManager.get(SettingKey.VIEW_BLOCK_SIZE, Integer.class, readerCtx, 10000) : 10000;
-        this.lastAppliedBlockSize = blockSize;
-        List<ReaderBlock> blocks = doc.generateBlocks(blockSize);
+        List<ReaderBlock> blocks = (prebuiltBlocks != null)
+                ? prebuiltBlocks
+                : (Ao3WorkDetector.isAo3Work(doc) ? Collections.emptyList() : doc.generateBlocks(Document.DEFAULT_BLOCK_SIZE));
 
         boolean savedTransEnabled = isReaderTranslationEnabledSetting();
         if (translationCoordinator != null) {
@@ -931,7 +1259,9 @@ public class ReaderActivity extends AppCompatActivity implements Themable {
         bottomConsoleController.refreshSettings();
         bottomConsoleController.setTranslationActive(savedTransEnabled);
 
-        String resolvedWorkId = Ao3WorkDetector.resolveWorkId(currentBookItem, doc, currentUri, this);
+        String resolvedWorkId = (preResolvedWorkId != null)
+                ? preResolvedWorkId
+                : Ao3WorkDetector.resolveWorkId(currentBookItem, doc, currentUri, this);
         contentController.setAo3WorkId(resolvedWorkId);
         if (ao3HitTracker != null) {
             ao3HitTracker.onWorkOpened(resolvedWorkId);
@@ -980,68 +1310,102 @@ public class ReaderActivity extends AppCompatActivity implements Themable {
         }
 
         if (uriStr != null && !uriStr.startsWith("mock://")) {
-            if (StorageUriNormalizer.isValidTrackableUri(uriStr)) {
-                String sessionTitle = (currentTitle != null && !currentTitle.isEmpty()) ? currentTitle : doc.getTitle();
-                StorageManager.getInstance(this).saveActiveReadingSession(
-                        uriStr,
-                        sessionTitle,
-                        currentShelfId,
-                        currentIntentAdultWarningConfirmed
-                );
-            }
-            io.github.lecret4.zreader.shelf.ShelfManager sm = AppServices.getShelfManager();
-            sm.updateBookAccessTime(uriStr);
-            Shelf shelf = sm.getShelfForBook(uriStr);
-            String shelfName = (shelf != null) ? shelf.getName() : null;
-
-            FootprintManager fm = AppServices.getFootprintManager();
-            if (currentBookItem != null) {
-                fm.recordOrUpdateAccess(currentBookItem, shelfName);
-            } else {
-                String resolvedFmt = formatHint;
-                if ((resolvedFmt == null || resolvedFmt.trim().isEmpty())
-                        && doc.getFileType() != null && !doc.getFileType().trim().isEmpty()) {
-                    resolvedFmt = doc.getFileType().replace(".", "").toUpperCase(Locale.ROOT);
+            final String finalUriStr = uriStr;
+            final String finalFormatHint = formatHint;
+            final ReadingProgress finalProgress = progress;
+            final String finalResolvedWorkId = resolvedWorkId;
+            final IBookItem finalBookItem = currentBookItem;
+            final String finalShelfId = currentShelfId;
+            final String finalTitle = currentTitle;
+            final boolean finalAdultConfirmed = currentIntentAdultWarningConfirmed || Ao3AdultWarningHelper.isSessionAdultWarningConfirmed();
+            android.os.Looper.myQueue().addIdleHandler(() -> {
+                if (isDestroyed() || isFinishing() || document != doc) {
+                    return false;
                 }
-                if (resolvedFmt == null || resolvedFmt.trim().isEmpty()) {
-                    resolvedFmt = "TXT";
-                }
-                int initPercent = (progress != null) ? progress.getProgressPercent() : -1;
-                String recTitle = (currentTitle != null && !currentTitle.isEmpty()) ? currentTitle : doc.getTitle();
-                fm.recordOrUpdateAccess(uriStr, recTitle, resolvedFmt, initPercent, shelfName);
-            }
-            if (shelfName == null) {
-                fm.syncBookShelfName(uriStr, null);
-            }
-
-            int activeChIdx = (progress != null) ? progress.getChapterIndex() : 0;
-            Chapter activeCh = doc.getChapter(activeChIdx);
-            String activeChTitle = (activeCh != null) ? activeCh.getTitle() : null;
-            fm.updateChapterInfo(uriStr, activeChIdx, doc.getChapterCount(), activeChTitle);
-            if ((resolvedWorkId != null && !resolvedWorkId.isEmpty()) || Ao3WorkDetector.isAo3Work(doc)) {
-                final String finalUriStr = uriStr;
-                final String finalWorkId = resolvedWorkId;
-                executorService.execute(() -> {
-                    try {
-                        Ao3Utils.Ao3WorkMetadata meta = null;
-                        java.io.File localFile = ShelfBook.resolveLocalFile(finalUriStr);
-                        if (localFile != null && localFile.exists()) {
-                            meta = Ao3Utils.extractMetadata(localFile);
-                        } else if (doc.getSourceLength() > 0) {
-                            long sampleLen = Math.min(49152, doc.getSourceLength());
-                            CharSequence sample = doc.getText(0, sampleLen);
-                            if (sample != null && sample.length() > 0) {
-                                meta = Ao3Utils.extractMetadata(sample.toString());
-                            }
-                        }
-                        AppServices.getFootprintManager().updateAo3Metadata(finalUriStr, meta, finalWorkId);
-                    } catch (Exception ignored) {
-                    }
-                });
-            }
+                persistOpenedBookStateAfterFirstFrame(
+                        doc, finalUriStr, finalTitle, finalBookItem, finalShelfId,
+                        finalFormatHint, finalProgress, finalResolvedWorkId, finalAdultConfirmed);
+                return false;
+            });
         }
 
         checkAndTriggerAsyncChapterParsing(doc);
+    }
+
+    private void persistOpenedBookStateAfterFirstFrame(@NonNull Document doc,
+                                                       @NonNull String uriStr,
+                                                       @Nullable String titleSnapshot,
+                                                       @Nullable IBookItem bookItemSnapshot,
+                                                       @Nullable String shelfIdSnapshot,
+                                                       @Nullable String formatHint,
+                                                       @Nullable ReadingProgress progress,
+                                                       @Nullable String resolvedWorkId,
+                                                       boolean adultConfirmed) {
+        if (StorageUriNormalizer.isValidTrackableUri(uriStr)
+                && (!uriStr.startsWith("content://")
+                || StorageManager.getInstance(this).hasPersistedReadUriPermission(Uri.parse(uriStr)))) {
+            String sessionTitle = (titleSnapshot != null && !titleSnapshot.isEmpty()) ? titleSnapshot : doc.getTitle();
+            StorageManager.getInstance(this).saveActiveReadingSession(
+                    uriStr,
+                    sessionTitle,
+                    shelfIdSnapshot,
+                    adultConfirmed
+            );
+        }
+        io.github.lecret4.zreader.shelf.ShelfManager sm = AppServices.getShelfManager();
+        sm.updateBookAccessTime(uriStr);
+        Shelf shelf = sm.getShelfForBook(uriStr);
+        String shelfName = (shelf != null) ? shelf.getName() : null;
+
+        FootprintManager fm = AppServices.getFootprintManager();
+        if (bookItemSnapshot != null) {
+            fm.recordOrUpdateAccess(bookItemSnapshot, shelfName);
+        } else {
+            String resolvedFmt = formatHint;
+            if ((resolvedFmt == null || resolvedFmt.trim().isEmpty())
+                    && doc.getFileType() != null && !doc.getFileType().trim().isEmpty()) {
+                resolvedFmt = doc.getFileType().replace(".", "").toUpperCase(Locale.ROOT);
+            }
+            if (resolvedFmt == null || resolvedFmt.trim().isEmpty()) {
+                resolvedFmt = "TXT";
+            }
+            int initPercent = (progress != null) ? progress.getProgressPercent() : -1;
+            String recTitle = (titleSnapshot != null && !titleSnapshot.isEmpty()) ? titleSnapshot : doc.getTitle();
+            fm.recordOrUpdateAccess(uriStr, recTitle, resolvedFmt, initPercent, shelfName);
+        }
+        if (shelfName == null) {
+            fm.syncBookShelfName(uriStr, null);
+        }
+
+        int activeChIdx = (progress != null) ? progress.getChapterIndex() : 0;
+        Chapter activeCh = doc.getChapter(activeChIdx);
+        String activeChTitle = (activeCh != null) ? activeCh.getTitle() : null;
+        fm.updateChapterInfo(uriStr, activeChIdx, doc.getChapterCount(), activeChTitle);
+        if ((resolvedWorkId != null && !resolvedWorkId.isEmpty()) || Ao3WorkDetector.isAo3Work(doc)) {
+            executorService.execute(() -> {
+                try {
+                    Ao3Utils.Ao3WorkMetadata meta = null;
+                    java.io.File localFile = ShelfBook.resolveLocalFile(uriStr);
+                    if (localFile != null && localFile.exists()) {
+                        meta = Ao3Utils.extractMetadata(localFile);
+                    } else if (doc.getSourceLength() > 0) {
+                        meta = Ao3Utils.extractMetadata(doc);
+                    }
+                    if (meta != null && meta.isValid()) {
+                        Ao3Utils.cacheMetadata(uriStr, meta);
+                        final Ao3Utils.Ao3WorkMetadata parsedMeta = meta;
+                        runOnUiThread(() -> {
+                            if (!isDestroyed() && !isFinishing() && document == doc) {
+                                this.currentParsedAo3Metadata = parsedMeta;
+                            }
+                        });
+                    }
+                    AppServices.getFootprintManager().updateAo3Metadata(uriStr, meta, resolvedWorkId);
+                    AppServices.getShelfManager().updateBookAo3Metadata(uriStr, meta, resolvedWorkId);
+                } catch (Exception ignored) {
+                }
+            });
+        }
     }
     private void checkAndTriggerAsyncChapterParsing(final Document doc) {
         if (doc == null || doc.getSourceLength() <= 0) return;
@@ -1056,8 +1420,6 @@ public class ReaderActivity extends AppCompatActivity implements Themable {
 
         final String bookIdentifier = (currentUri != null) ? currentUri.toString() : (currentTitle != null ? currentTitle : "sample");
         final SettingContext readerCtx = SettingContext.forReader(currentShelfId, bookIdentifier);
-        boolean autoParse = (settingsManager != null) ? settingsManager.get(SettingKey.AUTO_PARSE_CHAPTERS, Boolean.class, readerCtx, true) : true;
-        if (!autoParse) return;
 
         String r = (settingsManager != null) ? settingsManager.get(SettingKey.CHAPTER_REGEX, String.class, readerCtx) : null;
         if (r == null || r.trim().isEmpty()) {
@@ -1069,9 +1431,7 @@ public class ReaderActivity extends AppCompatActivity implements Themable {
             r = SettingDefinitions.getByKey(SettingKey.CHAPTER_REGEX, String.class).getDefaultValue();
         }
         final String regex = r;
-        final int cacheSizeMb = (settingsManager != null)
-                ? settingsManager.get(SettingKey.CHAPTER_CACHE_SIZE_MB, Integer.class, 20)
-                : 20;
+        final int cacheSizeMb = io.github.lecret4.zreader.storage.db.ChapterCacheDbHelper.DEFAULT_MAX_CACHE_MB;
 
         executorService.execute(() -> {
             try {
@@ -1085,8 +1445,7 @@ public class ReaderActivity extends AppCompatActivity implements Themable {
                         if (isDestroyed() || isFinishing() || document != doc) return;
 
                         // 平滑重排块（使块边界与各章节对齐，同时呈现章节首标题）
-                        int blockSize = (settingsManager != null) ? settingsManager.get(SettingKey.VIEW_BLOCK_SIZE, Integer.class, readerCtx, 10000) : 10000;
-                        List<ReaderBlock> newBlocks = doc.generateBlocks(blockSize);
+                        List<ReaderBlock> newBlocks = doc.generateBlocks(Document.DEFAULT_BLOCK_SIZE);
                         if (contentController != null) {
                             ReaderAnchorModel anchor = contentController.captureAnchor();
                             contentController.setBlocks(newBlocks);
@@ -1098,14 +1457,7 @@ public class ReaderActivity extends AppCompatActivity implements Themable {
 
                         // 静默刷新底部栏与目录抽屉
                         if (bottomConsoleController != null) {
-                            long curOffset = 0;
-                            if (contentController != null && contentController.getLayoutManager() != null && contentController.getAdapter() != null) {
-                                int firstVis = contentController.getLayoutManager().findFirstVisibleItemPosition();
-                                if (firstVis >= 0 && firstVis < contentController.getAdapter().getItemCount()) {
-                                    ReaderBlock b = contentController.getAdapter().getBlock(firstVis);
-                                    if (b != null) curOffset = b.getStartOffset();
-                                }
-                            }
+                            long curOffset = (contentController != null) ? contentController.getCurrentReadingOffset() : 0L;
                             Chapter currentCh = doc.findChapterByOffset(curOffset);
                             if (currentCh != null) {
                                 currentChapterIndex = currentCh.getIndex();
@@ -1196,20 +1548,52 @@ public class ReaderActivity extends AppCompatActivity implements Themable {
         });
     }
 
+    private boolean isHideStatusBar(@NonNull SettingContext readerCtx) {
+        return settingsManager == null || settingsManager.get(SettingKey.HIDE_STATUS_BAR, Boolean.class, readerCtx, true);
+    }
+
+    private boolean isTransparentStatusBar(@NonNull SettingContext readerCtx) {
+        return settingsManager == null || settingsManager.get(SettingKey.TRANSPARENT_STATUS_BAR, Boolean.class, readerCtx, true);
+    }
+
+    private boolean isHideNavBar(@NonNull SettingContext readerCtx) {
+        return settingsManager == null || settingsManager.get(SettingKey.HIDE_NAVIGATION_BAR, Boolean.class, readerCtx, true);
+    }
+
+    private int resolveStatusBarHeightPx() {
+        float density = getResources().getDisplayMetrics().density;
+        return lastStatusBarHeight > 0 ? lastStatusBarHeight : (int) (24 * density);
+    }
+
+    private void updateStatusBarBgStrip(@NonNull SettingContext readerCtx, @Nullable ReaderThemePalette palette) {
+        if (viewReaderStatusBarBg == null) return;
+        boolean hideStatusBar = isHideStatusBar(readerCtx);
+        boolean transparentStatusBar = isTransparentStatusBar(readerCtx);
+        if (!hideStatusBar && !transparentStatusBar && palette != null) {
+            int sbHeight = resolveStatusBarHeightPx();
+            android.view.ViewGroup.LayoutParams lp = viewReaderStatusBarBg.getLayoutParams();
+            if (lp != null && lp.height != sbHeight) {
+                lp.height = sbHeight;
+                viewReaderStatusBarBg.setLayoutParams(lp);
+            }
+            viewReaderStatusBarBg.setBackgroundColor(palette.barBg);
+            viewReaderStatusBarBg.setVisibility(View.VISIBLE);
+        } else {
+            viewReaderStatusBarBg.setVisibility(View.GONE);
+        }
+    }
+
     private void updateReaderContentPadding() {
-        RecyclerView rv = findViewById(R.id.reader_recycler_view);
-        if (rv == null) return;
         float density = getResources().getDisplayMetrics().density;
         SettingContext readerCtx = getReaderSettingContext();
-        boolean hideStatusBar = (settingsManager != null) ? settingsManager.get(SettingKey.HIDE_STATUS_BAR, Boolean.class, readerCtx, false) : false;
-        boolean hideNavBar = (settingsManager != null) ? settingsManager.get(SettingKey.HIDE_NAVIGATION_BAR, Boolean.class, readerCtx, false) : false;
+        boolean hideStatusBar = isHideStatusBar(readerCtx);
+        boolean hideNavBar = isHideNavBar(readerCtx);
 
         int padTop;
         if (hideStatusBar) {
             padTop = (int) (12 * density);
         } else {
-            int sbHeight = lastStatusBarHeight > 0 ? lastStatusBarHeight : (int) (24 * density);
-            padTop = sbHeight + (int) (8 * density);
+            padTop = resolveStatusBarHeightPx() + (int) (8 * density);
         }
 
         int padBottom;
@@ -1220,7 +1604,15 @@ public class ReaderActivity extends AppCompatActivity implements Themable {
             padBottom = nbHeight + (int) (16 * density);
         }
 
-        rv.setPadding(rv.getPaddingLeft(), padTop, rv.getPaddingRight(), padBottom);
+        if (contentController != null) {
+            contentController.setContentVerticalPadding(padTop, padBottom);
+        } else {
+            RecyclerView rv = findViewById(R.id.reader_recycler_view);
+            if (rv != null) {
+                rv.setPadding(rv.getPaddingLeft(), padTop, rv.getPaddingRight(), padBottom);
+            }
+        }
+        updateStatusBarBgStrip(readerCtx, currentPalette);
     }
 
     private void openSettingsActivity() {
@@ -1247,16 +1639,68 @@ public class ReaderActivity extends AppCompatActivity implements Themable {
         startActivity(intent);
     }
 
-    private void setupSettingsListener() {
-        settingsChangeListener = changedCtx -> runOnUiThread(() -> {
-            if (isDestroyed() || isFinishing()) return;
-            if (changedCtx == null
-                    || changedCtx.isGlobal()
-                    || (changedCtx.isShelf() && currentShelfId != null && Objects.equals(currentShelfId, changedCtx.getShelfId()))
-                    || (changedCtx.isSingleBook() && currentUri != null && Objects.equals(currentUri.toString(), changedCtx.getBookUri()))) {
-                applyEffectiveSettings();
+    private static boolean hasRelevantReaderKey(@Nullable Set<SettingKey> changedKeys) {
+        if (changedKeys == null || changedKeys.isEmpty()) return true;
+        for (SettingKey key : changedKeys) {
+            if (!isIgnoredReaderKey(key)) {
+                return true;
             }
-        });
+        }
+        return false;
+    }
+
+    private static boolean isIgnoredReaderKey(@NonNull SettingKey key) {
+        switch (key) {
+            case APP_THEME:
+            case APP_BRIGHTNESS:
+            case AO3_TRANSLATION_ENABLED:
+            case AO3_FILTER_HISTORY_LIMIT:
+            case AO3_FILTER_HISTORY_SEARCH_IMMEDIATELY:
+            case AO3_FILTER_HISTORY_ACTIVE_TAB:
+            case KUDOS_RETRY_INTERVAL_SECONDS:
+            case SKIP_ADULT_CONTENT_WARNING:
+            case RESUME_LAST_READING:
+            case APP_CACHE_OVERVIEW:
+            case APP_CACHE_TRANSLATION:
+            case TRANS_CACHE_SIZE_MB:
+            case APP_CACHE_DOWNLOADED_WORKS:
+            case APP_CACHE_NETWORK_RESPONSE:
+            case AO3_NETWORK_CACHE_SIZE_MB:
+            case AO3_CACHE_SHORT_TTL_MINUTES:
+            case AO3_CACHE_LONG_TTL_MINUTES:
+            case APP_CACHE_ORPHAN_WORKS:
+            case TRANS_AO3_OFFSCREEN:
+            case TRANS_AO3_WORK_BATCH_SIZE:
+                return true;
+            default:
+                String name = key.name();
+                return name.startsWith("AO3_CARD_") || name.startsWith("AO3_SERIES_");
+        }
+    }
+
+    private void setupSettingsListener() {
+        settingsChangeListener = (changedCtx, changedKeys) -> {
+            if (changedCtx != null
+                    && !changedCtx.isGlobal()
+                    && !(changedCtx.isShelf() && currentShelfId != null && Objects.equals(currentShelfId, changedCtx.getShelfId()))
+                    && !(changedCtx.isSingleBook() && currentUri != null && Objects.equals(currentUri.toString(), changedCtx.getBookUri()))) {
+                return;
+            }
+            if (!hasRelevantReaderKey(changedKeys)) {
+                return;
+            }
+            runOnUiThread(() -> {
+                if (isDestroyed() || isFinishing()) return;
+                SettingContext readerCtx = getReaderSettingContext();
+                long currentRev = settingsManager != null ? settingsManager.getRevision(readerCtx) : -1L;
+                if (currentRev != -1L
+                        && currentRev == lastListenerAppliedRevision
+                        && Objects.equals(readerCtx, lastListenerAppliedContext)) {
+                    return;
+                }
+                applyEffectiveSettings();
+            });
+        };
         settingsManager.registerListener(settingsChangeListener);
     }
 
@@ -1299,9 +1743,7 @@ public class ReaderActivity extends AppCompatActivity implements Themable {
 
         final Document docSnapshot = this.document;
         SettingManager sm = (settingsManager != null) ? settingsManager : AppServices.getSettingManager();
-        String targetLangStr = (sm != null)
-                ? sm.get(SettingKey.TRANS_TARGET_LANG, String.class, readerCtx, "zh-CN")
-                : "zh-CN";
+        String targetLangStr = TranslationUtils.resolveEffectiveTargetLanguageCode(sm, readerCtx, this);
         final Language targetLang = Language.from(targetLangStr);
         final Object translationMethod = (sm != null)
                 ? sm.get(SettingKey.TRANSLATION_METHOD, readerCtx)
@@ -1381,45 +1823,7 @@ public class ReaderActivity extends AppCompatActivity implements Themable {
         if (contentController == null || invalidatedNodes.isEmpty()) {
             return;
         }
-        RecyclerView.Adapter<?> adapter = contentController.getAdapter();
-        LinearLayoutManager lm = contentController.getLayoutManager();
-        if (lm == null || lm.getChildCount() == 0) {
-            return;
-        }
-        int firstVis = lm.findFirstVisibleItemPosition();
-        int lastVis = lm.findLastVisibleItemPosition();
-        if (firstVis == RecyclerView.NO_POSITION || lastVis == RecyclerView.NO_POSITION) {
-            return;
-        }
-        if (adapter instanceof Ao3RenderEngine) {
-            Ao3RenderEngine ao3Engine = (Ao3RenderEngine) adapter;
-            int count = ao3Engine.getItemCount();
-            if (count <= 0) {
-                return;
-            }
-            int visStart = Math.max(0, firstVis - 4);
-            int visEnd = Math.min(count - 1, lastVis + 4);
-            for (int pos = visStart; pos <= visEnd; pos++) {
-                Ao3Node node = ao3Engine.getNode(pos);
-                if (node != null && invalidatedNodes.contains(node)) {
-                    ao3Engine.safeNotifyItemChanged(pos);
-                }
-            }
-        } else if (adapter instanceof PlainTextRenderEngine) {
-            PlainTextRenderEngine plainEngine = (PlainTextRenderEngine) adapter;
-            int count = plainEngine.getItemCount();
-            if (count <= 0) {
-                return;
-            }
-            int visStart = Math.max(0, firstVis - 2);
-            int visEnd = Math.min(count - 1, lastVis + 2);
-            for (Ao3Node node : invalidatedNodes) {
-                int chapIdx = node.getChapterIndex();
-                if (chapIdx >= visStart && chapIdx <= visEnd) {
-                    plainEngine.notifyNodeChanged(node);
-                }
-            }
-        }
+        contentController.refreshNodesIfVisible(invalidatedNodes);
     }
 
     private void applyEffectiveSettings() {
@@ -1427,6 +1831,10 @@ public class ReaderActivity extends AppCompatActivity implements Themable {
             settingsManager = AppServices.getSettingManager();
         }
         SettingContext readerCtx = getReaderSettingContext();
+        if (settingsManager != null) {
+            lastListenerAppliedRevision = settingsManager.getRevision(readerCtx);
+            lastListenerAppliedContext = readerCtx;
+        }
         String newGlossaryStateKey = buildReaderGlossaryStateKey(readerCtx);
         if (lastReaderGlossaryStateKey == null) {
             lastReaderGlossaryStateKey = newGlossaryStateKey;
@@ -1460,23 +1868,7 @@ public class ReaderActivity extends AppCompatActivity implements Themable {
         if (contentController != null) {
             contentController.setContext(settingsManager, readerCtx);
             contentController.applySettings();
-            boolean isAo3 = Ao3WorkDetector.isAo3Work(document) || (contentController.getAdapter() instanceof Ao3RenderEngine);
-            if (!isAo3) {
-                int blockSize = (settingsManager != null) ? settingsManager.get(SettingKey.VIEW_BLOCK_SIZE, Integer.class, readerCtx, 10000) : 10000;
-                if (document != null && (lastAppliedBlockSize != blockSize || (contentController.getAdapter() != null && contentController.getAdapter().getBlocks().isEmpty()))) {
-                    lastAppliedBlockSize = blockSize;
-                    long curOffset = 0;
-                    int firstVis = contentController.getLayoutManager().findFirstVisibleItemPosition();
-                    if (firstVis != -1 && contentController.getAdapter() != null && firstVis < contentController.getAdapter().getBlocks().size()) {
-                        curOffset = contentController.getAdapter().getBlocks().get(firstVis).getStartOffset();
-                    }
-                    List<ReaderBlock> newBlocks = document.generateBlocks(blockSize);
-                    contentController.setBlocks(newBlocks);
-                    int newBlockIdx = Document.findBlockIndexByOffset(newBlocks, curOffset);
-                    contentController.getLayoutManager().scrollToPositionWithOffset(newBlockIdx, 0);
-                }
-            }
-            contentController.applyTheme(currentPalette);
+            contentController.ensureBlocksIfMissing(document);
         }
 
         boolean keepScreenOn = (settingsManager != null) && settingsManager.get(SettingKey.KEEP_SCREEN_ON, Boolean.class, readerCtx, false);
@@ -1486,10 +1878,8 @@ public class ReaderActivity extends AppCompatActivity implements Themable {
             getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         }
 
-        boolean hideStatusBar = (settingsManager != null) ? settingsManager.get(SettingKey.HIDE_STATUS_BAR, Boolean.class, readerCtx, false) : false;
-        boolean hideNavBar = (settingsManager != null) ? settingsManager.get(SettingKey.HIDE_NAVIGATION_BAR, Boolean.class, readerCtx, false) : false;
-        ReaderThemeHelper.updateSystemBars(this, hideStatusBar, hideNavBar, isOverlayVisible);
-        ReaderThemeHelper.applyThemeStyling(this, settingsManager, findViewById(R.id.reader_root_layout), currentPalette);
+        ReaderThemeHelper.updateSystemBars(this, isHideStatusBar(readerCtx), isHideNavBar(readerCtx), isOverlayVisible);
+        applyReaderBackgroundAndTheme(readerCtx, currentPalette);
         updateReaderContentPadding();
 
         if (topBarController != null) {
@@ -1518,15 +1908,24 @@ public class ReaderActivity extends AppCompatActivity implements Themable {
         }
     }
 
-    private void applyQuickSettingChange(SettingKey propertyKey, Object value) {
+    private void applyGlobalSettingChange(SettingKey propertyKey, Object value) {
+        if (settingsManager == null) settingsManager = AppServices.getSettingManager();
         if (settingsManager == null) return;
         settingsManager.set(propertyKey, value, SettingContext.global());
-        if (currentShelfId != null) {
-            settingsManager.reset(propertyKey, SettingContext.shelf(currentShelfId));
-        }
-        if (currentUri != null) {
-            settingsManager.reset(propertyKey, SettingContext.forReader(currentShelfId, currentUri.toString()));
-        }
+        applyEffectiveSettings();
+    }
+
+    private void applyQuickSettingChange(SettingKey propertyKey, Object value) {
+        if (settingsManager == null) return;
+        settingsManager.batchUpdate(editor -> {
+            editor.set(propertyKey, value, SettingContext.global());
+            if (currentShelfId != null) {
+                editor.reset(propertyKey, SettingContext.shelf(currentShelfId));
+            }
+            if (currentUri != null) {
+                editor.reset(propertyKey, SettingContext.forReader(currentShelfId, currentUri.toString()));
+            }
+        });
         applyEffectiveSettings();
     }
 
@@ -1541,30 +1940,16 @@ public class ReaderActivity extends AppCompatActivity implements Themable {
         if (isDestroyed() || isFinishing() || contentController == null || translationCoordinator == null) {
             return;
         }
-        RecyclerView rv = contentController.getRecyclerView();
-        LinearLayoutManager lm = contentController.getLayoutManager();
-        if (rv == null || lm == null) {
-            return;
-        }
-        rv.removeCallbacks(visibleTranslationRunnable);
+        contentController.removeFromContent(visibleTranslationRunnable);
         if (!translationCoordinator.isTranslationActive()) {
             return;
         }
-        if (lm.getChildCount() == 0 || lm.findFirstVisibleItemPosition() == RecyclerView.NO_POSITION) {
-            return;
-        }
-        translationCoordinator.checkAndEnqueueVisibleReader(
-                rv,
-                lm,
-                contentController.getAdapter() != null ? contentController.getAdapter().getItemCount() : 0
-        );
+        contentController.enqueueVisibleTranslation(translationCoordinator);
     }
 
     private void scheduleVisibleTranslation() {
-        if (contentController != null && translationCoordinator != null && contentController.getRecyclerView() != null) {
-            RecyclerView rv = contentController.getRecyclerView();
-            rv.removeCallbacks(visibleTranslationRunnable);
-            rv.post(visibleTranslationRunnable);
+        if (contentController != null && translationCoordinator != null) {
+            contentController.postToContent(visibleTranslationRunnable);
         }
     }
 
@@ -1628,21 +2013,49 @@ public class ReaderActivity extends AppCompatActivity implements Themable {
     }
 
     private void performClearTranslationCache() {
+        if (executorService == null || executorService.isShutdown()) {
+            return;
+        }
         if (contentController != null) {
             contentController.setLoading(true);
         }
-        Toast.makeText(this, R.string.reader_toast_clearing_cache, Toast.LENGTH_SHORT).show();
+
+        final Document docSnapshot = this.document;
+        final PlainTextRenderEngine adapterSnapshot = (contentController != null) ? contentController.getAdapter() : null;
+        final Ao3WorkModel ao3ModelSnapshot = (adapterSnapshot instanceof Ao3RenderEngine)
+                ? ((Ao3RenderEngine) adapterSnapshot).getAo3WorkModel()
+                : null;
+        final SettingContext readerCtxSnapshot = getReaderSettingContext();
+        final IBookItem bookItemSnapshot = this.currentBookItem;
+        final Uri uriSnapshot = this.currentUri;
+        final String titleSnapshot = this.currentTitle;
+        final Ao3Utils.Ao3WorkMetadata parsedMetaSnapshot = this.currentParsedAo3Metadata;
+        final int expectedLoadGen = this.loadGeneration;
 
         executorService.execute(() -> {
             int deletedCount = 0;
             try {
-                TranslationScheduler coordSched = translationCoordinator != null ? translationCoordinator.getScheduler() : null;
-                AppServices.cancelScheduledTranslations(coordSched);
-                TranslationRepository repo = AppServices.getTranslationRepository();
-                if (repo != null) {
-                    repo.clearMemoryCache();
+                if (translationCoordinator != null) {
+                    translationCoordinator.stopScopeTasks(readerCtxSnapshot);
+                    translationCoordinator.clearCommentDrawerTasks();
                 }
-                deletedCount = StorageManager.getInstance(ReaderActivity.this).clearAllTranslationsSync();
+                TranslationRepository instanceRepo = TranslationRepository.getInstance();
+                TranslationRepository serviceRepo = AppServices.getTranslationRepository();
+                if (instanceRepo != null) {
+                    instanceRepo.clearMemoryCache();
+                }
+                if (serviceRepo != null && serviceRepo != instanceRepo) {
+                    serviceRepo.clearMemoryCache();
+                }
+
+                Set<String> targetWorkIds = collectCurrentWorkTranslationIds(
+                        docSnapshot, ao3ModelSnapshot, readerCtxSnapshot,
+                        bookItemSnapshot, uriSnapshot, titleSnapshot, parsedMetaSnapshot);
+                Set<String> globalSourceTexts = collectCurrentWorkGlobalSourceTexts(
+                        docSnapshot, adapterSnapshot, ao3ModelSnapshot);
+
+                deletedCount = StorageManager.getInstance(ReaderActivity.this)
+                        .clearTranslationsForWorkIdsAndGlobalTextsSync(targetWorkIds, globalSourceTexts);
             } catch (Exception e) {
                 io.github.lecret4.zreader.log.ErrorLogManager.getInstance().recordOtherException(
                         UiText.res(R.string.error_src_reader_clear_cache),
@@ -1656,16 +2069,116 @@ public class ReaderActivity extends AppCompatActivity implements Themable {
                 if (contentController != null) {
                     contentController.setLoading(false);
                 }
-                if (isDestroyed() || isFinishing()) return;
+                if (isDestroyed() || isFinishing() || expectedLoadGen != loadGeneration) return;
 
-                AppServices.onTranslationCacheCleared(translationCoordinator != null ? translationCoordinator.getScheduler() : null);
+                handleTranslationCacheCleared();
 
                 String msg = (finalCount > 0)
-                        ? getString(R.string.reader_toast_cleared_cache_count, finalCount)
+                        ? getResources().getQuantityString(R.plurals.reader_toast_cleared_cache_count, finalCount, finalCount)
                         : getString(R.string.reader_toast_cleared_cache_empty);
                 Toast.makeText(ReaderActivity.this, msg, Toast.LENGTH_SHORT).show();
             });
         });
+    }
+
+    @NonNull
+    private Set<String> collectCurrentWorkTranslationIds(@Nullable Document docSnapshot,
+                                                         @Nullable Ao3WorkModel ao3ModelSnapshot,
+                                                         @NonNull SettingContext readerCtxSnapshot,
+                                                         @Nullable IBookItem bookItemSnapshot,
+                                                         @Nullable Uri uriSnapshot,
+                                                         @Nullable String titleSnapshot,
+                                                         @Nullable Ao3Utils.Ao3WorkMetadata parsedMetaSnapshot) {
+        Set<String> workIds = new LinkedHashSet<>();
+        String uriStr = (uriSnapshot != null) ? uriSnapshot.toString() : null;
+        if (uriStr != null && !uriStr.trim().isEmpty()) {
+            workIds.addAll(StorageUriNormalizer.collectUriVariants(uriStr));
+        }
+
+        String resolvedWorkId = Ao3WorkDetector.resolveWorkId(bookItemSnapshot, docSnapshot, uriSnapshot, ReaderActivity.this);
+        addNonBlankWorkId(workIds, resolvedWorkId);
+
+        if (bookItemSnapshot instanceof ShelfBook) {
+            ShelfBook sb = (ShelfBook) bookItemSnapshot;
+            if (sb.getUri() != null && !sb.getUri().trim().isEmpty()) {
+                workIds.addAll(StorageUriNormalizer.collectUriVariants(sb.getUri()));
+            }
+            if (sb.getAo3BindInfo() != null && sb.getAo3BindInfo().isValid()) {
+                addNonBlankWorkId(workIds, sb.getAo3BindInfo().getWorkId());
+            }
+            addNonBlankWorkId(workIds, sb.getFileName());
+        } else if (bookItemSnapshot instanceof FootprintBook) {
+            FootprintBook fb = (FootprintBook) bookItemSnapshot;
+            if (fb.getUri() != null && !fb.getUri().trim().isEmpty()) {
+                workIds.addAll(StorageUriNormalizer.collectUriVariants(fb.getUri()));
+            }
+            addNonBlankWorkId(workIds, fb.getAo3WorkId());
+            addNonBlankWorkId(workIds, fb.getFileName());
+        }
+
+        if (parsedMetaSnapshot != null) {
+            addNonBlankWorkId(workIds, parsedMetaSnapshot.workId);
+        }
+        if (ao3ModelSnapshot != null) {
+            addNonBlankWorkId(workIds, ao3ModelSnapshot.getWorkId());
+            addNonBlankWorkId(workIds, ao3ModelSnapshot.getAo3WorkId());
+        }
+
+        addNonBlankWorkId(workIds, readerCtxSnapshot.getBookUri());
+        if (uriStr == null || uriStr.trim().isEmpty()) {
+            addNonBlankWorkId(workIds, titleSnapshot);
+            if (docSnapshot != null) {
+                addNonBlankWorkId(workIds, docSnapshot.getTitle());
+            }
+        }
+        return workIds;
+    }
+
+    private static void addNonBlankWorkId(@NonNull Set<String> out, @Nullable String candidate) {
+        if (candidate == null) return;
+        String trimmed = candidate.trim();
+        if (!trimmed.isEmpty()) {
+            out.add(trimmed);
+        }
+    }
+
+    @NonNull
+    private Set<String> collectCurrentWorkGlobalSourceTexts(@Nullable Document docSnapshot,
+                                                            @Nullable PlainTextRenderEngine adapterSnapshot,
+                                                            @Nullable Ao3WorkModel ao3ModelSnapshot) {
+        Set<String> globalTexts = new LinkedHashSet<>();
+        Ao3WorkModel modelToInspect = ao3ModelSnapshot;
+        if (modelToInspect == null && docSnapshot != null && Ao3WorkDetector.isAo3Work(docSnapshot)) {
+            modelToInspect = Ao3WorkModel.fromDocument(docSnapshot);
+        }
+        if (modelToInspect != null && modelToInspect.getChapterCount() > 0) {
+            collectGlobalSourceTextsFromNodes(modelToInspect.getChapterNodes(0), globalTexts);
+        }
+        if (adapterSnapshot instanceof Ao3RenderEngine) {
+            collectGlobalSourceTextsFromNodes(((Ao3RenderEngine) adapterSnapshot).getDisplayNodes(), globalTexts);
+        }
+        return globalTexts;
+    }
+
+    private static void collectGlobalSourceTextsFromNodes(@Nullable List<Ao3Node> nodes, @NonNull Set<String> out) {
+        if (nodes == null || nodes.isEmpty()) return;
+        for (Ao3Node node : nodes) {
+            if (node == null || !node.hasCrossWorkSlots()) continue;
+            Ao3Node.Data orig = node.getOriginalData();
+            if (orig == null) continue;
+            List<String> texts = orig.getTranslatableTexts(null);
+            if (texts == null || texts.isEmpty()) continue;
+            for (int i = 0; i < texts.size(); i++) {
+                if (!node.isCrossWorkSlot(i)) continue;
+                String t = texts.get(i);
+                if (t != null) {
+                    String trimmed = t.trim();
+                    if (!trimmed.isEmpty()) {
+                        out.add(trimmed);
+                    }
+                }
+            }
+        }
     }
 
     private void handleTranslationCacheCleared() {
@@ -1714,9 +2227,7 @@ public class ReaderActivity extends AppCompatActivity implements Themable {
             r = SettingDefinitions.getByKey(SettingKey.CHAPTER_REGEX, String.class).getDefaultValue();
         }
         final String regex = r;
-        final int cacheSizeMb = (settingsManager != null)
-                ? settingsManager.get(SettingKey.CHAPTER_CACHE_SIZE_MB, Integer.class, 20)
-                : 20;
+        final int cacheSizeMb = io.github.lecret4.zreader.storage.db.ChapterCacheDbHelper.DEFAULT_MAX_CACHE_MB;
 
         Toast.makeText(this, R.string.reader_toast_reparsing_chapters, Toast.LENGTH_SHORT).show();
 
@@ -1734,8 +2245,7 @@ public class ReaderActivity extends AppCompatActivity implements Themable {
                     if (parsed != null && !parsed.isEmpty()) {
                         document.setChapters(parsed);
 
-                        int blockSize = (settingsManager != null) ? settingsManager.get(SettingKey.VIEW_BLOCK_SIZE, Integer.class, readerCtx, 10000) : 10000;
-                        List<ReaderBlock> newBlocks = document.generateBlocks(blockSize);
+                        List<ReaderBlock> newBlocks = document.generateBlocks(Document.DEFAULT_BLOCK_SIZE);
                         if (contentController != null) {
                             contentController.setBlocks(newBlocks);
                         }
@@ -1745,7 +2255,7 @@ public class ReaderActivity extends AppCompatActivity implements Themable {
                         }
 
                         Toast.makeText(ReaderActivity.this,
-                                getString(R.string.reader_toast_chapters_parsed, parsed.size()),
+                                getResources().getQuantityString(R.plurals.reader_toast_chapters_parsed, parsed.size(), parsed.size()),
                                 Toast.LENGTH_SHORT).show();
                     } else {
                         Toast.makeText(ReaderActivity.this, R.string.reader_toast_chapters_fallback_single, Toast.LENGTH_SHORT).show();
@@ -1777,12 +2287,8 @@ public class ReaderActivity extends AppCompatActivity implements Themable {
     private void showOverlays() {
         isOverlayVisible = true;
         SettingContext readerCtx = getReaderSettingContext();
-        if (settingsManager != null) {
-            boolean hideStatusBar = settingsManager.get(SettingKey.HIDE_STATUS_BAR, Boolean.class, readerCtx, false);
-            boolean hideNavBar = settingsManager.get(SettingKey.HIDE_NAVIGATION_BAR, Boolean.class, readerCtx, false);
-            ReaderThemeHelper.updateSystemBars(this, hideStatusBar, hideNavBar, true);
-        }
-        ReaderThemeHelper.applySystemBarColors(this, currentPalette);
+        ReaderThemeHelper.updateSystemBars(this, isHideStatusBar(readerCtx), isHideNavBar(readerCtx), true);
+        ReaderThemeHelper.applySystemBarColors(this, currentPalette, false, resolveEffectiveLightStatusBar());
         if (topBarController != null) topBarController.show();
         if (bottomConsoleController != null) bottomConsoleController.show();
         if (kudosController != null) kudosController.show();
@@ -1791,12 +2297,8 @@ public class ReaderActivity extends AppCompatActivity implements Themable {
     private void hideOverlays() {
         isOverlayVisible = false;
         SettingContext readerCtx = getReaderSettingContext();
-        if (settingsManager != null) {
-            boolean hideStatusBar = settingsManager.get(SettingKey.HIDE_STATUS_BAR, Boolean.class, readerCtx, false);
-            boolean hideNavBar = settingsManager.get(SettingKey.HIDE_NAVIGATION_BAR, Boolean.class, readerCtx, false);
-            ReaderThemeHelper.updateSystemBars(this, hideStatusBar, hideNavBar, false);
-        }
-        ReaderThemeHelper.applySystemBarColors(this, currentPalette);
+        ReaderThemeHelper.updateSystemBars(this, isHideStatusBar(readerCtx), isHideNavBar(readerCtx), false);
+        ReaderThemeHelper.applySystemBarColors(this, currentPalette, isTransparentStatusBar(readerCtx), resolveEffectiveLightStatusBar());
         if (topBarController != null) topBarController.hide();
         if (bottomConsoleController != null) bottomConsoleController.hide();
         if (kudosController != null) kudosController.hide();
@@ -1807,12 +2309,8 @@ public class ReaderActivity extends AppCompatActivity implements Themable {
         super.onWindowFocusChanged(hasFocus);
         if (hasFocus && currentPalette != null) {
             SettingContext readerCtx = getReaderSettingContext();
-            if (settingsManager != null) {
-                boolean hideStatusBar = settingsManager.get(SettingKey.HIDE_STATUS_BAR, Boolean.class, readerCtx, false);
-                boolean hideNavBar = settingsManager.get(SettingKey.HIDE_NAVIGATION_BAR, Boolean.class, readerCtx, false);
-                ReaderThemeHelper.updateSystemBars(this, hideStatusBar, hideNavBar, isOverlayVisible);
-            }
-            ReaderThemeHelper.applySystemBarColors(this, currentPalette);
+            ReaderThemeHelper.updateSystemBars(this, isHideStatusBar(readerCtx), isHideNavBar(readerCtx), isOverlayVisible);
+            ReaderThemeHelper.applySystemBarColors(this, currentPalette, !isOverlayVisible && isTransparentStatusBar(readerCtx), resolveEffectiveLightStatusBar());
         }
     }
 
@@ -1922,8 +2420,9 @@ public class ReaderActivity extends AppCompatActivity implements Themable {
                             return;
                         }
 
-                        String badgeText = report.getAddedChaptersCount() > 0
-                                ? getString(R.string.reader_update_badge_new_chapters, report.getAddedChaptersCount())
+                        int addedCount = report.getAddedChaptersCount();
+                        String badgeText = addedCount > 0
+                                ? getResources().getQuantityString(R.plurals.reader_update_badge_new_chapters, addedCount, addedCount)
                                 : getString(R.string.reader_update_badge_content_updated);
                         node.setUpdateCheckState(Ao3AfterwordNode.UpdateCheckState.UPDATE_AVAILABLE, badgeText);
                         contentController.notifyNodeChanged(node);
@@ -2028,6 +2527,11 @@ public class ReaderActivity extends AppCompatActivity implements Themable {
                 final Document newDoc = (refreshedItem != null)
                         ? Document.fromBookItem(ReaderActivity.this, refreshedItem)
                         : new Document(new FileRandomAccessSource(result.downloadedFile), result.downloadedFile.getName());
+                final boolean isAo3Work = Ao3WorkDetector.isAo3Work(newDoc);
+                final List<ReaderBlock> prebuiltBlocks = isAo3Work
+                        ? Collections.emptyList()
+                        : newDoc.generateBlocks(Document.DEFAULT_BLOCK_SIZE);
+                final String preResolvedWorkId = Ao3WorkDetector.resolveWorkId(refreshedItem, newDoc, currentUri, ReaderActivity.this);
                 final IBookItem finalRefreshedItem = refreshedItem;
 
                 runOnUiThread(() -> {
@@ -2046,7 +2550,7 @@ public class ReaderActivity extends AppCompatActivity implements Themable {
                         this.currentTitle = result.newMetadata.title;
                     }
 
-                    bindDocumentToReader(newDoc, result.recalculatedProgress, "HTML");
+                    bindDocumentToReader(newDoc, result.recalculatedProgress, "HTML", prebuiltBlocks, preResolvedWorkId);
                     Toast.makeText(ReaderActivity.this,
                             result.uriMigrated
                                     ? R.string.reader_toast_updated_migrated
@@ -2080,9 +2584,7 @@ public class ReaderActivity extends AppCompatActivity implements Themable {
         getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         if (contentController != null) {
             contentController.clearPendingCallbacks();
-            if (contentController.getRecyclerView() != null) {
-                contentController.getRecyclerView().removeCallbacks(visibleTranslationRunnable);
-            }
+            contentController.removeFromContent(visibleTranslationRunnable);
         }
         if (translationCoordinator != null) {
             translationCoordinator.stopTranslation();
@@ -2126,14 +2628,8 @@ public class ReaderActivity extends AppCompatActivity implements Themable {
         this.currentPalette = ReaderThemePalette.fromThemePalette(palette);
         SettingContext readerCtx = getReaderSettingContext();
 
-        if (contentController != null) {
-            contentController.applyTheme(this.currentPalette);
-        }
-
-        boolean hideStatusBar = settingsManager != null && settingsManager.get(SettingKey.HIDE_STATUS_BAR, Boolean.class, readerCtx, false);
-        boolean hideNavBar = settingsManager != null && settingsManager.get(SettingKey.HIDE_NAVIGATION_BAR, Boolean.class, readerCtx, false);
-        ReaderThemeHelper.updateSystemBars(this, hideStatusBar, hideNavBar, isOverlayVisible);
-        ReaderThemeHelper.applyThemeStyling(this, settingsManager, findViewById(R.id.reader_root_layout), this.currentPalette);
+        ReaderThemeHelper.updateSystemBars(this, isHideStatusBar(readerCtx), isHideNavBar(readerCtx), isOverlayVisible);
+        applyReaderBackgroundAndTheme(readerCtx, this.currentPalette);
         updateReaderContentPadding();
 
         if (topBarController != null) {
@@ -2147,6 +2643,113 @@ public class ReaderActivity extends AppCompatActivity implements Themable {
         if (kudosController != null && this.currentPalette != null) {
             kudosController.applyTheme(this.currentPalette);
         }
+    }
+
+    @Nullable
+    private Boolean resolveEffectiveLightStatusBar() {
+        if (isOverlayVisible && currentPalette != null) {
+            return !ThemePalette.calculateIsDark(currentPalette.barBg);
+        }
+        return activeContentLightStatusBar;
+    }
+
+    private void applyReaderBackgroundAndTheme(@NonNull SettingContext readerCtx,
+                                               @Nullable ReaderThemePalette palette) {
+        if (palette == null) return;
+        View rootLayout = findViewById(R.id.reader_root_layout);
+        String rawBg = (settingsManager != null)
+                ? settingsManager.get(SettingKey.READER_BG_IMAGE, String.class, readerCtx, "")
+                : "";
+        String bgFile = rawBg != null ? rawBg.trim() : "";
+        int overlayAlpha = (settingsManager != null)
+                ? Math.max(0, Math.min(90, settingsManager.get(SettingKey.READER_BG_OVERLAY_ALPHA, Integer.class, readerCtx, 0)))
+                : 0;
+        boolean transparentStatusBar = !isOverlayVisible && isTransparentStatusBar(readerCtx);
+        updateStatusBarBgStrip(readerCtx, palette);
+
+        boolean hasBg = ReaderBackgroundManager.hasBackground(bgFile);
+        activeBgImageKey = bgFile;
+
+        if (!hasBg) {
+            activeContentLightStatusBar = null;
+            if (ivReaderBgImage != null) {
+                ivReaderBgImage.setImageDrawable(null);
+                ivReaderBgImage.setVisibility(View.GONE);
+            }
+            if (viewReaderBgOverlay != null) {
+                viewReaderBgOverlay.setVisibility(View.GONE);
+            }
+            if (contentController != null) {
+                contentController.applyTheme(palette, false, null, 0);
+            }
+            ReaderThemeHelper.applyThemeStyling(this, settingsManager, rootLayout, palette, transparentStatusBar, resolveEffectiveLightStatusBar());
+            return;
+        }
+
+        int alphaByte = Math.round(overlayAlpha * 255.0f / 100.0f);
+        int bgOverlayColor = ColorUtils.setAlphaComponent(palette.paperBase, alphaByte);
+        if (viewReaderBgOverlay != null) {
+            viewReaderBgOverlay.setBackgroundColor(bgOverlayColor);
+            viewReaderBgOverlay.setVisibility(alphaByte > 0 ? View.VISIBLE : View.GONE);
+        }
+
+        int screenW = Math.max(720, getResources().getDisplayMetrics().widthPixels);
+        int screenH = Math.max(1280, getResources().getDisplayMetrics().heightPixels);
+        ReaderBackgroundManager bgManager = ReaderBackgroundManager.getInstance(this);
+        ReaderBackgroundManager.LoadedBackground cached = bgManager.getCachedBackground(bgFile, screenW, screenH);
+        if (cached != null) {
+            applyLoadedReaderBackground(cached, palette, overlayAlpha, rootLayout, transparentStatusBar);
+            return;
+        }
+
+        activeContentLightStatusBar = null;
+        if (contentController != null) {
+            contentController.applyTheme(palette, true, null, bgOverlayColor);
+        }
+        ReaderThemeHelper.applyThemeStyling(this, settingsManager, rootLayout, palette, transparentStatusBar, resolveEffectiveLightStatusBar());
+
+        bgManager.loadBackgroundAsync(bgFile, screenW, screenH, loaded -> {
+            if (isDestroyed() || isFinishing() || !bgFile.equals(activeBgImageKey)) {
+                return;
+            }
+            ReaderThemePalette latestPalette = this.currentPalette != null ? this.currentPalette : palette;
+            boolean latestTransparent = !isOverlayVisible && isTransparentStatusBar(getReaderSettingContext());
+            if (loaded != null) {
+                applyLoadedReaderBackground(loaded, latestPalette, overlayAlpha, rootLayout, latestTransparent);
+            } else {
+                activeContentLightStatusBar = null;
+                if (ivReaderBgImage != null) {
+                    ivReaderBgImage.setImageDrawable(null);
+                    ivReaderBgImage.setVisibility(View.GONE);
+                }
+                if (viewReaderBgOverlay != null) {
+                    viewReaderBgOverlay.setVisibility(View.GONE);
+                }
+                if (contentController != null) {
+                    contentController.applyTheme(latestPalette, false, null, 0);
+                }
+                ReaderThemeHelper.applyThemeStyling(this, settingsManager, rootLayout, latestPalette, latestTransparent, resolveEffectiveLightStatusBar());
+            }
+        });
+    }
+
+    private void applyLoadedReaderBackground(@NonNull ReaderBackgroundManager.LoadedBackground loaded,
+                                             @NonNull ReaderThemePalette palette,
+                                             int overlayAlphaPercent,
+                                             @Nullable View rootLayout,
+                                             boolean transparentStatusBar) {
+        if (ivReaderBgImage != null) {
+            ivReaderBgImage.setImageBitmap(loaded.bitmap);
+            ivReaderBgImage.setVisibility(View.VISIBLE);
+        }
+        int blendedTop = ColorUtils.blendARGB(loaded.topAvgColor, palette.paperBase, overlayAlphaPercent / 100.0f);
+        activeContentLightStatusBar = !ThemePalette.calculateIsDark(blendedTop);
+        int overlayAlphaByte = Math.round(overlayAlphaPercent * 255.0f / 100.0f);
+        int bgOverlayColor = ColorUtils.setAlphaComponent(palette.paperBase, overlayAlphaByte);
+        if (contentController != null) {
+            contentController.applyTheme(palette, true, loaded.bitmap, bgOverlayColor);
+        }
+        ReaderThemeHelper.applyThemeStyling(this, settingsManager, rootLayout, palette, transparentStatusBar, resolveEffectiveLightStatusBar());
     }
 
     public ReaderKudosController getKudosController() {

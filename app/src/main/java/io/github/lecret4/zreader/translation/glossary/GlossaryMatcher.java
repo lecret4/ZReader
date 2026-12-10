@@ -465,7 +465,7 @@ public final class GlossaryMatcher {
             return "";
         }
         StringBuilder sb = new StringBuilder();
-        android.content.Context ctx = io.github.lecret4.zreader.util.AppServices.getAppContext();
+        android.content.Context ctx = io.github.lecret4.zreader.util.AppServices.getLocalizedAppContext();
         if (ctx != null) {
             sb.append(ctx.getString(io.github.lecret4.zreader.R.string.prompt_glossary_header)).append('\n');
             sb.append(ctx.getString(io.github.lecret4.zreader.R.string.prompt_glossary_instruction));

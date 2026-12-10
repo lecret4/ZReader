@@ -9,7 +9,11 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
 import io.github.lecret4.zreader.reader.data.Chapter;
+import io.github.lecret4.zreader.storage.db.Ao3CacheTier;
+import io.github.lecret4.zreader.storage.db.Ao3NetworkCacheBackend;
+import io.github.lecret4.zreader.storage.db.Ao3NetworkCacheDbHelper;
 import io.github.lecret4.zreader.storage.db.ChapterCacheDbHelper;
+import io.github.lecret4.zreader.storage.db.InMemoryAo3NetworkCacheBackend;
 import io.github.lecret4.zreader.storage.db.TranslationDbHelper;
 import io.github.lecret4.zreader.storage.file.JsonFileStore;
 import io.github.lecret4.zreader.storage.mlkit.MlKitModelStorageHelper;
@@ -57,8 +61,14 @@ public class StorageManager implements IStorageService {
     public static final String FILE_PROGRESS_JSON = "reading_progress.json";
     public static final String FILE_FOOTPRINTS_JSON = "footprints.json";
     public static final String FILE_LATER_KUDOS_JSON = "later_kudos.json";
+    public static final String FILE_AO3_FILTER_HISTORY_JSON = "ao3_filter_history.json";
+    public static final String FILE_AO3_FILTER_FAVORITES_JSON = "ao3_filter_favorites.json";
+    public static final String FILE_AO3_FILTER_LAYOUT_JSON = "ao3_filter_layout.json";
     public static final String FILE_GLOSSARY_JSON = "glossary.json";
+    public static final String FILE_CUSTOM_FONTS_JSON = "custom_fonts.json";
     public static final String FILE_AO3_CACHE_JSON = "ao3_page_cache.json";
+    public static final String DIR_FONTS = "fonts";
+    public static final String DIR_BACKGROUNDS = "backgrounds";
 
     private static final long WORK_DEDUP_WINDOW_MS = 24L * 60L * 60L * 1000L;
 
@@ -75,6 +85,8 @@ public class StorageManager implements IStorageService {
     private ChapterCacheDbHelper chapterDb;
     @Nullable
     private TranslationDbHelper translationDb;
+    @Nullable
+    private Ao3NetworkCacheBackend networkCacheBackend;
     private final WebKitStorageHelper webKitHelper = new WebKitStorageHelper();
     @Nullable
     private MlKitModelStorageHelper mlKitHelper;
@@ -154,6 +166,11 @@ public class StorageManager implements IStorageService {
         this.preferencesStore = new PreferencesStore(prefsBackend);
         this.worksFileStore = new WorksFileStore(null, testFilesDir, explicitWorksDir);
         this.mlKitHelper = new MlKitModelStorageHelper(null);
+        this.networkCacheBackend = new InMemoryAo3NetworkCacheBackend();
+    }
+
+    public void setNetworkCacheBackendForTesting(@Nullable Ao3NetworkCacheBackend backend) {
+        this.networkCacheBackend = backend;
     }
 
     private void attachAndroidContext(@Nullable Context context) {
@@ -171,6 +188,9 @@ public class StorageManager implements IStorageService {
         }
         if (this.translationDb == null) {
             this.translationDb = TranslationDbHelper.getInstance(this.appContext);
+        }
+        if (this.networkCacheBackend == null) {
+            this.networkCacheBackend = Ao3NetworkCacheDbHelper.getInstance(this.appContext);
         }
     }
 
@@ -270,6 +290,66 @@ public class StorageManager implements IStorageService {
 
     @Nullable
     @Override
+    public String loadAo3FilterHistoryJson() {
+        return jsonFileStore != null ? jsonFileStore.readUtf8(FILE_AO3_FILTER_HISTORY_JSON) : null;
+    }
+
+    @Override
+    public void saveAo3FilterHistoryJsonSync(@NonNull String json) {
+        if (jsonFileStore != null) {
+            jsonFileStore.writeUtf8Sync(FILE_AO3_FILTER_HISTORY_JSON, json);
+        }
+    }
+
+    @Override
+    public void saveAo3FilterHistoryJsonAsync(@NonNull String json) {
+        if (jsonFileStore != null) {
+            jsonFileStore.writeUtf8Async(FILE_AO3_FILTER_HISTORY_JSON, json);
+        }
+    }
+
+    @Nullable
+    @Override
+    public String loadAo3FilterFavoritesJson() {
+        return jsonFileStore != null ? jsonFileStore.readUtf8(FILE_AO3_FILTER_FAVORITES_JSON) : null;
+    }
+
+    @Override
+    public void saveAo3FilterFavoritesJsonSync(@NonNull String json) {
+        if (jsonFileStore != null) {
+            jsonFileStore.writeUtf8Sync(FILE_AO3_FILTER_FAVORITES_JSON, json);
+        }
+    }
+
+    @Override
+    public void saveAo3FilterFavoritesJsonAsync(@NonNull String json) {
+        if (jsonFileStore != null) {
+            jsonFileStore.writeUtf8Async(FILE_AO3_FILTER_FAVORITES_JSON, json);
+        }
+    }
+
+    @Nullable
+    @Override
+    public String loadAo3FilterLayoutJson() {
+        return jsonFileStore != null ? jsonFileStore.readUtf8(FILE_AO3_FILTER_LAYOUT_JSON) : null;
+    }
+
+    @Override
+    public void saveAo3FilterLayoutJsonSync(@NonNull String json) {
+        if (jsonFileStore != null) {
+            jsonFileStore.writeUtf8Sync(FILE_AO3_FILTER_LAYOUT_JSON, json);
+        }
+    }
+
+    @Override
+    public void saveAo3FilterLayoutJsonAsync(@NonNull String json) {
+        if (jsonFileStore != null) {
+            jsonFileStore.writeUtf8Async(FILE_AO3_FILTER_LAYOUT_JSON, json);
+        }
+    }
+
+    @Nullable
+    @Override
     public String loadGlossaryJson() {
         return jsonFileStore != null ? jsonFileStore.readUtf8(FILE_GLOSSARY_JSON) : null;
     }
@@ -285,6 +365,26 @@ public class StorageManager implements IStorageService {
     public void saveGlossaryJsonAsync(@NonNull String json) {
         if (jsonFileStore != null) {
             jsonFileStore.writeUtf8Async(FILE_GLOSSARY_JSON, json);
+        }
+    }
+
+    @Nullable
+    @Override
+    public String loadCustomFontsJson() {
+        return jsonFileStore != null ? jsonFileStore.readUtf8(FILE_CUSTOM_FONTS_JSON) : null;
+    }
+
+    @Override
+    public void saveCustomFontsJsonSync(@NonNull String json) {
+        if (jsonFileStore != null) {
+            jsonFileStore.writeUtf8Sync(FILE_CUSTOM_FONTS_JSON, json);
+        }
+    }
+
+    @Override
+    public void saveCustomFontsJsonAsync(@NonNull String json) {
+        if (jsonFileStore != null) {
+            jsonFileStore.writeUtf8Async(FILE_CUSTOM_FONTS_JSON, json);
         }
     }
 
@@ -427,6 +527,11 @@ public class StorageManager implements IStorageService {
         preferencesStore.saveGlobalSettings(entries, sync);
     }
 
+    @Override
+    public void patchGlobalSettings(@NonNull Map<String, Object> toPut, @NonNull Collection<String> toRemove, boolean sync) {
+        preferencesStore.patchGlobalSettings(toPut, toRemove, sync);
+    }
+
     @NonNull
     @Override
     public Map<String, Object> loadWorkInfoSettings() {
@@ -436,6 +541,11 @@ public class StorageManager implements IStorageService {
     @Override
     public void saveWorkInfoSettings(@NonNull Map<String, Object> entries, boolean sync) {
         preferencesStore.saveWorkInfoSettings(entries, sync);
+    }
+
+    @Override
+    public void patchWorkInfoSettings(@NonNull Map<String, Object> toPut, @NonNull Collection<String> toRemove, boolean sync) {
+        preferencesStore.patchWorkInfoSettings(toPut, toRemove, sync);
     }
 
     @Override
@@ -452,6 +562,11 @@ public class StorageManager implements IStorageService {
     @Override
     public void saveShelfSettings(@NonNull String shelfId, @NonNull Map<String, Object> entries, boolean sync) {
         preferencesStore.saveShelfSettings(shelfId, entries, sync);
+    }
+
+    @Override
+    public void patchShelfSettings(@NonNull String shelfId, @NonNull Map<String, Object> toPut, @NonNull Collection<String> toRemove, boolean sync) {
+        preferencesStore.patchShelfSettings(shelfId, toPut, toRemove, sync);
     }
 
     @Override
@@ -477,6 +592,11 @@ public class StorageManager implements IStorageService {
     }
 
     @Override
+    public void patchBookSettings(@NonNull String bookUri, @NonNull Map<String, Object> toPut, @NonNull Collection<String> toRemove, boolean sync) {
+        preferencesStore.patchBookSettings(bookUri, toPut, toRemove, sync);
+    }
+
+    @Override
     public boolean deleteBookSettingsFile(@NonNull String bookUri) {
         return preferencesStore.deleteBookSettingsFile(bookUri);
     }
@@ -498,6 +618,29 @@ public class StorageManager implements IStorageService {
     @Override
     public void saveSettingsSplitRatio(float ratio) {
         preferencesStore.saveSettingsSplitRatio(ratio);
+    }
+
+    @Override
+    public void clearSettingValueAcrossOverrides(@NonNull Collection<String> prefKeys, @NonNull String targetValue) {
+        preferencesStore.clearSettingValueAcrossOverrides(prefKeys, targetValue);
+    }
+
+    @Override
+    public void clearAllSettingsStorage() {
+        preferencesStore.saveGlobalSettings(Collections.emptyMap(), true);
+        preferencesStore.deleteWorkInfoSettingsFile();
+        for (String shelfId : preferencesStore.listShelfOverrideIds()) {
+            preferencesStore.deleteShelfSettingsFile(shelfId);
+        }
+        for (String hash : preferencesStore.listBookOverrideHashes()) {
+            preferencesStore.deleteBookOverrideByHash(hash);
+        }
+    }
+
+    @NonNull
+    @Override
+    public Set<String> collectSettingValuesAcrossOverrides(@NonNull String prefKey) {
+        return preferencesStore.collectSettingValuesAcrossOverrides(prefKey);
     }
 
     // =========================================================================
@@ -597,9 +740,8 @@ public class StorageManager implements IStorageService {
     @Override
     public void syncCookiesToWebKit(@NonNull String domain,
                                     @NonNull List<String> activeCookieHeaders,
-                                    @NonNull Set<String> activeCookieNamesLower,
                                     @NonNull Collection<String> knownCookieNames) {
-        webKitHelper.syncCookiesToWebKit(domain, activeCookieHeaders, activeCookieNamesLower, knownCookieNames);
+        webKitHelper.syncCookiesToWebKit(domain, activeCookieHeaders, knownCookieNames);
     }
 
     @Override
@@ -771,6 +913,12 @@ public class StorageManager implements IStorageService {
     }
 
     @Override
+    public int clearTranslationsForWorkIdsAndGlobalTextsSync(@NonNull Collection<String> workIds,
+                                                             @Nullable Collection<String> globalSourceTexts) {
+        return translationDb != null ? translationDb.clearForWorkIdsAndGlobalTextsSync(workIds, globalSourceTexts) : 0;
+    }
+
+    @Override
     public int clearAllTranslationsSync() {
         return translationDb != null ? translationDb.clearAllSync() : 0;
     }
@@ -783,6 +931,79 @@ public class StorageManager implements IStorageService {
     @Override
     public long getTranslationCacheSizeBytes() {
         return translationDb != null ? translationDb.getDatabaseSizeBytes() : 0L;
+    }
+
+    @Nullable
+    @Override
+    public String getNetworkResponse(@NonNull String sessionScope,
+                                     @NonNull String canonicalUrl,
+                                     int shortTtlMinutes,
+                                     int longTtlMinutes) {
+        if (networkCacheBackend == null) {
+            return null;
+        }
+        String cacheKey = Ao3NetworkCacheDbHelper.computeCacheKey(sessionScope, canonicalUrl);
+        return networkCacheBackend.getCachedResponse(cacheKey, shortTtlMinutes, longTtlMinutes);
+    }
+
+    @Override
+    public void putNetworkResponse(@NonNull String sessionScope,
+                                   @NonNull String endpointGroup,
+                                   @Nullable String workId,
+                                   @NonNull String canonicalUrl,
+                                   @NonNull Ao3CacheTier tier,
+                                   @NonNull String responseBody,
+                                   int maxCacheSizeMb) {
+        if (networkCacheBackend == null) {
+            return;
+        }
+        String cacheKey = Ao3NetworkCacheDbHelper.computeCacheKey(sessionScope, canonicalUrl);
+        networkCacheBackend.putCachedResponse(
+                cacheKey,
+                sessionScope,
+                endpointGroup,
+                workId,
+                canonicalUrl,
+                tier,
+                responseBody,
+                maxCacheSizeMb
+        );
+    }
+
+    @Override
+    public void invalidateNetworkResponseForWorkEndpoint(@NonNull String workId, @NonNull String endpointGroup) {
+        if (networkCacheBackend != null) {
+            networkCacheBackend.invalidateWorkEndpoint(workId, endpointGroup);
+        }
+    }
+
+    @Override
+    public void clearNetworkResponsesForSession(@NonNull String sessionScope) {
+        if (networkCacheBackend != null) {
+            networkCacheBackend.clearSessionScope(sessionScope);
+        }
+    }
+
+    @Override
+    public void checkAndTrimNetworkCache(int maxCacheSizeMb) {
+        if (networkCacheBackend != null) {
+            networkCacheBackend.checkAndTrimCache(maxCacheSizeMb);
+        }
+    }
+
+    @Override
+    public int clearAllNetworkCacheSync() {
+        return networkCacheBackend != null ? networkCacheBackend.clearAllSync() : 0;
+    }
+
+    @Override
+    public long getNetworkCacheCount() {
+        return networkCacheBackend != null ? networkCacheBackend.getCacheCount() : 0L;
+    }
+
+    @Override
+    public long getNetworkCacheSizeBytes() {
+        return networkCacheBackend != null ? networkCacheBackend.getDatabaseSizeBytes() : 0L;
     }
 
     // =========================================================================
@@ -841,8 +1062,13 @@ public class StorageManager implements IStorageService {
     }
 
     @Override
-    public void takePersistableUriPermission(@Nullable Uri uri, int modeFlags) {
-        worksFileStore.takePersistableUriPermission(uri, modeFlags);
+    public boolean hasPersistedReadUriPermission(@Nullable Uri uri) {
+        return worksFileStore.hasPersistedReadUriPermission(uri);
+    }
+
+    @Override
+    public boolean takePersistableUriPermission(@Nullable Uri uri, int modeFlags) {
+        return worksFileStore.takePersistableUriPermission(uri, modeFlags);
     }
 
     @Override
@@ -862,6 +1088,135 @@ public class StorageManager implements IStorageService {
         }
         final Set<String> snapshot = new HashSet<>(validPairDirNames);
         backgroundExecutor.execute(() -> mlKitHelper.cleanupOrphanedModelDirs(snapshot));
+    }
+
+    // =========================================================================
+    // 6.5 自定义字体物理文件管理
+    // =========================================================================
+
+    @Nullable
+    @Override
+    public File getFontsDirectory() {
+        return getSubDirectory(DIR_FONTS);
+    }
+
+    @Nullable
+    @Override
+    public File getCustomFontFile(@NonNull String fileName) {
+        return getManagedFile(getFontsDirectory(), fileName);
+    }
+
+    @NonNull
+    @Override
+    public File writeCustomFontStreamAtomically(@NonNull String fileName, @NonNull InputStream input) throws IOException {
+        return writeStreamToDirectoryAtomically(getFontsDirectory(), fileName, input, "font");
+    }
+
+    @Override
+    public boolean deleteCustomFontFile(@NonNull String fileName) {
+        return deleteManagedFile(getCustomFontFile(fileName));
+    }
+
+    @Nullable
+    @Override
+    public File getBackgroundsDirectory() {
+        return getSubDirectory(DIR_BACKGROUNDS);
+    }
+
+    @Nullable
+    @Override
+    public File getCustomBackgroundFile(@NonNull String fileName) {
+        return getManagedFile(getBackgroundsDirectory(), fileName);
+    }
+
+    @NonNull
+    @Override
+    public File writeCustomBackgroundStreamAtomically(@NonNull String fileName, @NonNull InputStream input) throws IOException {
+        return writeStreamToDirectoryAtomically(getBackgroundsDirectory(), fileName, input, "background");
+    }
+
+    @Override
+    public boolean deleteCustomBackgroundFile(@NonNull String fileName) {
+        return deleteManagedFile(getCustomBackgroundFile(fileName));
+    }
+
+    @Nullable
+    private File getSubDirectory(@NonNull String dirName) {
+        if (filesDir == null) {
+            return null;
+        }
+        File dir = new File(filesDir, dirName);
+        if (!dir.exists()) {
+            dir.mkdirs();
+        }
+        return dir;
+    }
+
+    @Nullable
+    private static File getManagedFile(@Nullable File dir, @Nullable String fileName) {
+        String safeName = sanitizeManagedFileName(fileName);
+        if (dir == null || safeName == null) {
+            return null;
+        }
+        return new File(dir, safeName);
+    }
+
+    private static boolean deleteManagedFile(@Nullable File target) {
+        if (target == null || !target.exists()) {
+            return false;
+        }
+        return target.delete();
+    }
+
+    @NonNull
+    private static File writeStreamToDirectoryAtomically(@Nullable File dir,
+                                                         @NonNull String fileName,
+                                                         @NonNull InputStream input,
+                                                         @NonNull String label) throws IOException {
+        String safeName = sanitizeManagedFileName(fileName);
+        if (dir == null || safeName == null) {
+            throw new IOException("Invalid " + label + " directory or file name");
+        }
+        if (!dir.exists() && !dir.mkdirs()) {
+            throw new IOException("Failed to create " + label + " directory");
+        }
+        File targetFile = new File(dir, safeName);
+        File tempFile = new File(dir, "." + safeName + ".tmp");
+        try {
+            try (java.io.FileOutputStream fos = new java.io.FileOutputStream(tempFile)) {
+                byte[] buf = new byte[16384];
+                int len;
+                while ((len = input.read(buf)) != -1) {
+                    fos.write(buf, 0, len);
+                }
+                fos.flush();
+                try {
+                    fos.getFD().sync();
+                } catch (Throwable ignored) {
+                }
+            }
+            if (!tempFile.renameTo(targetFile)) {
+                if (targetFile.exists() && targetFile.delete() && tempFile.renameTo(targetFile)) {
+                    return targetFile;
+                }
+                throw new IOException("Failed to commit " + label + " file: " + safeName);
+            }
+            return targetFile;
+        } finally {
+            if (tempFile.exists()) {
+                tempFile.delete();
+            }
+        }
+    }
+
+    @Nullable
+    private static String sanitizeManagedFileName(@Nullable String fileName) {
+        if (fileName == null) return null;
+        String trimmed = fileName.trim();
+        if (trimmed.isEmpty() || trimmed.contains("/") || trimmed.contains("\\") || trimmed.contains("..")) {
+            return null;
+        }
+        return trimmed;
     }
 
     // =========================================================================
@@ -1021,8 +1376,10 @@ public class StorageManager implements IStorageService {
         preferencesStore.pruneExpiredWorkHits(expireBeforeMs);
         preferencesStore.pruneExpiredWorkKudos(expireBeforeMs);
 
-        // 6. 清理 filesDir 与 works/ 中遗留的半途 *.tmp 临时文件
+        // 6. 清理 filesDir、fonts/、backgrounds/ 与 works/ 中遗留的半途 *.tmp 临时文件
         JsonFileStore.cleanupStrayTempFiles(filesDir);
+        JsonFileStore.cleanupStrayTempFiles(getFontsDirectory());
+        JsonFileStore.cleanupStrayTempFiles(getBackgroundsDirectory());
         worksFileStore.cleanupStrayTempFiles();
     }
 

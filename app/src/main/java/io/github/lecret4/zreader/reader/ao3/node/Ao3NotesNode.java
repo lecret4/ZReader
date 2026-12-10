@@ -173,22 +173,43 @@ public class Ao3NotesNode extends Ao3Node {
         return getText().toString();
     }
 
+    public boolean isFilteredOut(@NonNull Ao3TypographyStyler styler) {
+        return styler.notesFilterMeaningless && isMeaninglessNote(getText());
+    }
+
+    @NonNull
+    public String getEffectiveQuoteTitle(@NonNull Ao3TypographyStyler styler, boolean isTranslationActive) {
+        boolean notesEnabled = isTranslationActive && styler.notesEnabled;
+        return (translationData != null && notesEnabled) ? translationData.getQuoteTitle() : originalData.getQuoteTitle();
+    }
+
+    @NonNull
+    public List<Ao3QuoteHelper.QuoteItem> buildQuoteItems(@NonNull Ao3TypographyStyler styler, boolean isTranslationActive) {
+        List<CharSequence> origParas = originalData.getAllParagraphs();
+        List<CharSequence> transParas = (translationData != null) ? translationData.getAllParagraphs() : Collections.emptyList();
+        return Ao3QuoteHelper.buildItems(
+                this,
+                origParas,
+                transParas,
+                styler.notesEnabled,
+                isTranslationActive,
+                styler.notesBilingual,
+                true,
+                styler
+        );
+    }
+
     @Override
-    public void onBindViewHolder(Ao3ViewHolder rawHolder, SettingManager settings,
-                                 @Nullable SettingContext settingCtx,
-                                 PlainTextRenderEngine.OnChapterActionListener listener,
+    public void onBindViewHolder(Ao3ViewHolder rawHolder,
+                                 @NonNull Ao3TypographyStyler styler,
+                                 @Nullable PlainTextRenderEngine.OnChapterActionListener listener,
                                  boolean hasNextBodyNode,
                                  boolean isTranslationActive) {
         if (!(rawHolder instanceof Ao3QuoteViewHolder)) return;
         Ao3QuoteViewHolder holder = (Ao3QuoteViewHolder) rawHolder;
 
-        Context context = holder.itemView.getContext();
-        Ao3TypographyStyler styler = Ao3TypographyStyler.from(holder.itemView, settings, settingCtx);
-
         // 1. 无意义内容过滤判断
-        boolean filterMeaningless = (settings != null) && Boolean.TRUE.equals(
-                settings.get(SettingKey.AO3_NOTES_FILTER_MEANINGLESS, Boolean.class, settingCtx, false));
-        if (filterMeaningless && isMeaninglessNote(getText())) {
+        if (isFilteredOut(styler)) {
             // 启用过滤且无意义：整个节点完全隐藏且尺寸为 0，不占任何空间
             holder.clearSpinners();
             if (holder.layoutQuoteParagraphs != null) {
@@ -217,195 +238,23 @@ public class Ao3NotesNode extends Ao3Node {
         }
         holder.itemView.setLayoutParams(lp);
 
-        // 2. 根据节点类型应用不同的内边距
-        if (getNodeType() == Ao3NodeType.PREFACE_NOTES) {
-            styler.setPaddingDp(holder.itemView, 12, 16);
-        } else {
-            int padBottom = hasNextBodyNode ? styler.paraGapPx : styler.dpToPx(14);
-            styler.setPaddingPx(holder.itemView, styler.dpToPx(10), padBottom);
-        }
+        int padTop = (getNodeType() == Ao3NodeType.PREFACE_NOTES) ? styler.dpToPx(12) : styler.dpToPx(10);
+        int padBottom = (getNodeType() == Ao3NodeType.PREFACE_NOTES)
+                ? styler.dpToPx(16)
+                : (hasNextBodyNode ? styler.paraGapPx : styler.dpToPx(14));
 
-        // 3. 标题显隐（仅控制未过滤节点之标题）与样式
-        boolean hideHeader = (settings != null) && Boolean.TRUE.equals(
-                settings.get(SettingKey.AO3_NOTES_HIDE_HEADER, Boolean.class, settingCtx, false));
-        boolean notesEnabled = isTranslationActive && TranslationUtils.isPartEnabled(settings, settingCtx, "author_notes");
-        String quoteTitle = (translationData != null && notesEnabled) ? translationData.getQuoteTitle() : originalData.getQuoteTitle();
-
-        if (holder.tvQuoteTitle != null) {
-            if (hideHeader) {
-                holder.tvQuoteTitle.setVisibility(View.GONE);
-            } else {
-                holder.tvQuoteTitle.setVisibility(View.VISIBLE);
-                styler.applyQuoteTitleTypography(holder.tvQuoteTitle, styler.palette.accentPrimary, quoteTitle, listener);
-            }
-        }
-
-        if (holder.viewQuoteBar != null) {
-            holder.viewQuoteBar.setBackgroundColor(styler.palette.accentPrimary);
-        }
-
-        // 4. 正文段落及 notice 渲染
-        if (holder.layoutQuoteParagraphs != null) {
-            holder.clearSpinners();
-            holder.layoutQuoteParagraphs.removeAllViews();
-
-            boolean bilingual = (settings != null) && Boolean.TRUE.equals(
-                    settings.get(SettingKey.AO3_NOTES_PRESENTATION, Boolean.class, settingCtx, false));
-            boolean byParagraph = true;
-            boolean isTranslating = notesEnabled && isTranslationActive && isTranslating();
-            boolean isError = notesEnabled && isTranslationActive && isError();
-
-            List<CharSequence> origParas = originalData.getAllParagraphs();
-            List<CharSequence> transParas = (translationData != null) ? translationData.getAllParagraphs() : Collections.emptyList();
-            boolean hasTrans = notesEnabled && translationData != null && !translationData.isEmpty();
-            int retainedMask = SimpleStyleCodec.resolveReaderRetainedMask(settings, settingCtx);
-
-            int spinnerSizePx = (int) (13f * styler.density + 0.5f);
-            int spinnerTopGap = (int) (styler.paraGapPx * 0.4f);
-
-            if (isTranslating) {
-                if (bilingual) {
-                    for (int i = 0; i < origParas.size(); i++) {
-                        TextView tvOrig = styler.createQuoteParagraphTextView(context, styler.renderOriginalText(origParas.get(i)), false, listener);
-                        LinearLayout.LayoutParams lpOrig = new LinearLayout.LayoutParams(
-                                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-                        lpOrig.bottomMargin = spinnerTopGap;
-                        tvOrig.setLayoutParams(lpOrig);
-                        holder.layoutQuoteParagraphs.addView(tvOrig);
-
-                        CharSequence tText = i < transParas.size() ? transParas.get(i) : null;
-                        if (Ao3Node.Data.hasValidTranslation(tText)) {
-                            TextView tvTrans = styler.createQuoteParagraphTextView(context, styler.renderTranslatedText(tText, retainedMask), true, listener);
-                            LinearLayout.LayoutParams lpTrans = new LinearLayout.LayoutParams(
-                                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-                            if (i < origParas.size() - 1) lpTrans.bottomMargin = styler.paraGapPx;
-                            tvTrans.setLayoutParams(lpTrans);
-                            holder.layoutQuoteParagraphs.addView(tvTrans);
-                        } else {
-                            Ao3SpinnerView spinnerView = new Ao3SpinnerView(context, styler.palette.accentPrimary, spinnerSizePx);
-                            LinearLayout.LayoutParams lpSpin = new LinearLayout.LayoutParams(
-                                    ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-                            if (i < origParas.size() - 1) lpSpin.bottomMargin = styler.paraGapPx;
-                            spinnerView.setLayoutParams(lpSpin);
-                            holder.layoutQuoteParagraphs.addView(spinnerView);
-                            holder.registerSpinner(spinnerView.getSpinnerDrawable(), spinnerView);
-                        }
-                    }
-                } else {
-                    for (int i = 0; i < origParas.size(); i++) {
-                        TextView tv = styler.createQuoteParagraphTextView(context, styler.renderOriginalText(origParas.get(i)), false, listener);
-                        LinearLayout.LayoutParams itemLp = new LinearLayout.LayoutParams(
-                                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-                        if (i < origParas.size() - 1) {
-                            itemLp.bottomMargin = styler.paraGapPx;
-                        } else {
-                            itemLp.bottomMargin = spinnerTopGap;
-                        }
-                        tv.setLayoutParams(itemLp);
-                        holder.layoutQuoteParagraphs.addView(tv);
-                    }
-                    Ao3SpinnerView spinnerView = new Ao3SpinnerView(context, styler.palette.accentPrimary, spinnerSizePx);
-                    LinearLayout.LayoutParams lpSpin = new LinearLayout.LayoutParams(
-                            ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-                    spinnerView.setLayoutParams(lpSpin);
-                    holder.layoutQuoteParagraphs.addView(spinnerView);
-                    holder.registerSpinner(spinnerView.getSpinnerDrawable(), spinnerView);
-                }
-            } else if (isError) {
-                // 翻译失败：展示完整原文，文末换行呈现精简错误描述与重试图标
-                for (int i = 0; i < origParas.size(); i++) {
-                    TextView tv = styler.createQuoteParagraphTextView(context, styler.renderOriginalText(origParas.get(i)), false, listener);
-                    LinearLayout.LayoutParams itemLp = new LinearLayout.LayoutParams(
-                            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-                    if (i < origParas.size() - 1) {
-                        itemLp.bottomMargin = styler.paraGapPx;
-                    } else {
-                        itemLp.bottomMargin = spinnerTopGap;
-                    }
-                    tv.setLayoutParams(itemLp);
-                    holder.layoutQuoteParagraphs.addView(tv);
-                }
-                TextView errorTv = Ao3ErrorWidget.createErrorLineView(context, styler, this, listener);
-                LinearLayout.LayoutParams lpErr = new LinearLayout.LayoutParams(
-                        ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-                errorTv.setLayoutParams(lpErr);
-                holder.layoutQuoteParagraphs.addView(errorTv);
-            } else if (hasTrans) {
-                if (!bilingual) {
-                    for (int i = 0; i < transParas.size(); i++) {
-                        CharSequence tText = transParas.get(i);
-                        CharSequence displayText = Ao3Node.Data.hasValidTranslation(tText)
-                                ? styler.renderTranslatedText(tText, retainedMask)
-                                : (i < origParas.size() ? styler.renderOriginalText(origParas.get(i)) : "");
-                        TextView tv = styler.createQuoteParagraphTextView(context, displayText, false, listener);
-                        LinearLayout.LayoutParams itemLp = new LinearLayout.LayoutParams(
-                                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-                        if (i < transParas.size() - 1) itemLp.bottomMargin = styler.paraGapPx;
-                        tv.setLayoutParams(itemLp);
-                        holder.layoutQuoteParagraphs.addView(tv);
-                    }
-                } else if (byParagraph) {
-                    int maxCount = Math.max(origParas.size(), transParas.size());
-                    for (int i = 0; i < maxCount; i++) {
-                        CharSequence oText = i < origParas.size() ? styler.renderOriginalText(origParas.get(i)) : "";
-                        CharSequence tText = i < transParas.size() ? transParas.get(i) : null;
-
-                        TextView tvOrig = styler.createQuoteParagraphTextView(context, oText, false, listener);
-                        LinearLayout.LayoutParams lpOrig = new LinearLayout.LayoutParams(
-                                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-                        lpOrig.bottomMargin = (int) (styler.paraGapPx * 0.4f);
-                        tvOrig.setLayoutParams(lpOrig);
-                        holder.layoutQuoteParagraphs.addView(tvOrig);
-
-                        if (Ao3Node.Data.hasValidTranslation(tText)) {
-                            TextView tvTrans = styler.createQuoteParagraphTextView(context, styler.renderTranslatedText(tText, retainedMask), true, listener);
-                            LinearLayout.LayoutParams lpTrans = new LinearLayout.LayoutParams(
-                                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-                            if (i < maxCount - 1) lpTrans.bottomMargin = styler.paraGapPx;
-                            tvTrans.setLayoutParams(lpTrans);
-                            holder.layoutQuoteParagraphs.addView(tvTrans);
-                        }
-                    }
-                } else {
-                    for (int i = 0; i < origParas.size(); i++) {
-                        TextView tv = styler.createQuoteParagraphTextView(context, styler.renderOriginalText(origParas.get(i)), false, listener);
-                        LinearLayout.LayoutParams itemLp = new LinearLayout.LayoutParams(
-                                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-                        itemLp.bottomMargin = styler.paraGapPx;
-                        tv.setLayoutParams(itemLp);
-                        holder.layoutQuoteParagraphs.addView(tv);
-                    }
-                    for (int i = 0; i < transParas.size(); i++) {
-                        CharSequence tText = transParas.get(i);
-                        if (Ao3Node.Data.hasValidTranslation(tText)) {
-                            TextView tv = styler.createQuoteParagraphTextView(context, styler.renderTranslatedText(tText, retainedMask), true, listener);
-                            LinearLayout.LayoutParams itemLp = new LinearLayout.LayoutParams(
-                                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-                            if (i < transParas.size() - 1) itemLp.bottomMargin = styler.paraGapPx;
-                            tv.setLayoutParams(itemLp);
-                            holder.layoutQuoteParagraphs.addView(tv);
-                        }
-                    }
-                }
-            } else {
-                for (int i = 0; i < origParas.size(); i++) {
-                    TextView tv = styler.createQuoteParagraphTextView(context, styler.renderOriginalText(origParas.get(i)), false, listener);
-                    LinearLayout.LayoutParams itemLp = new LinearLayout.LayoutParams(
-                            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-                    if (i < origParas.size() - 1) itemLp.bottomMargin = styler.paraGapPx;
-                    tv.setLayoutParams(itemLp);
-                    holder.layoutQuoteParagraphs.addView(tv);
-                }
-            }
-        }
-
-        if (holder.hasActiveSpinners()) {
-            holder.startSpinners();
-        } else {
-            holder.stopSpinners();
-        }
-
-        Ao3ViewHolder.setupTapAndSelection(holder.itemView, listener);
+        List<Ao3QuoteHelper.QuoteItem> items = buildQuoteItems(styler, isTranslationActive);
+        Ao3QuoteHelper.bindQuoteHolder(
+                holder,
+                this,
+                styler,
+                listener,
+                getEffectiveQuoteTitle(styler, isTranslationActive),
+                !styler.notesHideHeader,
+                padTop,
+                padBottom,
+                Ao3QuoteHelper.asFullSliceItems(items)
+        );
     }
 
     /**

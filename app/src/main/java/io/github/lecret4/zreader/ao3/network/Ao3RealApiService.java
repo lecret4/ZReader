@@ -14,10 +14,15 @@ import android.util.Log;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
+import io.github.lecret4.zreader.ao3.model.Ao3AuthorDetails;
+import io.github.lecret4.zreader.ao3.model.Ao3AuthorFandom;
+import io.github.lecret4.zreader.ao3.model.Ao3AuthorProfile;
+import io.github.lecret4.zreader.ao3.model.Ao3AuthorResult;
 import io.github.lecret4.zreader.ao3.model.Ao3ChapterEntry;
 import io.github.lecret4.zreader.ao3.model.Ao3CommentDraft;
 import io.github.lecret4.zreader.ao3.model.Ao3CommentPageResult;
 import io.github.lecret4.zreader.ao3.model.Ao3CommentResult;
+import io.github.lecret4.zreader.ao3.model.Ao3FilterCondition;
 import io.github.lecret4.zreader.ao3.model.Ao3FilterParams;
 import io.github.lecret4.zreader.ao3.model.Ao3KudosResult;
 import io.github.lecret4.zreader.ao3.model.Ao3Rating;
@@ -26,7 +31,6 @@ import io.github.lecret4.zreader.ao3.model.Ao3SearchResult;
 import io.github.lecret4.zreader.ao3.model.Ao3SeriesDetails;
 import io.github.lecret4.zreader.ao3.model.Ao3SeriesInfo;
 import io.github.lecret4.zreader.ao3.model.Ao3SeriesResult;
-import io.github.lecret4.zreader.ao3.model.Ao3Suggestion;
 import io.github.lecret4.zreader.ao3.model.Ao3Tag;
 import io.github.lecret4.zreader.ao3.model.Ao3WorkRemoteSnapshot;
 import io.github.lecret4.zreader.ao3.data.Ao3DataManager;
@@ -54,6 +58,7 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -72,6 +77,11 @@ import androidx.annotation.StringRes;
 
 import io.github.lecret4.zreader.R;
 import io.github.lecret4.zreader.common.text.UiText;
+import io.github.lecret4.zreader.settings.definition.SettingKey;
+import io.github.lecret4.zreader.settings.SettingManager;
+import io.github.lecret4.zreader.storage.IStorageService;
+import io.github.lecret4.zreader.storage.StorageManager;
+import io.github.lecret4.zreader.storage.db.Ao3CacheTier;
 import io.github.lecret4.zreader.util.AppServices;
 
 import okhttp3.ResponseBody;
@@ -127,6 +137,14 @@ public class Ao3RealApiService implements Ao3ApiService {
 
     private final Context context;
     private final Handler mainHandler;
+    @Nullable
+    private final String baseUrlOverride;
+    @Nullable
+    private final IStorageService explicitStorageService;
+    @Nullable
+    private final SettingManager explicitSettingManager;
+    @Nullable
+    private final String explicitSessionScope;
 
     private static Handler createSafeMainHandler() {
         try {
@@ -209,9 +227,7 @@ public class Ao3RealApiService implements Ao3ApiService {
     private final OkHttpClient httpClient;
     private final Ao3CookieManager cookieManager;
     private final AtomicReference<Call> activeSuggestionCall = new AtomicReference<>(null);
-    private final Map<String, List<Ao3ChapterEntry>> chapterCache = new ConcurrentHashMap<>();
     private final Map<String, CachedCsrfToken> csrfTokenCache = new ConcurrentHashMap<>();
-    private final Map<String, String> downloadUrlCache = new ConcurrentHashMap<>();
     private final Object kudosInFlightLock = new Object();
     @Nullable
     private String inFlightKudosWorkId = null;
@@ -228,16 +244,14 @@ public class Ao3RealApiService implements Ao3ApiService {
         }
     }
 
-    @Nullable
-    public List<Ao3ChapterEntry> getCachedChapterList(@NonNull String workId) {
-        return chapterCache.get(workId);
-    }
-
     public static String getUserAgent(Context context) {
         if (sUserAgent == null) {
+            if (context == null) {
+                return "Mozilla/5.0 (Linux; Android 14; Mobile) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Mobile Safari/537.36";
+            }
             try {
                 sUserAgent = android.webkit.WebSettings.getDefaultUserAgent(context);
-            } catch (Exception e) {
+            } catch (Throwable e) {
                 sUserAgent = "Mozilla/5.0 (Linux; Android 14; Mobile) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Mobile Safari/537.36";
             }
         }
@@ -266,11 +280,46 @@ public class Ao3RealApiService implements Ao3ApiService {
         this.cookieManager = null;
         this.httpClient = null;
         this.mainHandler = createSafeMainHandler();
+        this.baseUrlOverride = null;
+        this.explicitStorageService = null;
+        this.explicitSettingManager = null;
+        this.explicitSessionScope = null;
+    }
+
+    private Ao3RealApiService(@NonNull OkHttpClient httpClient,
+                              @NonNull IStorageService storageService,
+                              @Nullable SettingManager settingManager,
+                              @NonNull String baseUrlOverride,
+                              @Nullable String explicitSessionScope) {
+        this.context = null;
+        this.cookieManager = null;
+        this.httpClient = httpClient;
+        this.mainHandler = createSafeMainHandler();
+        String trimmedBase = baseUrlOverride.endsWith("/")
+                ? baseUrlOverride.substring(0, baseUrlOverride.length() - 1)
+                : baseUrlOverride;
+        this.baseUrlOverride = trimmedBase;
+        this.explicitStorageService = storageService;
+        this.explicitSettingManager = settingManager;
+        this.explicitSessionScope = explicitSessionScope;
+    }
+
+    @NonNull
+    public static Ao3RealApiService createForTesting(@NonNull OkHttpClient httpClient,
+                                                     @NonNull IStorageService storageService,
+                                                     @Nullable SettingManager settingManager,
+                                                     @NonNull String baseUrlOverride,
+                                                     @Nullable String sessionScope) {
+        return new Ao3RealApiService(httpClient, storageService, settingManager, baseUrlOverride, sessionScope);
     }
 
     private Ao3RealApiService(Context context) {
         this.context = context;
         this.mainHandler = createSafeMainHandler();
+        this.baseUrlOverride = null;
+        this.explicitStorageService = null;
+        this.explicitSettingManager = null;
+        this.explicitSessionScope = null;
         this.cookieManager = context != null ? Ao3CookieManager.getInstance(context) : null;
 
         this.httpClient = new OkHttpClient.Builder()
@@ -303,11 +352,137 @@ public class Ao3RealApiService implements Ao3ApiService {
     }
 
     @NonNull
+    private String getBaseUrl() {
+        return (baseUrlOverride != null && !baseUrlOverride.isEmpty()) ? baseUrlOverride : BASE_URL;
+    }
+
+    @NonNull
+    private String rewriteUrl(@NonNull String url) {
+        if (baseUrlOverride != null && !baseUrlOverride.isEmpty() && url.startsWith(BASE_URL)) {
+            return baseUrlOverride + url.substring(BASE_URL.length());
+        }
+        return url;
+    }
+
+    @NonNull
+    static String canonicalizeCacheKeyUrl(@NonNull String url) {
+        HttpUrl parsed = HttpUrl.parse(url);
+        if (parsed != null) {
+            String query = parsed.encodedQuery();
+            return (query != null && !query.isEmpty())
+                    ? parsed.encodedPath() + "?" + query
+                    : parsed.encodedPath();
+        }
+        int hashIdx = url.indexOf('#');
+        return hashIdx >= 0 ? url.substring(0, hashIdx) : url;
+    }
+
+    @Nullable
+    private IStorageService resolveStorageService() {
+        if (explicitStorageService != null) {
+            return explicitStorageService;
+        }
+        return context != null ? StorageManager.getInstance(context) : null;
+    }
+
+    @Nullable
+    private SettingManager resolveSettingManager() {
+        if (explicitSettingManager != null) {
+            return explicitSettingManager;
+        }
+        try {
+            return AppServices.getSettingManager();
+        } catch (Throwable ignored) {
+            return null;
+        }
+    }
+
+    @NonNull
+    private String resolveSessionScope(boolean sessionScoped) {
+        if (!sessionScoped) {
+            return "public";
+        }
+        if (explicitSessionScope != null && !explicitSessionScope.trim().isEmpty()) {
+            return explicitSessionScope.trim();
+        }
+        if (context == null) {
+            return "guest";
+        }
+        Ao3SessionManager sm = Ao3SessionManager.getInstance(context);
+        if (sm.isTemporaryGuestMode() || sm.isGuestSession() || !sm.isLoggedIn()) {
+            return "guest";
+        }
+        String username = sm.getCurrentUsername();
+        return (username != null && !username.trim().isEmpty())
+                ? "auth:" + username.trim().toLowerCase(Locale.ROOT)
+                : "auth:_logged_in";
+    }
+
+    @Nullable
+    private String readUnifiedCache(@NonNull String url, boolean sessionScoped) {
+        IStorageService storage = resolveStorageService();
+        if (storage == null) {
+            return null;
+        }
+        SettingManager sm = resolveSettingManager();
+        int shortTtl = sm != null
+                ? Math.max(0, sm.get(SettingKey.AO3_CACHE_SHORT_TTL_MINUTES, Integer.class, Ao3CacheTier.DEFAULT_SHORT_TTL_MINUTES))
+                : Ao3CacheTier.DEFAULT_SHORT_TTL_MINUTES;
+        int longTtl = sm != null
+                ? Math.max(0, sm.get(SettingKey.AO3_CACHE_LONG_TTL_MINUTES, Integer.class, Ao3CacheTier.DEFAULT_LONG_TTL_MINUTES))
+                : Ao3CacheTier.DEFAULT_LONG_TTL_MINUTES;
+        return storage.getNetworkResponse(resolveSessionScope(sessionScoped), canonicalizeCacheKeyUrl(url), shortTtl, longTtl);
+    }
+
+    private void writeUnifiedCache(@NonNull String url,
+                                   boolean sessionScoped,
+                                   @NonNull String endpointGroup,
+                                   @Nullable String workId,
+                                   @NonNull Ao3CacheTier tier,
+                                   @Nullable String responseBody) {
+        if (responseBody == null || responseBody.isEmpty()) {
+            return;
+        }
+        IStorageService storage = resolveStorageService();
+        if (storage == null) {
+            return;
+        }
+        SettingManager sm = resolveSettingManager();
+        int maxCacheMb = sm != null
+                ? Math.max(Ao3CacheTier.MIN_CACHE_SIZE_MB, sm.get(SettingKey.AO3_NETWORK_CACHE_SIZE_MB, Integer.class, Ao3CacheTier.DEFAULT_CACHE_SIZE_MB))
+                : Ao3CacheTier.DEFAULT_CACHE_SIZE_MB;
+        storage.putNetworkResponse(
+                resolveSessionScope(sessionScoped),
+                endpointGroup,
+                workId,
+                canonicalizeCacheKeyUrl(url),
+                tier,
+                responseBody,
+                maxCacheMb
+        );
+    }
+
+    private void invalidateWorkCommentsCache(@Nullable String workId) {
+        if (workId == null || workId.trim().isEmpty()) {
+            return;
+        }
+        IStorageService storage = resolveStorageService();
+        if (storage != null) {
+            storage.invalidateNetworkResponseForWorkEndpoint(workId.trim(), "comments");
+        }
+    }
+
+    private static boolean isLoginRedirect(@NonNull Response response) {
+        String path = response.request().url().encodedPath();
+        return path != null && path.contains("/users/login");
+    }
+
+    @NonNull
     private static String resolveRes(@Nullable Context ctx, @StringRes int resId, @NonNull String fallback, Object... args) {
         Context effective = ctx;
         if (effective == null) {
             try {
-                effective = AppServices.getAppContext();
+                effective = AppServices.getLocalizedAppContext();
             } catch (Throwable ignored) {}
         }
         if (effective != null) {
@@ -361,9 +536,9 @@ public class Ao3RealApiService implements Ao3ApiService {
     }
 
     @Override
-    public void getSuggestions(@NonNull String query, @NonNull String category, @NonNull Callback<List<Ao3Suggestion>> callback) {
+    public void getSuggestions(@NonNull String query, @NonNull String category, @NonNull Callback<List<Ao3FilterCondition>> callback) {
         String trimmed = query.trim();
-        if (trimmed.length() < 2) {
+        if (trimmed.isEmpty()) {
             postSuccess(callback, Collections.emptyList());
             return;
         }
@@ -373,21 +548,13 @@ public class Ao3RealApiService implements Ao3ApiService {
 
         new Thread(() -> {
             try {
-                // 速率限制门禁：严格保证相邻请求间隔与熔断拦截
-                Ao3RateLimiter.acquirePermit();
-
                 if ("all".equalsIgnoreCase(category) || category.isEmpty()) {
-                    List<Ao3Suggestion> charList = fetchTypeSuggestions("character", trimmed, 12);
-                    List<Ao3Suggestion> relList = fetchTypeSuggestions("relationship", trimmed, 12);
+                    List<Ao3FilterCondition> charList = fetchTypeSuggestions("character", trimmed, 12);
+                    List<Ao3FilterCondition> relList = fetchTypeSuggestions("relationship", trimmed, 12);
 
-                    List<Ao3Suggestion> resultList = new ArrayList<>();
-                    for (int i = 0; i < charList.size() && resultList.size() < 6; i++) {
-                        resultList.add(charList.get(i));
-                    }
-                    int relStartCount = resultList.size();
-                    for (int i = 0; i < relList.size() && (resultList.size() - relStartCount) < 6; i++) {
-                        resultList.add(relList.get(i));
-                    }
+                    List<Ao3FilterCondition> resultList = new ArrayList<>(charList.size() + relList.size());
+                    resultList.addAll(charList);
+                    resultList.addAll(relList);
                     postSuccess(callback, resultList);
                     return;
                 }
@@ -402,7 +569,7 @@ public class Ao3RealApiService implements Ao3ApiService {
                 } else {
                     targetType = "freeform";
                 }
-                List<Ao3Suggestion> singleList = fetchTypeSuggestions(targetType, trimmed, 12);
+                List<Ao3FilterCondition> singleList = fetchTypeSuggestions(targetType, trimmed, 12);
                 postSuccess(callback, singleList);
             } catch (Exception e) {
                 io.github.lecret4.zreader.log.ErrorLogManager.getInstance().recordNetworkError(
@@ -415,15 +582,41 @@ public class Ao3RealApiService implements Ao3ApiService {
         }).start();
     }
 
-    private List<Ao3Suggestion> fetchTypeSuggestions(String t, String term, int maxLimit) {
-        List<Ao3Suggestion> list = new ArrayList<>();
-        if (httpClient == null) return list;
+    private static void parseSuggestionJsonArray(@NonNull String type,
+                                                 @NonNull String jsonStr,
+                                                 int maxLimit,
+                                                 @NonNull List<Ao3FilterCondition> outList) throws Exception {
+        JSONArray arr = new JSONArray(jsonStr);
+        for (int i = 0; i < arr.length() && outList.size() < maxLimit; i++) {
+            JSONObject obj = arr.getJSONObject(i);
+            String name = obj.optString("name", obj.optString("id", ""));
+            if (!name.isEmpty() && !isUninformativeSuggestion(name)) {
+                outList.add(Ao3FilterCondition.fromRemoteTag(type, name));
+            }
+        }
+    }
+
+    private List<Ao3FilterCondition> fetchTypeSuggestions(String t, String term, int maxLimit) {
+        List<Ao3FilterCondition> list = new ArrayList<>();
 
         Call call = null;
         try {
-            HttpUrl parsedUrl = HttpUrl.parse(BASE_URL + "/autocomplete/" + t);
+            HttpUrl parsedUrl = HttpUrl.parse(getBaseUrl() + "/autocomplete/" + t);
             if (parsedUrl == null) return list;
             String url = parsedUrl.newBuilder().addQueryParameter("term", term).build().toString();
+
+            String cachedJson = readUnifiedCache(url, false);
+            if (cachedJson != null) {
+                try {
+                    parseSuggestionJsonArray(t, cachedJson, maxLimit, list);
+                    return list;
+                } catch (Exception ignored) {
+                    list.clear();
+                }
+            }
+
+            if (httpClient == null) return list;
+            Ao3RateLimiter.acquirePermit();
 
             Request req = new Request.Builder()
                     .url(url)
@@ -434,7 +627,7 @@ public class Ao3RealApiService implements Ao3ApiService {
                     .header("Sec-Fetch-Dest", "empty")
                     .header("Sec-Fetch-Mode", "cors")
                     .header("Sec-Fetch-Site", "same-origin")
-                    .header("Referer", BASE_URL + "/")
+                    .header("Referer", getBaseUrl() + "/")
                     .build();
 
             call = httpClient.newCall(req);
@@ -476,18 +669,8 @@ public class Ao3RealApiService implements Ao3ApiService {
                 }
 
                 if (resp.isSuccessful() && !jsonStr.isEmpty()) {
-                    JSONArray arr = new JSONArray(jsonStr);
-                    for (int i = 0; i < arr.length() && list.size() < maxLimit; i++) {
-                        JSONObject obj = arr.getJSONObject(i);
-                        String name = obj.optString("name", obj.optString("id", ""));
-                        if (!name.isEmpty()) {
-                            if (isUninformativeSuggestion(name)) {
-                                continue;
-                            }
-                            UiText label = mapTypeLabel(t);
-                            list.add(new Ao3Suggestion(name, t, label, ""));
-                        }
-                    }
+                    parseSuggestionJsonArray(t, jsonStr, maxLimit, list);
+                    writeUnifiedCache(url, false, "suggest", null, Ao3CacheTier.LONG, jsonStr);
                 }
             } finally {
                 activeSuggestionCall.compareAndSet(call, null);
@@ -515,16 +698,6 @@ public class Ao3RealApiService implements Ao3ApiService {
         return 30;
     }
 
-    private UiText mapTypeLabel(String type) {
-        switch (type.toLowerCase(Locale.ROOT)) {
-            case "relationship": return UiText.res(R.string.ao3_suggest_type_relationship);
-            case "character": return UiText.res(R.string.ao3_suggest_type_character);
-            case "fandom": return UiText.res(R.string.ao3_suggest_type_fandom);
-            case "freeform": return UiText.res(R.string.ao3_suggest_type_freeform);
-            default: return UiText.res(R.string.ao3_suggest_type_default);
-        }
-    }
-
     @Override
     public void searchWorks(@NonNull Ao3FilterParams params, int page, int pageSize, @Nullable ProgressVisualMission mission, @NonNull Callback<Ao3SearchResult> callback) {
         new Thread(() -> executeSearchWorksWithRetry(params, page, pageSize, mission, callback, true)).start();
@@ -538,11 +711,22 @@ public class Ao3RealApiService implements Ao3ApiService {
             }
 
             HttpUrl httpUrl = buildSearchUrl(params, page);
-            String requestUrl = httpUrl.toString();
-            Log.d(TAG, "Executing AO3 real search: " + requestUrl);
-
+            String requestUrl = rewriteUrl(httpUrl.toString());
             int from = (page - 1) * 20;
             int to = page * 20;
+
+            String cachedHtml = readUnifiedCache(requestUrl, true);
+            if (cachedHtml != null) {
+                safeLogD(TAG, "AO3 search served from unified cache: " + requestUrl);
+                Ao3SearchResult result = parseWorksHtml(cachedHtml, page, pageSize);
+                if (mission != null) {
+                    mission.step(UiText.res(R.string.ao3_api_step_parsed_works, from, to));
+                }
+                postSuccess(callback, result);
+                return;
+            }
+
+            safeLogD(TAG, "Executing AO3 real search: " + requestUrl);
 
             if (mission != null) {
                 mission.step(UiText.res(R.string.ao3_api_step_request_sent));
@@ -647,6 +831,10 @@ public class Ao3RealApiService implements Ao3ApiService {
                     mission.step(UiText.res(R.string.ao3_api_step_response_ok, code));
                 }
 
+                if (!isLoginRedirect(response)) {
+                    writeUnifiedCache(requestUrl, true, "search", null, Ao3CacheTier.SHORT, html);
+                }
+
                 Ao3SearchResult result = parseWorksHtml(html, page, pageSize);
                 if (mission != null) {
                     mission.step(UiText.res(R.string.ao3_api_step_parsed_works, from, to));
@@ -692,6 +880,7 @@ public class Ao3RealApiService implements Ao3ApiService {
 
                 Element authorA = heading != null ? heading.selectFirst("a[rel=author]") : null;
                 String author = authorA != null ? authorA.text() : resolveRes(null, R.string.ao3_comment_anonymous_author, "Anonymous");
+                String authorPath = authorA != null ? normalizeAuthorHref(authorA.attr("href")) : null;
                 boolean isRestricted = hasRestrictedMarker(heading)
                         || hasRestrictedMarker(blurb.selectFirst(".header.module, div.header"));
 
@@ -701,93 +890,14 @@ public class Ao3RealApiService implements Ao3ApiService {
                     fandoms.add(fa.text());
                 }
 
-                Ao3Rating rating = Ao3Rating.NOT_RATED;
-                Element ratingSpan = blurb.selectFirst("ul.required-tags span[class*=rating-]");
-                if (ratingSpan != null) {
-                    String rTitle = ratingSpan.attr("title").toLowerCase(Locale.ROOT);
-                    String cls = ratingSpan.className();
-                    if (rTitle.contains("general") || cls.contains("rating-general")) rating = Ao3Rating.GENERAL;
-                    else if (rTitle.contains("teen") || cls.contains("rating-teen")) rating = Ao3Rating.TEEN;
-                    else if (rTitle.contains("mature") || cls.contains("rating-mature")) rating = Ao3Rating.MATURE;
-                    else if (rTitle.contains("explicit") || cls.contains("rating-explicit")) rating = Ao3Rating.EXPLICIT;
-                    else if (rTitle.contains("not rated") || cls.contains("rating-notrated")) rating = Ao3Rating.NOT_RATED;
-                }
-
-                Ao3WorkItem.WarningType warning = Ao3WorkItem.WarningType.NONE;
-                Element warningSpan = blurb.selectFirst("ul.required-tags span[class*=warnings-]");
-                if (warningSpan != null) {
-                    String cls = warningSpan.className();
-                    String wTitle = warningSpan.attr("title").toLowerCase(Locale.US);
-                    if (cls.contains("warnings-yes") || (wTitle.contains("warning") && !wTitle.contains("no archive") && !wTitle.contains("chose not"))) {
-                        warning = Ao3WorkItem.WarningType.APPLIED;
-                    } else if (cls.contains("warnings-choosenot") || cls.contains("choosenot") || wTitle.contains("chose not")) {
-                        warning = Ao3WorkItem.WarningType.CHOSE_NOT_TO_USE;
-                    } else {
-                        warning = Ao3WorkItem.WarningType.NONE;
-                    }
-                }
-
-                String category = "Gen";
-                Element categorySpan = blurb.selectFirst("ul.required-tags span[class*=category]");
-                if (categorySpan != null) {
-                    String cTitle = categorySpan.attr("title").trim();
-                    if (cTitle.contains("M/M")) category = "M/M";
-                    else if (cTitle.contains("F/M")) category = "F/M";
-                    else if (cTitle.contains("F/F")) category = "F/F";
-                    else if (cTitle.contains("Multi")) category = "Multi";
-                    else if (cTitle.contains("Other")) category = "Other";
-                    else if (cTitle.contains("Gen")) category = "Gen";
-                    else {
-                        String cls = categorySpan.className();
-                        if (cls.contains("category-slash") || cls.contains("category-m-m")) category = "M/M";
-                        else if (cls.contains("category-het") || cls.contains("category-f-m")) category = "F/M";
-                        else if (cls.contains("category-femslash") || cls.contains("category-f-f")) category = "F/F";
-                        else if (cls.contains("category-multi")) category = "Multi";
-                        else if (cls.contains("category-other")) category = "Other";
-                        else if (cls.contains("category-gen")) category = "Gen";
-                        else if (!cTitle.isEmpty()) category = cTitle;
-                    }
-                }
-
-                boolean isCompleted = false;
-                Element completeSpan = blurb.selectFirst("ul.required-tags span[class*=complete-]");
-                if (completeSpan != null) {
-                    isCompleted = completeSpan.className().contains("complete-yes");
-                }
+                Ao3Rating rating = parseRatingFromBlurb(blurb);
+                List<Ao3Tag> tags = parseTagsFromBlurb(blurb);
+                Ao3WorkItem.WarningType warning = parseWarningFromBlurb(blurb, tags);
+                String category = parseCategoryFromBlurb(blurb);
+                boolean isCompleted = parseCompletedFromBlurb(blurb);
 
                 Element dateElem = blurb.selectFirst("p.datetime");
                 String updatedDate = dateElem != null ? dateElem.text().trim() : "";
-
-                List<Ao3Tag> tags = new ArrayList<>();
-                for (Element warn : blurb.select("ul.tags.commas li.warnings a")) {
-                    tags.add(new Ao3Tag(warn.text(), Ao3Tag.Type.WARNING));
-                }
-                for (Element rel : blurb.select("ul.tags.commas li.relationships a")) {
-                    tags.add(new Ao3Tag(rel.text(), Ao3Tag.Type.RELATIONSHIP));
-                }
-                for (Element cha : blurb.select("ul.tags.commas li.characters a")) {
-                    tags.add(new Ao3Tag(cha.text(), Ao3Tag.Type.CHARACTER));
-                }
-                for (Element ff : blurb.select("ul.tags.commas li.freeforms a")) {
-                    tags.add(new Ao3Tag(ff.text(), Ao3Tag.Type.FREEFORM));
-                }
-
-                if (warning == Ao3WorkItem.WarningType.NONE) {
-                    for (Ao3Tag tag : tags) {
-                        if (tag.getType() == Ao3Tag.Type.WARNING) {
-                            String name = tag.getName();
-                            if (name != null) {
-                                String lower = name.toLowerCase(Locale.US);
-                                if (lower.contains("chose not to use") || lower.contains("choose not to use")) {
-                                    warning = Ao3WorkItem.WarningType.CHOSE_NOT_TO_USE;
-                                    break;
-                                } else if (!lower.contains("no archive warnings apply")) {
-                                    warning = Ao3WorkItem.WarningType.APPLIED;
-                                }
-                            }
-                        }
-                    }
-                }
 
                 Element summaryElem = blurb.selectFirst("blockquote.userstuff.summary, blockquote.summary, div.userstuff.summary, div.summary, blockquote.userstuff, .summary");
                 String summary = parseSummaryElement(summaryElem);
@@ -796,45 +906,11 @@ public class Ao3RealApiService implements Ao3ApiService {
                 String language = langElem != null ? langElem.text().trim() : "English";
                 if (language.isEmpty()) language = "English";
 
-                long words = 0;
-                Element wordsElem = blurb.selectFirst("dd.words");
-                if (wordsElem != null) {
-                    try {
-                        words = Long.parseLong(wordsElem.text().replace(",", "").trim());
-                    } catch (Exception ignored) {}
-                }
-
-                long comments = 0;
-                Element commentsElem = blurb.selectFirst("dd.comments");
-                if (commentsElem != null) {
-                    try {
-                        comments = Long.parseLong(commentsElem.text().replace(",", "").trim());
-                    } catch (Exception ignored) {}
-                }
-
-                long kudos = 0;
-                Element kudosElem = blurb.selectFirst("dd.kudos");
-                if (kudosElem != null) {
-                    try {
-                        kudos = Long.parseLong(kudosElem.text().replace(",", "").trim());
-                    } catch (Exception ignored) {}
-                }
-
-                long bookmarks = 0;
-                Element bookmarksElem = blurb.selectFirst("dd.bookmarks");
-                if (bookmarksElem != null) {
-                    try {
-                        bookmarks = Long.parseLong(bookmarksElem.text().replace(",", "").trim());
-                    } catch (Exception ignored) {}
-                }
-
-                long hits = 0;
-                Element hitsElem = blurb.selectFirst("dd.hits");
-                if (hitsElem != null) {
-                    try {
-                        hits = Long.parseLong(hitsElem.text().replace(",", "").trim());
-                    } catch (Exception ignored) {}
-                }
+                long words = parseStatLong(blurb, "dd.words");
+                long comments = parseStatLong(blurb, "dd.comments");
+                long kudos = parseStatLong(blurb, "dd.kudos");
+                long bookmarks = parseStatLong(blurb, "dd.bookmarks");
+                long hits = parseStatLong(blurb, "dd.hits");
 
                 String chapterProgress = isCompleted ? "1/1" : "1/?";
                 Element chaptersElem = blurb.selectFirst("dd.chapters");
@@ -905,6 +981,7 @@ public class Ao3RealApiService implements Ao3ApiService {
                         seriesList,
                         isRestricted
                 );
+                item.setAuthorPath(authorPath);
                 item.setInShelf(inShelf);
                 works.add(item);
             } catch (Exception ex) {
@@ -1203,9 +1280,10 @@ public class Ao3RealApiService implements Ao3ApiService {
     public static HttpUrl buildSearchUrl(@NonNull Ao3FilterParams params, int page) {
         HttpUrl.Builder urlBuilder = HttpUrl.parse(BASE_URL + "/works/search").newBuilder();
 
-        // 1. any field
+        List<String> queryParts = new ArrayList<>();
+        // 1. any field (包含关键词)
         if (!params.getKeyword().isEmpty()) {
-            urlBuilder.addQueryParameter("work_search[query]", params.getKeyword());
+            queryParts.add(params.getKeyword());
         }
 
         // 2. title
@@ -1258,23 +1336,11 @@ public class Ao3RealApiService implements Ao3ApiService {
             urlBuilder.addQueryParameter("work_search[fandom_names]", params.getFandom());
         }
 
-        // 11. rating
-        if (!params.getRatings().isEmpty()) {
-            List<String> rIds = new ArrayList<>();
-            for (Ao3Rating rating : params.getRatings()) {
-                String ratingId = mapRatingToId(rating);
-                if (ratingId != null) {
-                    rIds.add(ratingId);
-                }
-            }
-            if (!rIds.isEmpty()) {
-                if (rIds.size() == 1) {
-                    urlBuilder.addQueryParameter("work_search[rating_ids]", rIds.get(0));
-                } else {
-                    for (String rId : rIds) {
-                        urlBuilder.addQueryParameter("work_search[rating_ids][]", rId);
-                    }
-                }
+        // 11. rating (单选)
+        if (params.getRating() != null) {
+            String ratingId = mapRatingToId(params.getRating());
+            if (ratingId != null) {
+                urlBuilder.addQueryParameter("work_search[rating_ids]", ratingId);
             }
         }
 
@@ -1320,6 +1386,41 @@ public class Ao3RealApiService implements Ao3ApiService {
             urlBuilder.addQueryParameter("work_search[freeform_names]", params.getAdditionalTags());
         }
 
+        // ==================== 排除条件 ====================
+        if (!params.getExcludedKeyword().isEmpty()) {
+            queryParts.add(formatExcludedQueryClause(null, params.getExcludedKeyword()));
+        }
+        if (!params.getExcludedTitle().isEmpty()) {
+            queryParts.add(formatExcludedQueryClause("title", params.getExcludedTitle()));
+        }
+        if (!params.getExcludedCreator().isEmpty()) {
+            queryParts.add(formatExcludedQueryClause("creators", params.getExcludedCreator()));
+        }
+        if (!params.getExcludedLanguage().isEmpty()) {
+            queryParts.add(formatExcludedQueryClause("language_id", params.getExcludedLanguage()));
+        }
+
+        List<String> excludedTagNames = new ArrayList<>();
+        collectExcludedTagNames(params.getExcludedFandoms(), excludedTagNames, queryParts);
+        for (Ao3Rating excludedRating : params.getExcludedRatings()) {
+            excludedTagNames.add(excludedRating.getOfficialName());
+        }
+        for (Ao3Warning excludedWarning : params.getExcludedWarnings()) {
+            excludedTagNames.add(excludedWarning.getOfficialName());
+        }
+        collectExcludedTagNames(params.getExcludedCategories(), excludedTagNames, queryParts);
+        collectExcludedTagNames(params.getExcludedCharacters(), excludedTagNames, queryParts);
+        collectExcludedTagNames(params.getExcludedRelationships(), excludedTagNames, queryParts);
+        collectExcludedTagNames(params.getExcludedAdditionalTagsSet(), excludedTagNames, queryParts);
+
+        if (!excludedTagNames.isEmpty()) {
+            urlBuilder.addQueryParameter("work_search[excluded_tag_names]", String.join(", ", excludedTagNames));
+        }
+
+        if (!queryParts.isEmpty()) {
+            urlBuilder.addQueryParameter("work_search[query]", String.join(" ", queryParts));
+        }
+
         // 17. hits
         if (!params.getHits().isEmpty()) {
             urlBuilder.addQueryParameter("work_search[hits]", params.getHits());
@@ -1353,6 +1454,39 @@ public class Ao3RealApiService implements Ao3ApiService {
         return urlBuilder.build();
     }
 
+    private static void collectExcludedTagNames(@NonNull Set<String> sourceTags,
+                                                @NonNull List<String> commaSafeTags,
+                                                @NonNull List<String> queryParts) {
+        for (String tag : sourceTags) {
+            if (tag == null || tag.trim().isEmpty()) continue;
+            String trimmed = tag.trim();
+            if (trimmed.indexOf(',') >= 0) {
+                // AO3 的 excluded_tag_names 按英文逗号拆分，含逗号的标签回退为 query 中的 -tag:"..." 精确排除
+                queryParts.add(formatExcludedQueryClause("tag", trimmed));
+            } else {
+                commaSafeTags.add(trimmed);
+            }
+        }
+    }
+
+    @NonNull
+    private static String formatExcludedQueryClause(@Nullable String field, @NonNull String rawValue) {
+        String trimmed = rawValue.trim();
+        String unquoted = (trimmed.length() >= 2 && trimmed.startsWith("\"") && trimmed.endsWith("\""))
+                ? trimmed.substring(1, trimmed.length() - 1)
+                : trimmed;
+        String escaped = unquoted.replace("\\", "\\\\").replace("\"", "\\\"");
+        if (field == null || field.isEmpty()) {
+            boolean needsQuotes = trimmed.startsWith("\"")
+                    || unquoted.matches(".*[\\s:\\-/()\\[\\]!+?~].*");
+            return needsQuotes ? "-\"" + escaped + "\"" : "-" + escaped;
+        }
+        if ("language_id".equals(field) && unquoted.matches("[A-Za-z0-9_]+")) {
+            return "-" + field + ":" + unquoted;
+        }
+        return "-" + field + ":\"" + escaped + "\"";
+    }
+
     public static String mapRatingToId(Ao3Rating rating) {
         switch (rating) {
             case GENERAL: return "10";
@@ -1384,17 +1518,7 @@ public class Ao3RealApiService implements Ao3ApiService {
     }
 
     public static String buildWordParam(Ao3FilterParams params) {
-        switch (params.getWordMode()) {
-            case GT_1000: return ">1000";
-            case GT_5000: return ">5000";
-            case GT_10000: return ">10000";
-            case GT_20000: return ">20000";
-            case GT_50000: return ">50000";
-            case CUSTOM: return params.getCustomWordRule().trim();
-            case ALL:
-            default:
-                return "";
-        }
+        return params.getWordRule();
     }
 
     @Override
@@ -1432,9 +1556,23 @@ public class Ao3RealApiService implements Ao3ApiService {
             if (mission != null) {
                 mission.step(UiText.res(R.string.ao3_api_step_checking_work), true);
             }
-            Ao3RateLimiter.acquirePermit();
+            String url = getBaseUrl() + "/works/" + workId + "?view_adult=true";
+            String cachedHtml = readUnifiedCache(url, true);
+            if (cachedHtml != null) {
+                Document cachedDoc = Jsoup.parse(cachedHtml, BASE_URL);
+                String csrfToken = extractCsrfToken(cachedDoc);
+                if (isValidWorkPageDocument(cachedDoc) && csrfToken != null) {
+                    cacheCsrfToken(workId, csrfToken);
+                }
+                Ao3WorkRemoteSnapshot snapshot = Ao3WorkPageParser.parseWorkPage(cachedDoc, cachedHtml, "/works/" + workId, workId);
+                if (mission != null) {
+                    mission.step(UiText.res(R.string.ao3_api_step_work_info_parsed), false);
+                }
+                postSuccess(callback, snapshot);
+                return;
+            }
 
-            String url = BASE_URL + "/works/" + workId + "?view_adult=true";
+            Ao3RateLimiter.acquirePermit();
             Request req = newBaseRequestBuilder(url).build();
 
             try (Response resp = httpClient.newCall(req).execute()) {
@@ -1504,14 +1642,15 @@ public class Ao3RealApiService implements Ao3ApiService {
                     Ao3SessionManager.getInstance(context).updateUserFromHtml(doc);
                 }
                 String csrfToken = extractCsrfToken(doc);
-                if (isValidWorkPageDocument(doc) && csrfToken != null) {
-                    cacheCsrfToken(workId, csrfToken);
+                boolean validWorkPage = isValidWorkPageDocument(doc);
+                if (validWorkPage) {
+                    if (csrfToken != null) {
+                        cacheCsrfToken(workId, csrfToken);
+                    }
+                    writeUnifiedCache(url, true, "work_page", workId, Ao3CacheTier.SHORT, html);
                 }
 
                 Ao3WorkRemoteSnapshot snapshot = Ao3WorkPageParser.parseWorkPage(doc, html, finalPath, workId);
-                if (!snapshot.getDownloadHtmlUrl().isEmpty()) {
-                    downloadUrlCache.put(workId, snapshot.getDownloadHtmlUrl());
-                }
                 if (mission != null) {
                     mission.step(UiText.res(R.string.ao3_api_step_work_info_parsed), false);
                 }
@@ -1624,15 +1763,11 @@ public class Ao3RealApiService implements Ao3ApiService {
             }
 
             String downloadUrl = normalizeDownloadUrl(preferredDownloadUrl);
-            if (downloadUrl == null && !forceRefresh) {
-                downloadUrl = normalizeDownloadUrl(downloadUrlCache.get(work.getId()));
-            }
             if (downloadUrl == null) {
                 if (mission != null) {
                     mission.step(UiText.res(R.string.ao3_api_step_fetching_download_url), true);
                 }
-                Ao3RateLimiter.acquirePermit();
-                WorkPageFetchResult workPage = fetchWorkPageAndCacheCsrf(work.getId(), true);
+                WorkPageFetchResult workPage = fetchWorkPageAndCacheCsrf(work.getId(), true, forceRefresh);
                 if (workPage.requiresLogin) {
                     throw new IOException(str(R.string.ao3_api_err_login_required_download,
                             "Login required on AO3 to download this work"));
@@ -1641,7 +1776,9 @@ public class Ao3RealApiService implements Ao3ApiService {
             }
             if (downloadUrl == null) {
                 long ts = System.currentTimeMillis() / 1000L;
-                downloadUrl = BASE_URL + "/downloads/" + work.getId() + "/work.html?view_adult=true&updated_at=" + ts;
+                downloadUrl = getBaseUrl() + "/downloads/" + work.getId() + "/work.html?view_adult=true&updated_at=" + ts;
+            } else {
+                downloadUrl = rewriteUrl(downloadUrl);
             }
             Log.d(TAG, "Downloading real AO3 work: " + downloadUrl + " (forceRefresh=" + forceRefresh + ")");
 
@@ -1864,8 +2001,25 @@ public class Ao3RealApiService implements Ao3ApiService {
     }
 
     @NonNull
-    private WorkPageFetchResult fetchWorkPageAndCacheCsrf(@NonNull String workId, boolean throwOnErrors) throws Exception {
-        String url = BASE_URL + "/works/" + workId + "?view_adult=true";
+    private WorkPageFetchResult fetchWorkPageAndCacheCsrf(@NonNull String workId,
+                                                        boolean throwOnErrors,
+                                                        boolean bypassCacheRead) throws Exception {
+        String url = getBaseUrl() + "/works/" + workId + "?view_adult=true";
+        if (!bypassCacheRead) {
+            String cachedHtml = readUnifiedCache(url, true);
+            if (cachedHtml != null) {
+                Document cachedDoc = Jsoup.parse(cachedHtml, BASE_URL);
+                boolean validWorkPage = isValidWorkPageDocument(cachedDoc);
+                String token = extractCsrfToken(cachedDoc);
+                if (validWorkPage && token != null) {
+                    cacheCsrfToken(workId, token);
+                }
+                String downloadHtmlUrl = validWorkPage ? Ao3WorkPageParser.extractDownloadHtmlUrl(cachedDoc, workId) : "";
+                return new WorkPageFetchResult(validWorkPage, token, downloadHtmlUrl.isEmpty() ? null : downloadHtmlUrl, false);
+            }
+        }
+
+        Ao3RateLimiter.acquirePermit();
         Request req = newBaseRequestBuilder(url).build();
         try (Response resp = httpClient.newCall(req).execute()) {
             int code = resp.code();
@@ -1913,13 +2067,13 @@ public class Ao3RealApiService implements Ao3ApiService {
 
             boolean validWorkPage = isValidWorkPageDocument(doc);
             String token = extractCsrfToken(doc);
-            if (validWorkPage && token != null) {
-                cacheCsrfToken(workId, token);
+            if (validWorkPage) {
+                if (token != null) {
+                    cacheCsrfToken(workId, token);
+                }
+                writeUnifiedCache(url, true, "work_page", workId, Ao3CacheTier.SHORT, html);
             }
             String downloadHtmlUrl = validWorkPage ? Ao3WorkPageParser.extractDownloadHtmlUrl(doc, workId) : "";
-            if (!downloadHtmlUrl.isEmpty()) {
-                downloadUrlCache.put(workId, downloadHtmlUrl);
-            }
             return new WorkPageFetchResult(validWorkPage, token, downloadHtmlUrl.isEmpty() ? null : downloadHtmlUrl, false);
         }
     }
@@ -1929,7 +2083,7 @@ public class Ao3RealApiService implements Ao3ApiService {
      */
     @Nullable
     private String fetchWorkCsrfToken(@NonNull String workId) throws Exception {
-        return fetchWorkPageAndCacheCsrf(workId, true).csrfToken;
+        return fetchWorkPageAndCacheCsrf(workId, true, true).csrfToken;
     }
 
     @Nullable
@@ -1969,8 +2123,7 @@ public class Ao3RealApiService implements Ao3ApiService {
                 postSuccess(callback, false);
                 return;
             }
-            Ao3RateLimiter.acquirePermit();
-            WorkPageFetchResult result = fetchWorkPageAndCacheCsrf(workId, false);
+            WorkPageFetchResult result = fetchWorkPageAndCacheCsrf(workId, false, true);
             postSuccess(callback, result.validWorkPage);
         } catch (Throwable t) {
             try {
@@ -2200,24 +2353,30 @@ public class Ao3RealApiService implements Ao3ApiService {
 
     @Override
     public void getChapterList(@NonNull String workId, @Nullable ProgressVisualMission mission, @NonNull Callback<List<Ao3ChapterEntry>> callback) {
-        List<Ao3ChapterEntry> cached = chapterCache.get(workId);
-        if (cached != null && !cached.isEmpty()) {
-            postSuccess(callback, cached);
-            return;
-        }
         new Thread(() -> executeGetChapterListWithRetry(workId, mission, callback, true)).start();
     }
 
     private void executeGetChapterListWithRetry(String workId, ProgressVisualMission mission, Callback<List<Ao3ChapterEntry>> callback, boolean allowSolver) {
         try {
+            String url = getBaseUrl() + "/works/" + workId + "/navigate";
+            String cachedHtml = readUnifiedCache(url, true);
+            if (cachedHtml != null) {
+                Document cachedDoc = Jsoup.parse(cachedHtml, BASE_URL);
+                List<Ao3ChapterEntry> chapters = Ao3ChapterParser.parseNavigatePage(cachedDoc, workId);
+                if (mission != null) {
+                    mission.step(UiText.res(R.string.ao3_api_step_chapters_loaded, chapters.size()), false);
+                }
+                postSuccess(callback, chapters);
+                return;
+            }
+
             Ao3RateLimiter.acquirePermit();
 
             if (mission != null) {
                 mission.step(UiText.res(R.string.ao3_api_step_fetching_chapters));
             }
 
-            String url = BASE_URL + "/works/" + workId + "/navigate";
-            Log.d(TAG, "Fetching AO3 chapter index: " + url);
+            safeLogD(TAG, "Fetching AO3 chapter index: " + url);
             Request req = newBaseRequestBuilder(url).build();
 
             try (Response resp = httpClient.newCall(req).execute()) {
@@ -2258,10 +2417,12 @@ public class Ao3RealApiService implements Ao3ApiService {
                 if (context != null) {
                     Ao3SessionManager.getInstance(context).updateUserFromHtml(doc);
                 }
+                if (!isLoginRedirect(resp)) {
+                    writeUnifiedCache(url, true, "chapters", workId, Ao3CacheTier.LONG, html);
+                }
 
                 List<Ao3ChapterEntry> chapters = Ao3ChapterParser.parseNavigatePage(doc, workId);
-                chapterCache.put(workId, chapters);
-                Log.d(TAG, "AO3 chapter index parsed: count=" + chapters.size());
+                safeLogD(TAG, "AO3 chapter index parsed: count=" + chapters.size());
                 if (mission != null) {
                     mission.step(UiText.res(R.string.ao3_api_step_chapters_loaded, chapters.size()), false);
                 }
@@ -2283,28 +2444,41 @@ public class Ao3RealApiService implements Ao3ApiService {
 
     private void executeGetCommentsWithRetry(String workId, @Nullable String chapterId, int page, ProgressVisualMission mission, Callback<Ao3CommentPageResult> callback, boolean allowSolver) {
         try {
+            boolean isChapterScoped = (chapterId != null && !chapterId.isEmpty());
+            String url;
+            if (isChapterScoped) {
+                url = getBaseUrl() + "/works/" + workId + "/chapters/" + chapterId + "?show_comments=true&view_adult=true"
+                        + (page > 1 ? "&page=" + page : "") + "#comments";
+            } else {
+                url = getBaseUrl() + "/works/" + workId + "?show_comments=true&view_adult=true"
+                        + (page > 1 ? "&page=" + page : "") + "#comments";
+            }
+
+            String cachedHtml = readUnifiedCache(url, true);
+            if (cachedHtml != null) {
+                Document cachedDoc = Jsoup.parse(cachedHtml, BASE_URL);
+                Ao3CommentPageResult result = Ao3CommentParser.parseCommentPage(cachedDoc, page, isChapterScoped);
+                cacheCsrfToken(workId, result.getCsrfToken());
+                if (mission != null) {
+                    mission.step(UiText.res(R.string.ao3_api_step_comments_loaded, result.getFlattenedList().size()), false);
+                }
+                postSuccess(callback, result);
+                return;
+            }
+
             Ao3RateLimiter.acquirePermit();
 
             if (mission != null) {
                 mission.step(UiText.res(R.string.ao3_api_step_fetching_comments, page));
             }
 
-            String url;
-            if (chapterId != null && !chapterId.isEmpty()) {
-                url = BASE_URL + "/works/" + workId + "/chapters/" + chapterId + "?show_comments=true&view_adult=true"
-                        + (page > 1 ? "&page=" + page : "") + "#comments";
-            } else {
-                url = BASE_URL + "/works/" + workId + "?show_comments=true&view_adult=true"
-                        + (page > 1 ? "&page=" + page : "") + "#comments";
-            }
-
-            Log.d(TAG, "Fetching AO3 comments: " + url);
+            safeLogD(TAG, "Fetching AO3 comments: " + url);
             Request req = newBaseRequestBuilder(url).build();
 
             try (Response resp = httpClient.newCall(req).execute()) {
                 int code = resp.code();
                 String html = resp.body() != null ? resp.body().string() : "";
-                Log.d(TAG, "AO3 comments response: code=" + code + ", htmlLen=" + html.length()
+                safeLogD(TAG, "AO3 comments response: code=" + code + ", htmlLen=" + html.length()
                         + ", hasFeedback=" + html.contains("id=\"feedback\"")
                         + ", hasComments=" + html.contains("id=\"comments\"")
                         + ", hasThread=" + (html.contains("class=\"thread\"") || html.contains("class='thread'"))
@@ -2344,11 +2518,13 @@ public class Ao3RealApiService implements Ao3ApiService {
                 if (context != null) {
                     Ao3SessionManager.getInstance(context).updateUserFromHtml(doc);
                 }
+                if (!isLoginRedirect(resp)) {
+                    writeUnifiedCache(url, true, "comments", workId, Ao3CacheTier.SHORT, html);
+                }
 
-                boolean isChapterScoped = (chapterId != null && !chapterId.isEmpty());
                 Ao3CommentPageResult result = Ao3CommentParser.parseCommentPage(doc, page, isChapterScoped);
                 cacheCsrfToken(workId, result.getCsrfToken());
-                Log.d(TAG, "AO3 comments parsed: roots=" + result.getRootComments().size()
+                safeLogD(TAG, "AO3 comments parsed: roots=" + result.getRootComments().size()
                         + ", total=" + result.getTotalCommentsCount()
                         + ", pages=" + result.getTotalPages());
                 if (mission != null) {
@@ -2372,15 +2548,26 @@ public class Ao3RealApiService implements Ao3ApiService {
 
     private void executeGetSeriesWithRetry(@NonNull String seriesId, int page, @Nullable ProgressVisualMission mission, @NonNull Callback<Ao3SeriesResult> callback, boolean allowSolver) {
         try {
+            int p = Math.max(1, page);
+            String url = getBaseUrl() + "/series/" + seriesId + (p > 1 ? "?page=" + p : "");
+
+            String cachedHtml = readUnifiedCache(url, true);
+            if (cachedHtml != null) {
+                Ao3SeriesResult result = parseSeriesHtml(cachedHtml, seriesId, p);
+                if (mission != null) {
+                    mission.step(UiText.res(R.string.ao3_api_step_series_loaded, result.getWorks().size()), false);
+                }
+                postSuccess(callback, result);
+                return;
+            }
+
             Ao3RateLimiter.acquirePermit();
 
-            int p = Math.max(1, page);
-            String url = BASE_URL + "/series/" + seriesId + (p > 1 ? "?page=" + p : "");
             if (mission != null) {
                 mission.step(UiText.res(R.string.ao3_api_step_fetching_series, p));
             }
 
-            Log.d(TAG, "Fetching AO3 series: " + url);
+            safeLogD(TAG, "Fetching AO3 series: " + url);
             Request req = newBaseRequestBuilder(url).build();
 
             try (Response resp = httpClient.newCall(req).execute()) {
@@ -2421,6 +2608,9 @@ public class Ao3RealApiService implements Ao3ApiService {
                 if (context != null) {
                     Ao3SessionManager.getInstance(context).updateUserFromHtml(doc);
                 }
+                if (!isLoginRedirect(resp)) {
+                    writeUnifiedCache(url, true, "series", null, Ao3CacheTier.LONG, html);
+                }
 
                 Ao3SeriesResult result = parseSeriesHtml(html, seriesId, p);
                 if (mission != null) {
@@ -2435,6 +2625,645 @@ public class Ao3RealApiService implements Ao3ApiService {
             }
             postError(callback, new IOException(classified, e));
         }
+    }
+
+    @Nullable
+    private static String normalizeAuthorHref(@Nullable String rawHref) {
+        if (rawHref == null) return null;
+        String trimmed = rawHref.trim();
+        if (trimmed.isEmpty()) return null;
+        if (trimmed.startsWith("http://") || trimmed.startsWith("https://")) {
+            HttpUrl parsed = HttpUrl.parse(trimmed);
+            if (parsed != null) {
+                trimmed = parsed.encodedPath();
+            }
+        }
+        int qIdx = trimmed.indexOf('?');
+        if (qIdx >= 0) trimmed = trimmed.substring(0, qIdx);
+        int hIdx = trimmed.indexOf('#');
+        if (hIdx >= 0) trimmed = trimmed.substring(0, hIdx);
+        return trimmed.contains("/users/") ? trimmed : null;
+    }
+
+    @NonNull
+    private static Ao3Rating parseRatingFromBlurb(@NonNull Element blurb) {
+        Element ratingSpan = blurb.selectFirst("ul.required-tags span[class*=rating-]");
+        if (ratingSpan != null) {
+            String rTitle = ratingSpan.attr("title").toLowerCase(Locale.ROOT);
+            String cls = ratingSpan.className();
+            if (rTitle.contains("general") || cls.contains("rating-general")) return Ao3Rating.GENERAL;
+            if (rTitle.contains("teen") || cls.contains("rating-teen")) return Ao3Rating.TEEN;
+            if (rTitle.contains("mature") || cls.contains("rating-mature")) return Ao3Rating.MATURE;
+            if (rTitle.contains("explicit") || cls.contains("rating-explicit")) return Ao3Rating.EXPLICIT;
+        }
+        return Ao3Rating.NOT_RATED;
+    }
+
+    @NonNull
+    private static List<Ao3Tag> parseTagsFromBlurb(@NonNull Element blurb) {
+        List<Ao3Tag> tags = new ArrayList<>();
+        for (Element warn : blurb.select("ul.tags.commas li.warnings a")) {
+            tags.add(new Ao3Tag(warn.text(), Ao3Tag.Type.WARNING));
+        }
+        for (Element rel : blurb.select("ul.tags.commas li.relationships a")) {
+            tags.add(new Ao3Tag(rel.text(), Ao3Tag.Type.RELATIONSHIP));
+        }
+        for (Element cha : blurb.select("ul.tags.commas li.characters a")) {
+            tags.add(new Ao3Tag(cha.text(), Ao3Tag.Type.CHARACTER));
+        }
+        for (Element ff : blurb.select("ul.tags.commas li.freeforms a")) {
+            tags.add(new Ao3Tag(ff.text(), Ao3Tag.Type.FREEFORM));
+        }
+        return tags;
+    }
+
+    @NonNull
+    private static Ao3WorkItem.WarningType parseWarningFromBlurb(@NonNull Element blurb,
+                                                                  @NonNull List<Ao3Tag> tags) {
+        Ao3WorkItem.WarningType warning = Ao3WorkItem.WarningType.NONE;
+        Element warningSpan = blurb.selectFirst("ul.required-tags span[class*=warnings-]");
+        if (warningSpan != null) {
+            String cls = warningSpan.className();
+            String wTitle = warningSpan.attr("title").toLowerCase(Locale.US);
+            if (cls.contains("warnings-yes") || (wTitle.contains("warning") && !wTitle.contains("no archive") && !wTitle.contains("chose not"))) {
+                warning = Ao3WorkItem.WarningType.APPLIED;
+            } else if (cls.contains("warnings-choosenot") || cls.contains("choosenot") || wTitle.contains("chose not")) {
+                warning = Ao3WorkItem.WarningType.CHOSE_NOT_TO_USE;
+            }
+        }
+        if (warning == Ao3WorkItem.WarningType.NONE) {
+            for (Ao3Tag tag : tags) {
+                if (tag.getType() == Ao3Tag.Type.WARNING && tag.getName() != null) {
+                    String lower = tag.getName().toLowerCase(Locale.US);
+                    if (lower.contains("chose not to use") || lower.contains("choose not to use")) {
+                        return Ao3WorkItem.WarningType.CHOSE_NOT_TO_USE;
+                    } else if (!lower.contains("no archive warnings apply")) {
+                        warning = Ao3WorkItem.WarningType.APPLIED;
+                    }
+                }
+            }
+        }
+        return warning;
+    }
+
+    @NonNull
+    private static String parseCategoryFromBlurb(@NonNull Element blurb) {
+        Element categorySpan = blurb.selectFirst("ul.required-tags span[class*=category]");
+        if (categorySpan != null) {
+            String cTitle = categorySpan.attr("title").trim();
+            if (cTitle.contains("M/M")) return "M/M";
+            if (cTitle.contains("F/M")) return "F/M";
+            if (cTitle.contains("F/F")) return "F/F";
+            if (cTitle.contains("Multi")) return "Multi";
+            if (cTitle.contains("Other")) return "Other";
+            if (cTitle.contains("Gen")) return "Gen";
+            String cls = categorySpan.className();
+            if (cls.contains("category-slash") || cls.contains("category-m-m")) return "M/M";
+            if (cls.contains("category-het") || cls.contains("category-f-m")) return "F/M";
+            if (cls.contains("category-femslash") || cls.contains("category-f-f")) return "F/F";
+            if (cls.contains("category-multi")) return "Multi";
+            if (cls.contains("category-other")) return "Other";
+            if (cls.contains("category-gen")) return "Gen";
+            if (!cTitle.isEmpty()) return cTitle;
+        }
+        return "Gen";
+    }
+
+    private static boolean parseCompletedFromBlurb(@NonNull Element blurb) {
+        Element completeSpan = blurb.selectFirst("ul.required-tags span[class*=complete-]");
+        return completeSpan != null && completeSpan.className().contains("complete-yes");
+    }
+
+    private static long parseStatLong(@NonNull Element blurb, @NonNull String cssSelector) {
+        Element elem = blurb.selectFirst(cssSelector);
+        if (elem == null) return 0L;
+        try {
+            return Long.parseLong(elem.text().replace(",", "").trim());
+        } catch (Exception ignored) {
+            return 0L;
+        }
+    }
+
+    private static long parseStatLongOrDt(@NonNull Element blurb, @NonNull String cssSelector, @NonNull String dtKeyword) {
+        long val = parseStatLong(blurb, cssSelector);
+        if (val > 0L) return val;
+        for (Element dt : blurb.select("dl.stats dt")) {
+            if (dt.text().trim().toLowerCase(Locale.ROOT).contains(dtKeyword)) {
+                Element dd = dt.nextElementSibling();
+                if (dd != null && "dd".equalsIgnoreCase(dd.tagName())) {
+                    try {
+                        return Long.parseLong(dd.text().replace(",", "").trim());
+                    } catch (Exception ignored) {}
+                }
+            }
+        }
+        return 0L;
+    }
+
+    @NonNull
+    public static HttpUrl buildAuthorWorksUrl(@NonNull String authorName,
+                                              @Nullable String authorPath,
+                                              @Nullable String fandomId,
+                                              @Nullable String fandomName,
+                                              int page) {
+        return buildAuthorSectionUrl(authorName, authorPath, "works", fandomId, fandomName, page);
+    }
+
+    @NonNull
+    public static HttpUrl buildAuthorSeriesUrl(@NonNull String authorName,
+                                               @Nullable String authorPath,
+                                               int page) {
+        return buildAuthorSectionUrl(authorName, authorPath, "series", null, null, page);
+    }
+
+    @NonNull
+    public static HttpUrl buildAuthorProfileUrl(@NonNull String authorName,
+                                                @Nullable String authorPath) {
+        HttpUrl worksUrl = buildAuthorWorksUrl(authorName, authorPath, null, null, 1);
+        List<String> segs = worksUrl.pathSegments();
+        for (int i = 0; i < segs.size() - 1; i++) {
+            if ("users".equalsIgnoreCase(segs.get(i))) {
+                String userSeg = segs.get(i + 1);
+                if (!userSeg.isEmpty()) {
+                    HttpUrl base = HttpUrl.parse(BASE_URL);
+                    if (base != null) {
+                        return base.newBuilder()
+                                .addPathSegment("users")
+                                .addPathSegment(userSeg)
+                                .addPathSegment("profile")
+                                .build();
+                    }
+                }
+            }
+        }
+        return worksUrl;
+    }
+
+    @NonNull
+    private static HttpUrl buildAuthorSectionUrl(@NonNull String authorName,
+                                                 @Nullable String authorPath,
+                                                 @NonNull String section,
+                                                 @Nullable String fandomId,
+                                                 @Nullable String fandomName,
+                                                 int page) {
+        int p = Math.max(1, page);
+        HttpUrl base = HttpUrl.parse(BASE_URL);
+        if (base == null) {
+            throw new IllegalStateException("Invalid BASE_URL");
+        }
+        HttpUrl.Builder builder;
+        String normalizedPath = normalizeAuthorHref(authorPath);
+        if (normalizedPath != null) {
+            HttpUrl parsed = HttpUrl.parse(BASE_URL + (normalizedPath.startsWith("/") ? normalizedPath : "/" + normalizedPath));
+            if (parsed != null) {
+                List<String> segs = new ArrayList<>(parsed.pathSegments());
+                while (!segs.isEmpty() && segs.get(segs.size() - 1).isEmpty()) {
+                    segs.remove(segs.size() - 1);
+                }
+                if (!segs.isEmpty()) {
+                    String last = segs.get(segs.size() - 1);
+                    if ("works".equalsIgnoreCase(last) || "series".equalsIgnoreCase(last)) {
+                        segs.remove(segs.size() - 1);
+                    }
+                }
+                builder = base.newBuilder();
+                for (String seg : segs) {
+                    builder.addPathSegment(seg);
+                }
+                builder.addPathSegment(section);
+                return appendAuthorQueryParams(builder, section, fandomId, fandomName, p).build();
+            }
+        }
+
+        builder = base.newBuilder().addPathSegment("users");
+        String trimmed = authorName.trim();
+        Matcher pseudMatcher = Pattern.compile("^(.+?)\\s*\\(([^()]+)\\)$").matcher(trimmed);
+        if (pseudMatcher.matches()) {
+            String pseud = pseudMatcher.group(1).trim();
+            String user = pseudMatcher.group(2).trim();
+            builder.addPathSegment(user)
+                    .addPathSegment("pseuds")
+                    .addPathSegment(pseud)
+                    .addPathSegment(section);
+        } else {
+            builder.addPathSegment(trimmed)
+                    .addPathSegment(section);
+        }
+        return appendAuthorQueryParams(builder, section, fandomId, fandomName, p).build();
+    }
+
+    @NonNull
+    private static HttpUrl.Builder appendAuthorQueryParams(@NonNull HttpUrl.Builder builder,
+                                                          @NonNull String section,
+                                                          @Nullable String fandomId,
+                                                          @Nullable String fandomName,
+                                                          int page) {
+        if (page > 1) {
+            builder.addQueryParameter("page", String.valueOf(page));
+        }
+        if ("works".equalsIgnoreCase(section)) {
+            String fid = fandomId != null ? fandomId.trim() : "";
+            String fname = fandomName != null ? fandomName.trim() : "";
+            if (!fid.isEmpty()) {
+                builder.addQueryParameter("include_work_search[fandom_ids][]", fid);
+            } else if (!fname.isEmpty()) {
+                builder.addQueryParameter("work_search[fandom_names]", fname);
+            }
+        }
+        return builder;
+    }
+
+    @Override
+    public void getAuthorWorks(@NonNull String authorName,
+                               @Nullable String authorPath,
+                               @Nullable String fandomId,
+                               @Nullable String fandomName,
+                               int page,
+                               @Nullable ProgressVisualMission mission,
+                               @NonNull Callback<Ao3AuthorResult> callback) {
+        int p = Math.max(1, page);
+        HttpUrl targetUrl = buildAuthorWorksUrl(authorName, authorPath, fandomId, fandomName, p);
+        String authorKey = (authorPath != null && !authorPath.trim().isEmpty())
+                ? authorPath.trim()
+                : targetUrl.encodedPath();
+        new Thread(() -> executeHtmlGetWithRetry(
+                targetUrl,
+                "author_works",
+                Ao3CacheTier.LONG,
+                html -> parseAuthorWorksHtml(html, authorName, authorKey, p, getInShelfWorkIds()),
+                callback,
+                true)).start();
+    }
+
+    @Override
+    public void getAuthorSeries(@NonNull String authorName,
+                                @Nullable String authorPath,
+                                int page,
+                                @Nullable ProgressVisualMission mission,
+                                @NonNull Callback<Ao3AuthorResult> callback) {
+        int p = Math.max(1, page);
+        HttpUrl targetUrl = buildAuthorSeriesUrl(authorName, authorPath, p);
+        String authorKey = (authorPath != null && !authorPath.trim().isEmpty())
+                ? authorPath.trim()
+                : targetUrl.encodedPath();
+        new Thread(() -> executeHtmlGetWithRetry(
+                targetUrl,
+                "author_series",
+                Ao3CacheTier.LONG,
+                html -> parseAuthorSeriesHtml(html, authorName, authorKey, p),
+                callback,
+                true)).start();
+    }
+
+    @Override
+    public void getAuthorProfile(@NonNull String authorName,
+                                 @Nullable String authorPath,
+                                 @NonNull Callback<Ao3AuthorProfile> callback) {
+        HttpUrl profileUrl = buildAuthorProfileUrl(authorName, authorPath);
+        new Thread(() -> executeHtmlGetWithRetry(
+                profileUrl,
+                "author_profile",
+                Ao3CacheTier.LONG,
+                Ao3RealApiService::parseAuthorProfileHtml,
+                callback,
+                true)).start();
+    }
+
+    private interface HtmlResponseParser<T> {
+        T parse(@NonNull String html) throws Exception;
+    }
+
+    private <T> void executeHtmlGetWithRetry(@NonNull HttpUrl targetUrl,
+                                             @NonNull String endpointGroup,
+                                             @NonNull Ao3CacheTier cacheTier,
+                                             @NonNull HtmlResponseParser<T> parser,
+                                             @NonNull Callback<T> callback,
+                                             boolean allowSolver) {
+        try {
+            String url = rewriteUrl(targetUrl.toString());
+            String cachedHtml = readUnifiedCache(url, true);
+            if (cachedHtml != null) {
+                postSuccess(callback, parser.parse(cachedHtml));
+                return;
+            }
+
+            Ao3RateLimiter.acquirePermit();
+
+            safeLogD(TAG, "Fetching AO3 HTML page: " + url);
+            Request req = newBaseRequestBuilder(url).build();
+
+            try (Response resp = httpClient.newCall(req).execute()) {
+                int code = resp.code();
+                String html = resp.body() != null ? resp.body().string() : "";
+
+                if (code == 429) {
+                    long cooldown = parseRetryAfter(resp);
+                    Ao3RateLimiter.tripCircuitBreaker(cooldown * 1000L, UiText.res(R.string.ao3_err_http_429_reason));
+                    throw new IOException(str(R.string.ao3_err_http_429_cooldown,
+                            "AO3 rate limit exceeded (HTTP 429). Please retry in %d seconds.", cooldown));
+                }
+
+                if (Ao3CloudflareSolver.isCloudflareChallenge(code, html)) {
+                    if (allowSolver) {
+                        mainHandler.post(() -> Ao3CloudflareSolver.getInstance().solve(context, url, new Ao3CloudflareSolver.Callback() {
+                            @Override
+                            public void onSuccess() {
+                                try { httpClient.connectionPool().evictAll(); } catch (Exception ignored) {}
+                                new Thread(() -> executeHtmlGetWithRetry(targetUrl, endpointGroup, cacheTier, parser, callback, false)).start();
+                            }
+
+                            @Override
+                            public void onFailure(String reason) {
+                                postError(callback, new IOException(str(R.string.ao3_api_err_cf_failed_reason,
+                                        "Cloudflare verification failed: %s", reason)));
+                            }
+                        }));
+                        return;
+                    }
+                }
+
+                if (!resp.isSuccessful() || html.isEmpty()) {
+                    String classified = Ao3NetworkErrorClassifier.classifyHttpStatus(code, html);
+                    throw new IOException(classified);
+                }
+
+                Document doc = Jsoup.parse(html, BASE_URL);
+                if (context != null) {
+                    Ao3SessionManager.getInstance(context).updateUserFromHtml(doc);
+                }
+                if (!isLoginRedirect(resp)) {
+                    writeUnifiedCache(url, true, endpointGroup, null, cacheTier, html);
+                }
+
+                postSuccess(callback, parser.parse(html));
+            }
+        } catch (Exception e) {
+            String classified = Ao3NetworkErrorClassifier.classify(e);
+            postError(callback, new IOException(classified, e));
+        }
+    }
+
+    @NonNull
+    public static Ao3AuthorProfile parseAuthorProfileHtml(@NonNull String html) {
+        Document doc = Jsoup.parse(html, BASE_URL);
+        String pseuds = "";
+        String joinedDate = "";
+        String userId = "";
+        Element metaDl = doc.selectFirst("div.user.profile dl.meta, dl.meta");
+        if (metaDl != null) {
+            for (Element dt : metaDl.select("dt")) {
+                String dtText = dt.text().trim().toLowerCase(Locale.ROOT);
+                Element dd = dt.nextElementSibling();
+                if (dd == null || !"dd".equalsIgnoreCase(dd.tagName())) continue;
+                String val = dd.text().trim();
+                if (dtText.contains("pseuds")) {
+                    pseuds = val;
+                } else if (dtText.contains("joined")) {
+                    joinedDate = val;
+                } else if (dtText.contains("user id")) {
+                    userId = val;
+                }
+            }
+        }
+        String bio = "";
+        Element bioElem = doc.selectFirst("div.bio.module blockquote.userstuff, div.bio blockquote.userstuff");
+        if (bioElem != null) {
+            bio = parseSummaryElement(bioElem);
+        }
+        return new Ao3AuthorProfile(pseuds, joinedDate, userId, bio);
+    }
+
+    @NonNull
+    public static Ao3AuthorResult parseAuthorWorksHtml(@NonNull String worksHtml,
+                                                         @NonNull String authorName,
+                                                         @NonNull String authorKey,
+                                                         int requestedPage,
+                                                         @Nullable Set<String> inShelfIds) {
+        Document doc = Jsoup.parse(worksHtml, BASE_URL);
+        Elements blurbs = doc.select("li.work.blurb");
+        List<Ao3WorkItem> works = parseWorkBlurbList(blurbs, inShelfIds);
+        return parseAuthorResultFromDoc(doc, works, authorName, authorKey, requestedPage, false);
+    }
+
+    @NonNull
+    public static Ao3AuthorResult parseAuthorSeriesHtml(@NonNull String seriesHtml,
+                                                          @NonNull String authorName,
+                                                          @NonNull String authorKey,
+                                                          int requestedPage) {
+        Document doc = Jsoup.parse(seriesHtml, BASE_URL);
+        Elements blurbs = doc.select("ol.series.index.group > li.series.blurb, li.series.blurb");
+        List<Ao3WorkItem> items = new ArrayList<>();
+        for (Element blurb : blurbs) {
+            try {
+                Element heading = blurb.selectFirst("h4.heading");
+                Element titleA = heading != null ? heading.selectFirst("a[href*=/series/]") : null;
+                String rawId = blurb.id().replace("series_", "").trim();
+                if (rawId.isEmpty() && titleA != null) {
+                    Matcher m = Pattern.compile("/series/(\\d+)").matcher(titleA.attr("href"));
+                    if (m.find()) rawId = m.group(1);
+                }
+                if (rawId.isEmpty()) continue;
+
+                String title = titleA != null ? titleA.text().trim()
+                        : resolveRes(null, R.string.ao3_api_unknown_title, "Unknown Title");
+                Element authorA = heading != null ? heading.selectFirst("a[rel=author]") : null;
+                String author = authorA != null ? authorA.text().trim() : authorName.trim();
+                if (author.isEmpty()) {
+                    author = resolveRes(null, R.string.ao3_comment_anonymous_author, "Anonymous");
+                }
+                String itemAuthorPath = authorA != null ? normalizeAuthorHref(authorA.attr("href")) : null;
+                boolean isRestricted = hasRestrictedMarker(heading)
+                        || hasRestrictedMarker(blurb.selectFirst(".header.module, div.header"));
+
+                List<String> fandoms = new ArrayList<>();
+                for (Element fa : blurb.select("h5.fandoms.heading a")) {
+                    fandoms.add(fa.text());
+                }
+
+                Ao3Rating rating = parseRatingFromBlurb(blurb);
+                List<Ao3Tag> tags = parseTagsFromBlurb(blurb);
+                Ao3WorkItem.WarningType warning = parseWarningFromBlurb(blurb, tags);
+                String category = parseCategoryFromBlurb(blurb);
+                boolean isCompleted = parseCompletedFromBlurb(blurb);
+                if (!isCompleted) {
+                    Element compDt = blurb.selectFirst("dl.stats dt:contains(Complete)");
+                    Element compDd = compDt != null ? compDt.nextElementSibling() : null;
+                    if (compDd != null && "yes".equalsIgnoreCase(compDd.text().trim())) {
+                        isCompleted = true;
+                    }
+                }
+
+                Element dateElem = blurb.selectFirst("p.datetime");
+                String updatedDate = dateElem != null ? dateElem.text().trim() : "";
+
+                Element summaryElem = blurb.selectFirst("blockquote.userstuff.summary, blockquote.summary, div.userstuff.summary, div.summary, blockquote.userstuff, .summary");
+                String summary = parseSummaryElement(summaryElem);
+
+                long words = parseStatLongOrDt(blurb, "dd.words", "words");
+                int worksCount = (int) parseStatLongOrDt(blurb, "dd.works", "works");
+                long bookmarks = parseStatLongOrDt(blurb, "dd.bookmarks", "bookmarks");
+                String progressBadge = isCompleted ? "✔" : "...";
+
+                Ao3WorkItem item = new Ao3WorkItem(
+                        rawId, title, author, updatedDate, fandoms, tags, summary,
+                        "English", words, "", 0L, 0L, bookmarks, 0L,
+                        isCompleted, rating, warning, category, progressBadge,
+                        Collections.emptyList(), isRestricted
+                );
+                item.setAuthorPath(itemAuthorPath);
+                item.setSeriesCard(true, worksCount);
+                items.add(item);
+            } catch (Exception ignored) {
+            }
+        }
+        return parseAuthorResultFromDoc(doc, items, authorName, authorKey, requestedPage, true);
+    }
+
+    @NonNull
+    private static Ao3AuthorResult parseAuthorResultFromDoc(@NonNull Document doc,
+                                                            @NonNull List<Ao3WorkItem> items,
+                                                            @NonNull String authorName,
+                                                            @NonNull String authorKey,
+                                                            int requestedPage,
+                                                            boolean isSeriesMode) {
+        String displayName = authorName.trim();
+        if (displayName.isEmpty()) {
+            Element h2 = doc.selectFirst("#main h2.heading, h2.heading");
+            if (h2 != null) {
+                displayName = h2.text().trim();
+            }
+        }
+
+        int headingTotal = 0;
+        int worksCount = 0;
+        int seriesCount = 0;
+        int bookmarksCount = 0;
+        String headingNoun = isSeriesMode ? "Series" : "Works";
+
+        for (Element heading : doc.select("#main h2.heading, h2.heading")) {
+            String text = heading.text().trim();
+            Matcher m1 = Pattern.compile("of\\s+([0-9,]+)\\s+" + headingNoun + "\\b", Pattern.CASE_INSENSITIVE).matcher(text);
+            if (m1.find()) {
+                try { headingTotal = Integer.parseInt(m1.group(1).replace(",", "").trim()); break; } catch (Exception ignored) {}
+            }
+            Matcher m2 = Pattern.compile("^\\s*([0-9,]+)\\s+" + headingNoun + "\\b", Pattern.CASE_INSENSITIVE).matcher(text);
+            if (m2.find()) {
+                try { headingTotal = Integer.parseInt(m2.group(1).replace(",", "").trim()); break; } catch (Exception ignored) {}
+            }
+        }
+
+        for (Element navLink : doc.select("#dashboard a, ul.navigation.actions a")) {
+            String navText = navLink.text().trim();
+            Matcher wm = Pattern.compile("^Works\\s*\\(([0-9,]+)\\)$", Pattern.CASE_INSENSITIVE).matcher(navText);
+            if (wm.find()) {
+                try { worksCount = Integer.parseInt(wm.group(1).replace(",", "").trim()); } catch (Exception ignored) {}
+            }
+            Matcher sm = Pattern.compile("^Series\\s*\\(([0-9,]+)\\)$", Pattern.CASE_INSENSITIVE).matcher(navText);
+            if (sm.find()) {
+                try { seriesCount = Integer.parseInt(sm.group(1).replace(",", "").trim()); } catch (Exception ignored) {}
+            }
+            Matcher bm = Pattern.compile("^Bookmarks\\s*\\(([0-9,]+)\\)$", Pattern.CASE_INSENSITIVE).matcher(navText);
+            if (bm.find()) {
+                try { bookmarksCount = Integer.parseInt(bm.group(1).replace(",", "").trim()); } catch (Exception ignored) {}
+            }
+        }
+
+        if (!isSeriesMode && worksCount == 0) {
+            worksCount = headingTotal > 0 ? headingTotal : items.size();
+        }
+        if (isSeriesMode && seriesCount == 0) {
+            seriesCount = headingTotal > 0 ? headingTotal : items.size();
+        }
+        int activeTotalCount = headingTotal > 0 ? headingTotal : (isSeriesMode ? seriesCount : worksCount);
+        if (activeTotalCount == 0) {
+            activeTotalCount = items.size();
+        }
+
+        int currentPage = Math.max(1, requestedPage);
+        int totalPages = 1;
+        Element paginationOl = doc.selectFirst("ol.pagination");
+        if (paginationOl != null) {
+            Element currentSpan = paginationOl.selectFirst("li span.current");
+            if (currentSpan != null) {
+                try { currentPage = Integer.parseInt(currentSpan.text().trim()); } catch (Exception ignored) {}
+            }
+            for (Element a : paginationOl.select("li a")) {
+                String href = a.attr("href");
+                Matcher m = Pattern.compile("[?&]page=(\\d+)").matcher(href);
+                if (m.find()) {
+                    try {
+                        int p = Integer.parseInt(m.group(1));
+                        if (p > totalPages) totalPages = p;
+                    } catch (Exception ignored) {}
+                }
+            }
+            if (currentPage > totalPages) {
+                totalPages = currentPage;
+            }
+        } else if (activeTotalCount > 20) {
+            totalPages = (int) Math.ceil((double) activeTotalCount / 20.0);
+        }
+        if (activeTotalCount > 0) {
+            int calcPages = (int) Math.ceil((double) activeTotalCount / 20.0);
+            if (calcPages > totalPages || totalPages <= 1) {
+                totalPages = calcPages;
+            }
+        }
+
+        List<Ao3AuthorFandom> fandoms = parseAuthorFandoms(doc);
+        Ao3AuthorDetails details = new Ao3AuthorDetails(
+                authorKey,
+                displayName,
+                worksCount,
+                seriesCount,
+                bookmarksCount,
+                fandoms
+        );
+        return new Ao3AuthorResult(details, items, currentPage, Math.max(1, totalPages), activeTotalCount);
+    }
+
+    @NonNull
+    public static List<Ao3AuthorFandom> parseAuthorFandoms(@NonNull Document doc) {
+        List<Ao3AuthorFandom> fandoms = new ArrayList<>();
+        Set<String> seen = new HashSet<>();
+        Pattern countPattern = Pattern.compile("^(.+?)\\s*\\(([0-9,]+)\\)$");
+
+        for (Element li : doc.select("dd#include_fandom_tags ul li, dd[id=include_fandom_tags] ul li, form#work-filters dd[id*=fandom] ul li")) {
+            Element input = li.selectFirst("input[type=checkbox], input");
+            String fandomId = input != null ? input.attr("value").trim() : "";
+            Element label = li.selectFirst("label");
+            String raw = label != null ? label.text().trim() : li.text().trim();
+            if (raw.isEmpty()) continue;
+
+            Matcher m = countPattern.matcher(raw);
+            String name = raw;
+            int count = 0;
+            if (m.find()) {
+                name = m.group(1).trim();
+                try { count = Integer.parseInt(m.group(2).replace(",", "").trim()); } catch (Exception ignored) {}
+            }
+            String dedupKey = (!fandomId.isEmpty() ? fandomId : name).toLowerCase(Locale.ROOT);
+            if (!name.isEmpty() && seen.add(dedupKey)) {
+                fandoms.add(new Ao3AuthorFandom(name, count, fandomId));
+            }
+        }
+
+        if (fandoms.isEmpty()) {
+            for (Element li : doc.select("div.fandom.listbox li")) {
+                Element a = li.selectFirst("a.tag, a");
+                String name = a != null ? a.text().trim() : "";
+                if (name.isEmpty()) continue;
+                int count = 0;
+                Matcher m = countPattern.matcher(li.text().trim());
+                if (m.find()) {
+                    try { count = Integer.parseInt(m.group(2).replace(",", "").trim()); } catch (Exception ignored) {}
+                }
+                if (seen.add(name.toLowerCase(Locale.ROOT))) {
+                    fandoms.add(new Ao3AuthorFandom(name, count, ""));
+                }
+            }
+        }
+        return fandoms;
     }
 
     @Override
@@ -2531,7 +3360,7 @@ public class Ao3RealApiService implements Ao3ApiService {
                     }
                 }
 
-                String postUrl = BASE_URL + "/comments";
+                String postUrl = getBaseUrl() + "/comments";
                 Request request = newBaseRequestBuilder(postUrl)
                         .header("X-CSRF-Token", token)
                         .post(formBuilder.build())
@@ -2573,6 +3402,11 @@ public class Ao3RealApiService implements Ao3ApiService {
                         invalidateCachedCsrfToken(draft.getWorkId());
                         forceRefreshToken = true;
                         continue;
+                    }
+
+                    if (result.getStatus() == Ao3CommentResult.Status.SUCCESS
+                            || result.getStatus() == Ao3CommentResult.Status.MODERATED) {
+                        invalidateWorkCommentsCache(draft.getWorkId());
                     }
 
                     if (mission != null) {

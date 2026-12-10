@@ -284,7 +284,7 @@ public final class ErrorLogManager {
 
     @NonNull
     private ErrorLogEntry fitWithinBudget(@NonNull ErrorLogEntry entry) {
-        android.content.Context ctx = io.github.lecret4.zreader.util.AppServices.getAppContext();
+        android.content.Context ctx = io.github.lecret4.zreader.util.AppServices.getLocalizedAppContext();
         if (entry.getCharLength(ctx) <= maxTotalChars) {
             return entry;
         }
@@ -348,7 +348,7 @@ public final class ErrorLogManager {
 
     @NonNull
     private static String getTruncatedSuffix() {
-        android.content.Context ctx = io.github.lecret4.zreader.util.AppServices.getAppContext();
+        android.content.Context ctx = io.github.lecret4.zreader.util.AppServices.getLocalizedAppContext();
         return (ctx != null)
                 ? ctx.getString(io.github.lecret4.zreader.R.string.error_log_truncated_suffix)
                 : "...(truncated)";
@@ -405,7 +405,7 @@ public final class ErrorLogManager {
             return primaryMessage;
         }
         String resolvedPrimary = primaryMessage != null
-                ? primaryMessage.resolveOrNullContext(io.github.lecret4.zreader.util.AppServices.getAppContext())
+                ? primaryMessage.resolveOrNullContext(io.github.lecret4.zreader.util.AppServices.getLocalizedAppContext())
                 : "";
         String msg = normalizeSingleParagraph(resolvedPrimary);
         if (throwable == null) {

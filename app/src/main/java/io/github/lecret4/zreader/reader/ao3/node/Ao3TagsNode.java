@@ -4,6 +4,7 @@ import android.content.Context;
 import android.content.res.Resources;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
+import android.graphics.Color;
 import android.graphics.ColorFilter;
 import android.graphics.DashPathEffect;
 import android.graphics.Paint;
@@ -129,6 +130,11 @@ public class Ao3TagsNode extends Ao3Node {
     }
 
     @Override
+    public boolean hasCrossWorkSlots() {
+        return true;
+    }
+
+    @Override
     public boolean isCrossWorkSlot(int slotIndex) {
         return true;
     }
@@ -179,33 +185,91 @@ public class Ao3TagsNode extends Ao3Node {
         return map;
     }
 
+    public static final class TagRowSliceSpec {
+        public final int rowIndex;
+        public final boolean showDt;
+        public final int ddCharStart;
+        public final int ddCharEnd;
+
+        public TagRowSliceSpec(int rowIndex, boolean showDt, int ddCharStart, int ddCharEnd) {
+            this.rowIndex = rowIndex;
+            this.showDt = showDt;
+            this.ddCharStart = ddCharStart;
+            this.ddCharEnd = ddCharEnd;
+        }
+
+        public static TagRowSliceSpec full(int rowIndex) {
+            return new TagRowSliceSpec(rowIndex, true, 0, Integer.MAX_VALUE);
+        }
+    }
+
+    public int getRowCount() {
+        return originalData.rows.size();
+    }
+
+    @Nullable
+    public TagRow getRow(int index) {
+        if (index >= 0 && index < originalData.rows.size()) {
+            return originalData.rows.get(index);
+        }
+        return null;
+    }
+
+    public int getRowGlobalSlotStart(int rowIndex) {
+        int offset = 0;
+        for (int r = 0; r < rowIndex && r < originalData.rows.size(); r++) {
+            TagRow row = originalData.rows.get(r);
+            if (!"stats".equalsIgnoreCase(row.rowKey.trim())) {
+                offset += row.items.size();
+            }
+        }
+        return offset;
+    }
+
+    @Nullable
+    public TagRow getTranslationRow(int rowIndex) {
+        if (translationData != null && rowIndex >= 0 && rowIndex < translationData.rows.size()) {
+            return translationData.rows.get(rowIndex);
+        }
+        return null;
+    }
+
     @Override
-    public void onBindViewHolder(Ao3ViewHolder rawHolder, SettingManager settings,
-                                 @Nullable SettingContext settingCtx,
-                                 PlainTextRenderEngine.OnChapterActionListener listener,
+    public void onBindViewHolder(Ao3ViewHolder rawHolder,
+                                 @NonNull Ao3TypographyStyler styler,
+                                 @Nullable PlainTextRenderEngine.OnChapterActionListener listener,
                                  boolean hasNextBodyNode,
                                  boolean isTranslationActive) {
         if (!(rawHolder instanceof Ao3TagsViewHolder)) return;
-        Ao3TagsViewHolder holder = (Ao3TagsViewHolder) rawHolder;
-        holder.clearSpinners();
+        List<TagRowSliceSpec> allRows = new ArrayList<>(originalData.rows.size());
+        for (int r = 0; r < originalData.rows.size(); r++) {
+            allRows.add(TagRowSliceSpec.full(r));
+        }
+        bindRowSlices(
+                (Ao3TagsViewHolder) rawHolder,
+                styler,
+                listener,
+                isTranslationActive,
+                allRows,
+                true,
+                true,
+                isTranslationActive && isError(),
+                null
+        );
+    }
 
-        Context context = holder.itemView.getContext();
-        Resources res = holder.itemView.getResources();
-        Ao3TypographyStyler styler = Ao3TypographyStyler.from(holder.itemView, settings, settingCtx);
+    public static void applyCardChrome(@NonNull Ao3TagsViewHolder holder,
+                                       @NonNull Ao3TypographyStyler styler,
+                                       @Nullable PlainTextRenderEngine.OnChapterActionListener listener,
+                                       boolean isFirstSlice,
+                                       boolean isLastSlice,
+                                       @Nullable Ao3TagsNode errorRetryNode) {
         float density = styler.density;
         ReaderThemePalette palette = styler.palette;
-        Typeface tf = styler.tf;
-        float baseFontSize = styler.baseFontSize;
 
-        float tagTextSizeSp = Math.max(13.0f, baseFontSize * 0.81f);
-        float tagTextSizePx = styler.spToPx(tagTextSizeSp);
-
-        styler.setPaddingDp(holder.itemView, 6, 24);
-
-        int tagUnderlineColor = palette.accentPrimary;
-        int spinnerColor = tagUnderlineColor;
-        int textColor = palette.textBody;
-        int textHeavyColor = palette.textHeavy;
+        int padTop = isFirstSlice ? styler.dpToPx(6) : styler.dpToPx(4);
+        int padBottom = isLastSlice ? styler.dpToPx(24) : styler.dpToPx(4);
+        styler.setPaddingPx(holder.itemView, padTop, padBottom);
 
         if (holder.layoutCardInner != null) {
             float strokeWidthPx = 1.6f * density;
@@ -218,7 +282,7 @@ public class Ao3TagsNode extends Ao3Node {
             holder.layoutCardInner.setOutlineProvider(null);
 
             Ao3CardShadowDrawable cardShadowDrawable = new Ao3CardShadowDrawable(
-                    palette.paperBase, palette.divider, palette.paperBase, palette.isDark,
+                    Color.TRANSPARENT, palette.divider, palette.paperBase, palette.isDark,
                     strokeWidthPx, shadowPadLeftPx, shadowPadTopPx, shadowPadRightPx, shadowPadBottomPx, density
             );
             holder.layoutCardInner.setBackground(cardShadowDrawable);
@@ -234,64 +298,89 @@ public class Ao3TagsNode extends Ao3Node {
             int cardPadBottom = (int) (basePadBottom + shadowPadBottomPx);
             holder.layoutCardInner.setPadding(cardPadLeft, cardPadTop, cardPadRight, cardPadBottom);
 
-            if (isError()) {
+            if (errorRetryNode != null) {
                 holder.layoutCardInner.setClickable(true);
                 holder.layoutCardInner.setFocusable(true);
                 holder.layoutCardInner.setOnClickListener(v -> {
                     if (listener != null) {
-                        listener.onRetryTranslation(Ao3TagsNode.this);
+                        listener.onRetryTranslation(errorRetryNode);
                     }
                 });
             } else {
                 Ao3ViewHolder.setupTapAndSelection(holder.layoutCardInner, listener);
             }
         }
+    }
+
+    public void bindRowSlices(@NonNull Ao3TagsViewHolder holder,
+                              @NonNull Ao3TypographyStyler styler,
+                              @Nullable PlainTextRenderEngine.OnChapterActionListener listener,
+                              boolean isTranslationActive,
+                              @NonNull List<TagRowSliceSpec> sliceSpecs,
+                              boolean isFirstSlice,
+                              boolean isLastSlice,
+                              boolean showErrorBanner,
+                              @Nullable Runnable onTagToggled) {
+        holder.clearSpinners();
+
+        Context context = holder.itemView.getContext();
+        float density = styler.density;
+        ReaderThemePalette palette = styler.palette;
+        float baseFontSize = styler.baseFontSize;
+
+        float tagTextSizeSp = Math.max(13.0f, baseFontSize * 0.81f);
+        float tagTextSizePx = styler.spToPx(tagTextSizeSp);
+
+        applyCardChrome(holder, styler, listener, isFirstSlice, isLastSlice, isError() ? this : null);
 
         if (holder.layoutTagsContainer == null) return;
         holder.layoutTagsContainer.removeAllViews();
 
-        int globalSlotOffset = 0;
-        boolean isFirstRow = true;
+        int tagUnderlineColor = palette.accentPrimary;
+        int spinnerColor = tagUnderlineColor;
+        int textColor = palette.textBody;
+        int textHeavyColor = palette.textHeavy;
 
-        for (int r = 0; r < originalData.rows.size(); r++) {
+        for (int sIdx = 0; sIdx < sliceSpecs.size(); sIdx++) {
+            TagRowSliceSpec spec = sliceSpecs.get(sIdx);
+            int r = spec.rowIndex;
+            if (r < 0 || r >= originalData.rows.size()) continue;
             TagRow origRow = originalData.rows.get(r);
             TagRow transRow = (translationData != null && r < translationData.rows.size()) ? translationData.rows.get(r) : null;
 
             final String rawKey = origRow.rowKey;
             final boolean isWarning = rawKey.trim().toLowerCase().startsWith("archive warning");
             final boolean isStats = "stats".equalsIgnoreCase(rawKey.trim());
-            final int currentRowSlotStart = globalSlotOffset;
+            final int currentRowSlotStart = getRowGlobalSlotStart(r);
             final int currentRowSlotCount = origRow.items.size();
-            if (!isStats) {
-                globalSlotOffset += currentRowSlotCount;
+
+            final boolean fieldEnabled = styler.isTagRowEnabled(rawKey);
+            final boolean bilingual = styler.isTagRowBilingual(rawKey);
+            boolean isFirstVisualRow = (sIdx == 0);
+
+            if (spec.showDt) {
+                TextView tvDt = new TextView(context);
+                LinearLayout.LayoutParams dtLp = new LinearLayout.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT,
+                        ViewGroup.LayoutParams.WRAP_CONTENT
+                );
+                dtLp.topMargin = isFirstVisualRow ? 0 : (int) (0.55f * tagTextSizePx);
+                dtLp.bottomMargin = (int) (0.12f * tagTextSizePx);
+                tvDt.setLayoutParams(dtLp);
+                tvDt.setTextSize(TypedValue.COMPLEX_UNIT_SP, tagTextSizeSp);
+                tvDt.setTextColor(isWarning ? textHeavyColor : textColor);
+                styler.applyTypeface(tvDt, isWarning ? Typeface.BOLD : Typeface.NORMAL);
+                tvDt.setLetterSpacing(styler.letterSpacing);
+
+                boolean rowTransActive = isTranslationActive && fieldEnabled;
+                String dtLabel = (rowTransActive && transRow != null) ? transRow.dtTitle : origRow.dtTitle;
+                tvDt.setText(dtLabel);
+                tvDt.setTextIsSelectable(true);
+                Ao3ViewHolder.applyCleanTypography(tvDt);
+                Ao3ViewHolder.setupTapAndSelection(tvDt, listener);
+                holder.layoutTagsContainer.addView(tvDt);
             }
 
-            final boolean fieldEnabled = isRowTranslationEnabled(rawKey, settings, settingCtx);
-            final boolean bilingual = isRowBilingual(rawKey, settings, settingCtx);
-
-            // 1. <dt> 标签标题 (dt)
-            TextView tvDt = new TextView(context);
-            LinearLayout.LayoutParams dtLp = new LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT,
-                    ViewGroup.LayoutParams.WRAP_CONTENT
-            );
-            dtLp.topMargin = isFirstRow ? 0 : (int) (0.55f * tagTextSizePx);
-            dtLp.bottomMargin = (int) (0.12f * tagTextSizePx);
-            tvDt.setLayoutParams(dtLp);
-            tvDt.setTextSize(TypedValue.COMPLEX_UNIT_SP, tagTextSizeSp);
-            tvDt.setTextColor(isWarning ? textHeavyColor : textColor);
-            tvDt.setTypeface(isWarning ? Typeface.create(tf, Typeface.BOLD) : tf);
-            tvDt.setLetterSpacing(styler.letterSpacing);
-
-            boolean rowTransActive = isTranslationActive && fieldEnabled;
-            String dtLabel = (rowTransActive && transRow != null) ? transRow.dtTitle : origRow.dtTitle;
-            tvDt.setText(dtLabel);
-            tvDt.setTextIsSelectable(true);
-            Ao3ViewHolder.applyCleanTypography(tvDt);
-            Ao3ViewHolder.setupTapAndSelection(tvDt, listener);
-            holder.layoutTagsContainer.addView(tvDt);
-
-            // 2. <dd> 标签内容 (dd)
             TextView tvDd = new TextView(context);
             LinearLayout.LayoutParams ddLp = new LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT,
@@ -300,14 +389,18 @@ public class Ao3TagsNode extends Ao3Node {
             ddLp.leftMargin = (int) (1.15f * tagTextSizePx);
             int ddPadBottomPx = (int) Math.ceil(4.0f * density);
             int baseBottomMargin = (int) (0.32f * tagTextSizePx);
-            ddLp.bottomMargin = Math.max(0, baseBottomMargin - ddPadBottomPx);
+            boolean isFullRowEnd = (spec.ddCharEnd == Integer.MAX_VALUE);
+            ddLp.bottomMargin = (isFullRowEnd && sIdx < sliceSpecs.size() - 1)
+                    ? Math.max(0, baseBottomMargin - ddPadBottomPx)
+                    : 0;
             tvDd.setLayoutParams(ddLp);
             tvDd.setPadding(0, 0, 0, ddPadBottomPx);
+            tvDd.setIncludeFontPadding(false);
             tvDd.setTextSize(TypedValue.COMPLEX_UNIT_SP, tagTextSizeSp);
             tvDd.setLineSpacing(0f, 1.44f);
             tvDd.setLetterSpacing(styler.letterSpacing);
             tvDd.setTextColor(isWarning ? textHeavyColor : textColor);
-            tvDd.setTypeface(isWarning ? Typeface.create(tf, Typeface.BOLD) : tf);
+            styler.applyTypeface(tvDd, isWarning ? Typeface.BOLD : Typeface.NORMAL);
 
             boolean translatingNow = isTranslationActive && isTranslating();
             boolean isError = isTranslationActive && fieldEnabled && isError();
@@ -318,14 +411,15 @@ public class Ao3TagsNode extends Ao3Node {
             if (isStats) {
                 String rawStatsValue = origRow.items.isEmpty() ? "" : origRow.items.get(0);
                 CharSequence statsSpannable = formatStats(context, rawStatsValue, isTranslationActive, density);
-                tvDd.setText(statsSpannable);
+                tvDd.setText(sliceSpannableRange(statsSpannable, spec.ddCharStart, spec.ddCharEnd));
                 Ao3ViewHolder.setupTapAndSelection(tvDd, listener);
             } else {
                 CharSequence tagSpannable = buildTagListSpannable(
                         origRow, transRow, currentRowSlotStart, isTranslationActive, fieldEnabled, bilingual,
-                        tagUnderlineColor, spinnerColor, palette.errorInfo, density, tvDd, holder
+                        tagUnderlineColor, spinnerColor, palette.errorInfo, density, tvDd, holder,
+                        spec.ddCharStart, spec.ddCharEnd
                 );
-                tvDd.setText(tagSpannable);
+                tvDd.setText(sliceSpannableRange(tagSpannable, spec.ddCharStart, spec.ddCharEnd));
 
                 if (isError) {
                     tvDd.setClickable(true);
@@ -337,7 +431,6 @@ public class Ao3TagsNode extends Ao3Node {
                     });
                 } else if (isTranslationActive && fieldEnabled && !bilingual) {
                     Ao3ViewHolder.setupTapToToggleOriginal(tvDd, listener, () -> {
-                        // 切换该行下所有标签的显示状态（或触发更新）
                         boolean anyShowingOrig = false;
                         for (int i = 0; i < currentRowSlotCount; i++) {
                             if (showingOriginalIndices.contains(currentRowSlotStart + i)) {
@@ -355,9 +448,13 @@ public class Ao3TagsNode extends Ao3Node {
                         }
                         CharSequence updated = buildTagListSpannable(
                                 origRow, transRow, currentRowSlotStart, isTranslationActive, fieldEnabled, bilingual,
-                                tagUnderlineColor, spinnerColor, palette.errorInfo, density, tvDd, holder
+                                tagUnderlineColor, spinnerColor, palette.errorInfo, density, tvDd, holder,
+                                spec.ddCharStart, spec.ddCharEnd
                         );
-                        tvDd.setText(updated);
+                        tvDd.setText(sliceSpannableRange(updated, spec.ddCharStart, spec.ddCharEnd));
+                        if (onTagToggled != null) {
+                            onTagToggled.run();
+                        }
                     });
                 } else {
                     Ao3ViewHolder.setupTapAndSelection(tvDd, listener);
@@ -365,10 +462,9 @@ public class Ao3TagsNode extends Ao3Node {
             }
 
             holder.layoutTagsContainer.addView(tvDd);
-            isFirstRow = false;
         }
 
-        if (isTranslationActive && isError()) {
+        if (showErrorBanner && isTranslationActive && isError()) {
             TextView errorTv = Ao3ErrorWidget.createErrorLineView(context, styler, this, listener);
             LinearLayout.LayoutParams lpErr = new LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
@@ -387,7 +483,20 @@ public class Ao3TagsNode extends Ao3Node {
         Ao3ViewHolder.setupTapAndSelection(holder.itemView, listener);
     }
 
-    private CharSequence formatStats(@NonNull Context context, String rawStats, boolean isTransActive, float density) {
+    @NonNull
+    private static CharSequence sliceSpannableRange(@NonNull CharSequence source, int start, int end) {
+        if (start <= 0 && end >= source.length()) {
+            return source;
+        }
+        int s = Math.max(0, Math.min(start, source.length()));
+        int e = Math.max(s, Math.min(end, source.length()));
+        while (e > s && (source.charAt(e - 1) == '\n' || source.charAt(e - 1) == '\r')) {
+            e--;
+        }
+        return source.subSequence(s, e);
+    }
+
+    public CharSequence formatStats(@NonNull Context context, String rawStats, boolean isTransActive, float density) {
         SpannableStringBuilder ssb = new SpannableStringBuilder();
         Matcher matcher = STATS_PAIR_PATTERN.matcher(rawStats);
         List<String[]> pairs = new ArrayList<>();
@@ -431,10 +540,11 @@ public class Ao3TagsNode extends Ao3Node {
         return ssb;
     }
 
-    private CharSequence buildTagListSpannable(TagRow origRow, @Nullable TagRow transRow, int rowSlotStart,
-                                               boolean isTranslationActive, boolean fieldEnabled, boolean bilingual,
-                                               int tagUnderlineColor, int spinnerColor, int errorColor, float density,
-                                               TextView tvDd, Ao3TagsViewHolder holder) {
+    public CharSequence buildTagListSpannable(TagRow origRow, @Nullable TagRow transRow, int rowSlotStart,
+                                              boolean isTranslationActive, boolean fieldEnabled, boolean bilingual,
+                                              int tagUnderlineColor, int spinnerColor, int errorColor, float density,
+                                              @Nullable TextView tvDd, @Nullable Ao3ViewHolder holder,
+                                              int sliceStart, int sliceEnd) {
         SpannableStringBuilder ssb = new SpannableStringBuilder();
         int total = origRow.items.size();
 
@@ -494,23 +604,27 @@ public class Ao3TagsNode extends Ao3Node {
                 int spinnerEnd = ssb.length();
 
                 Ao3Spinner.Drawable spinnerDrawable = new Ao3Spinner.Drawable(spinnerColor, spinnerSizePx);
-                spinnerDrawable.setCallback(new Drawable.Callback() {
-                    @Override
-                    public void invalidateDrawable(@NonNull Drawable who) {
-                        tvDd.invalidate();
-                    }
+                if (tvDd != null) {
+                    spinnerDrawable.setCallback(new Drawable.Callback() {
+                        @Override
+                        public void invalidateDrawable(@NonNull Drawable who) {
+                            tvDd.invalidate();
+                        }
 
-                    @Override
-                    public void scheduleDrawable(@NonNull Drawable who, @NonNull Runnable what, long when) {
-                        tvDd.postDelayed(what, when);
-                    }
+                        @Override
+                        public void scheduleDrawable(@NonNull Drawable who, @NonNull Runnable what, long when) {
+                            tvDd.postDelayed(what, when);
+                        }
 
-                    @Override
-                    public void unscheduleDrawable(@NonNull Drawable who, @NonNull Runnable what) {
-                        tvDd.removeCallbacks(what);
-                    }
-                });
-                holder.registerSpinner(spinnerDrawable, tvDd);
+                        @Override
+                        public void unscheduleDrawable(@NonNull Drawable who, @NonNull Runnable what) {
+                            tvDd.removeCallbacks(what);
+                        }
+                    });
+                }
+                if (holder != null && spinnerStart >= sliceStart && spinnerEnd <= sliceEnd) {
+                    holder.registerSpinner(spinnerDrawable, tvDd);
+                }
 
                 ssb.setSpan(new Ao3Spinner.Span(spinnerDrawable, spinnerLeftMarginPx, spinnerRightMarginPx),
                         spinnerStart, spinnerEnd, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
@@ -528,34 +642,6 @@ public class Ao3TagsNode extends Ao3Node {
             }
         }
         return ssb;
-    }
-
-    private boolean isRowTranslationEnabled(String key, SettingManager settings, @Nullable SettingContext settingCtx) {
-        if (settings == null) return true;
-        String partId = mapRowKeyToSettingPartId(key);
-        if (partId == null) return true; // 如 stats 等固定信息默认视为启用
-        return TranslationUtils.isPartEnabled(settings, settingCtx, partId);
-    }
-
-    private boolean isRowBilingual(String key, SettingManager settings, @Nullable SettingContext settingCtx) {
-        if (settings == null) return false;
-        String k = key.trim().toLowerCase();
-        if (k.startsWith("rating")) {
-            return Boolean.TRUE.equals(settings.get(SettingKey.AO3_RATING_PRESENTATION, Boolean.class, settingCtx, false));
-        } else if (k.startsWith("archive warning")) {
-            return Boolean.TRUE.equals(settings.get(SettingKey.AO3_WARNINGS_PRESENTATION, Boolean.class, settingCtx, false));
-        } else if (k.startsWith("category") || k.startsWith("categories")) {
-            return Boolean.TRUE.equals(settings.get(SettingKey.AO3_CATEGORY_PRESENTATION, Boolean.class, settingCtx, false));
-        } else if (k.startsWith("fandom")) {
-            return Boolean.TRUE.equals(settings.get(SettingKey.AO3_FANDOM_PRESENTATION, Boolean.class, settingCtx, false));
-        } else if (k.startsWith("relationship")) {
-            return Boolean.TRUE.equals(settings.get(SettingKey.AO3_RELATIONSHIP_TAGS_PRESENTATION, Boolean.class, settingCtx, false));
-        } else if (k.startsWith("character")) {
-            return Boolean.TRUE.equals(settings.get(SettingKey.AO3_CHARACTER_TAGS_PRESENTATION, Boolean.class, settingCtx, false));
-        } else if (k.startsWith("additional tag") || k.startsWith("freeform")) {
-            return Boolean.TRUE.equals(settings.get(SettingKey.AO3_FREEFORM_TAGS_PRESENTATION, Boolean.class, settingCtx, false));
-        }
-        return false;
     }
 
     // =========================================================================

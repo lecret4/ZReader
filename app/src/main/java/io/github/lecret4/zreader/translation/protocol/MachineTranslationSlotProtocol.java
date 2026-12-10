@@ -22,8 +22,9 @@ public final class MachineTranslationSlotProtocol {
 
     public static final String DELIMITER = "\n---#---\n";
 
+    // 仅允许行内水平空白（避免跨换行吞掉相邻正文行首尾的破折号），且绝不包含汉字 '一'
     private static final Pattern SPLIT_PATTERN = Pattern.compile(
-            "(?:\\r?\\n)*[\\s\\u3000]*(?:[-－—–_~～一][\\s\\u3000]*)+[#＃](?:[\\s\\u3000]*[-－—–_~～一])+[\\s\\u3000]*(?:\\r?\\n)*"
+            "(?:\\r?\\n)*[ \\t\\u00A0\\u3000]*(?:[-－—–_~～][ \\t\\u00A0\\u3000]*)+[#＃](?:[ \\t\\u00A0\\u3000]*[-－—–_~～])+[ \\t\\u00A0\\u3000]*(?:\\r?\\n)*"
     );
 
     public static class SlotMismatchException extends RuntimeException {
@@ -54,7 +55,7 @@ public final class MachineTranslationSlotProtocol {
 
     private static String resolveStr(@androidx.annotation.StringRes int resId, Object... args) {
         return io.github.lecret4.zreader.common.text.UiText.res(resId, args)
-                .resolveOrNullContext(io.github.lecret4.zreader.util.AppServices.getAppContext());
+                .resolveOrNullContext(io.github.lecret4.zreader.util.AppServices.getLocalizedAppContext());
     }
 
     /**
@@ -138,7 +139,7 @@ public final class MachineTranslationSlotProtocol {
                     io.github.lecret4.zreader.R.string.trans_err_machine_count_mismatch, expectedCount, results.size());
             throw new SlotMismatchException(
                     expectedCount, results.size(),
-                    uiText.resolveOrNullContext(io.github.lecret4.zreader.util.AppServices.getAppContext()),
+                    uiText.resolveOrNullContext(io.github.lecret4.zreader.util.AppServices.getLocalizedAppContext()),
                     uiText
             );
         }
@@ -150,7 +151,7 @@ public final class MachineTranslationSlotProtocol {
                         io.github.lecret4.zreader.R.string.trans_err_machine_empty_item, i + 1, expectedCount);
                 throw new SlotMismatchException(
                         expectedCount, results.size(),
-                        uiText.resolveOrNullContext(io.github.lecret4.zreader.util.AppServices.getAppContext()),
+                        uiText.resolveOrNullContext(io.github.lecret4.zreader.util.AppServices.getLocalizedAppContext()),
                         uiText
                 );
             }

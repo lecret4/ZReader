@@ -100,7 +100,7 @@ public final class SettingValueSerializer {
                 }
             } else if (type == ThemeSetting.class) {
                 String json = String.valueOf(raw);
-                boolean defaultApp = prefKey.contains("app") || prefKey.contains("home");
+                boolean defaultApp = prefKey.contains("app") || prefKey.contains("home") || prefKey.contains("browse");
                 return ThemeSetting.fromJson(json, defaultApp);
             } else if (type == AiConfig.class) {
                 return AiConfig.fromJson(String.valueOf(raw));

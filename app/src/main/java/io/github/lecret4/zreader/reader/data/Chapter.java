@@ -17,7 +17,7 @@ public class Chapter {
         if (title != null && !title.trim().isEmpty()) {
             this.title = title.trim();
         } else {
-            android.content.Context appContext = io.github.lecret4.zreader.util.AppServices.getAppContext();
+            android.content.Context appContext = io.github.lecret4.zreader.util.AppServices.getLocalizedAppContext();
             this.title = (appContext != null)
                     ? appContext.getString(io.github.lecret4.zreader.R.string.reader_chapter_part_format, index + 1)
                     : ("Part " + (index + 1));

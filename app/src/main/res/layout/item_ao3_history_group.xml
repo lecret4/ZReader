@@ -1,0 +1,87 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/item_history_group_root"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:clickable="true"
+    android:focusable="true">
+
+    <!-- 左侧时间轴竖线与圆点轨道 -->
+    <view
+        android:id="@+id/view_history_timeline_node"
+        class="io.github.lecret4.zreader.ao3.ui.Ao3FilterHistoryDialog$TimelineNodeView"
+        android:layout_width="16dp"
+        android:layout_height="match_parent" />
+
+    <!-- 右侧内容区：简短时间戳/自定义收藏名 + 当前标记 + 单条删除 ×（仅历史） + 条件流 -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:paddingStart="18dp"
+        android:paddingTop="5dp"
+        android:paddingEnd="8dp"
+        android:paddingBottom="11dp">
+
+        <LinearLayout
+            android:id="@+id/layout_history_meta_row"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:minHeight="18dp"
+            android:orientation="horizontal">
+
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <TextView
+                    android:id="@+id/tv_history_time"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:ellipsize="end"
+                    android:maxLines="1"
+                    android:textSize="11sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/tv_history_current_badge"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="6dp"
+                    android:paddingStart="5dp"
+                    android:paddingEnd="5dp"
+                    android:singleLine="true"
+                    android:text="@string/ao3_history_current_tag"
+                    android:textSize="9.5sp"
+                    android:textStyle="bold"
+                    android:visibility="gone" />
+            </LinearLayout>
+
+            <!-- 单条删除按钮：仅历史列表显示；严禁添加点击/触摸动效，无二次确认 -->
+            <TextView
+                android:id="@+id/btn_history_item_delete"
+                android:layout_width="22dp"
+                android:layout_height="20dp"
+                android:layout_marginStart="4dp"
+                android:background="@null"
+                android:clickable="true"
+                android:contentDescription="@string/ao3_history_delete_item_cd"
+                android:focusable="true"
+                android:gravity="center"
+                android:includeFontPadding="false"
+                android:text="×"
+                android:textSize="13sp" />
+        </LinearLayout>
+
+        <io.github.lecret4.zreader.ao3.ui.TagFlowLayout
+            android:id="@+id/flow_history_conditions"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp" />
+    </LinearLayout>
+
+</FrameLayout>

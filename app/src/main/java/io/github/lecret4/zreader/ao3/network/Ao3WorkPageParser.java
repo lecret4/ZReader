@@ -403,7 +403,7 @@ public final class Ao3WorkPageParser {
     private static String resolveStr(@StringRes int resId, @NonNull String fallback, Object... args) {
         Context appCtx = null;
         try {
-            appCtx = AppServices.getAppContext();
+            appCtx = AppServices.getLocalizedAppContext();
         } catch (Throwable ignored) {}
         if (appCtx != null) {
             return args.length == 0 ? appCtx.getString(resId) : appCtx.getString(resId, args);
