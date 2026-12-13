@@ -51,6 +51,7 @@ import io.github.lecret4.zreader.ao3.model.Ao3Tag;
 import io.github.lecret4.zreader.ao3.ui.Ao3CardActionHelper;
 import io.github.lecret4.zreader.ao3.ui.Ao3CardShadowDrawable;
 import io.github.lecret4.zreader.ao3.ui.Ao3QuadrantHelper;
+import io.github.lecret4.zreader.ao3.ui.Ao3WorkLinkHelper;
 import io.github.lecret4.zreader.ao3.ui.Ao3WorkStatsView;
 import io.github.lecret4.zreader.ao3.ui.DottedUnderlineSpan;
 import io.github.lecret4.zreader.ao3.ui.InteractiveUnderlineSpan;
@@ -93,9 +94,11 @@ public class Ao3WorkAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
     public static final int TYPE_HEADER = 0;
     public static final int TYPE_WORK = 1;
     public static final int TYPE_FOOTER = 2;
+    public static final int TYPE_EMPTY = 3;
 
     private View headerView;
     private View footerView;
+    private View emptyView;
 
     public interface OnWorkItemActionListener {
         void onAddShelfClick(Ao3WorkItem work, int position);
@@ -146,12 +149,22 @@ public class Ao3WorkAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
         notifyDataSetChanged();
     }
 
+    public void setEmptyView(@Nullable View emptyView) {
+        this.emptyView = emptyView;
+        notifyDataSetChanged();
+    }
+
     public View getHeaderView() {
         return headerView;
     }
 
     public View getFooterView() {
         return footerView;
+    }
+
+    @Nullable
+    public View getEmptyView() {
+        return emptyView;
     }
 
     private RecyclerView attachedRecyclerView;
@@ -270,6 +283,10 @@ public class Ao3WorkAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
             FooterViewHolder f = new FooterViewHolder(footerView);
             f.setIsRecyclable(false);
             return f;
+        } else if (viewType == TYPE_EMPTY) {
+            EmptyViewHolder e = new EmptyViewHolder(emptyView);
+            e.setIsRecyclable(false);
+            return e;
         }
         View view = LayoutInflater.from(parent.getContext()).inflate(R.layout.item_ao3_work, parent, false);
         return new WorkViewHolder(view);
@@ -483,19 +500,21 @@ public class Ao3WorkAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
                                               @Nullable View viewActionsTopDivider,
                                               @Nullable View viewActionsCenterDivider,
                                               @Nullable View btnActionShelf,
+                                              @Nullable ImageView ivActionShelfIcon,
                                               @Nullable TextView tvActionShelfText,
                                               @Nullable View btnActionRead,
-                                              @Nullable TextView tvActionReadText,
                                               @Nullable ImageView ivActionReadIcon,
+                                              @Nullable TextView tvActionReadText,
                                               @NonNull ThemePalette palette,
                                               float density,
-                                              @NonNull io.github.lecret4.zreader.ao3.data.Ao3CardRenderConfig config,
-                                              boolean withRipple) {
+                                              @NonNull Ao3CardRenderConfig config,
+                                              boolean withRipple,
+                                              boolean isSeriesCard,
+                                              boolean isInShelf,
+                                              boolean isPreview) {
         if (layoutWorkActions == null) return;
         CustomFontManager.ResolvedFont resolvedFont = CustomFontManager.resolveFont(
                 layoutWorkActions.getContext(), config.cardFontId, config.cardFontWeight);
-        applyCardTextStyle(tvActionShelfText, config.actionsSize, Typeface.NORMAL, config, resolvedFont, 0.0f);
-        applyCardTextStyle(tvActionReadText, config.actionsSize, Typeface.BOLD, config, resolvedFont, 0.0f);
         int actionBgWithAlpha = ColorUtils.setAlphaComponent(palette.surfaceBg, config.getActionsBgAlphaByte());
         boolean hideBorder = config.hideBorder;
         int strokeColor = config.resolveBorderColor(palette);
@@ -503,56 +522,188 @@ public class Ao3WorkAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
 
         layoutWorkActions.setBackgroundColor(Color.TRANSPARENT);
 
-        if (viewActionsTopDivider != null) {
-            if (hideBorder) {
-                viewActionsTopDivider.setVisibility(View.GONE);
-            } else {
-                viewActionsTopDivider.setVisibility(View.VISIBLE);
-                viewActionsTopDivider.setBackgroundColor(strokeColor);
-                ViewGroup.LayoutParams lp = viewActionsTopDivider.getLayoutParams();
-                if (lp != null && lp.height != strokePx) {
-                    lp.height = strokePx;
-                    viewActionsTopDivider.setLayoutParams(lp);
-                }
-            }
-        }
-        if (viewActionsCenterDivider != null) {
-            if (hideBorder) {
+        if (isSeriesCard) {
+            layoutWorkActions.setVisibility(View.VISIBLE);
+            applyHorizontalDivider(viewActionsTopDivider, hideBorder, strokeColor, strokePx);
+            if (viewActionsCenterDivider != null) {
                 viewActionsCenterDivider.setVisibility(View.GONE);
+            }
+            if (btnActionShelf != null) {
+                btnActionShelf.setVisibility(View.GONE);
+            }
+            if (btnActionRead != null) {
+                btnActionRead.setVisibility(View.VISIBLE);
+                applyActionButtonStyleAndContent(
+                        btnActionRead, ivActionReadIcon, tvActionReadText,
+                        SettingDefinitions.AO3_CARD_ACTION_VIEW_SERIES,
+                        true, false, actionBgWithAlpha,
+                        palette, config, resolvedFont, withRipple);
+            }
+            return;
+        }
+
+        boolean showLeft = config.hasLeftActionButton();
+        boolean showRight = config.hasRightActionButton();
+        boolean allHidden = !showLeft && !showRight;
+
+        if (allHidden && !isPreview) {
+            layoutWorkActions.setVisibility(View.GONE);
+            if (viewActionsTopDivider != null) viewActionsTopDivider.setVisibility(View.GONE);
+            if (viewActionsCenterDivider != null) viewActionsCenterDivider.setVisibility(View.GONE);
+            if (btnActionShelf != null) btnActionShelf.setVisibility(View.GONE);
+            if (btnActionRead != null) btnActionRead.setVisibility(View.GONE);
+            return;
+        }
+
+        layoutWorkActions.setVisibility(View.VISIBLE);
+        applyHorizontalDivider(viewActionsTopDivider, hideBorder, strokeColor, strokePx);
+
+        if (allHidden) {
+            // 预览模式下全隐藏时保留占位外观以便点击选中 PART_ACTIONS（整体将由预览高亮置灰）
+            applyVerticalDivider(viewActionsCenterDivider, hideBorder, strokeColor, strokePx);
+            if (btnActionShelf != null) {
+                btnActionShelf.setVisibility(View.VISIBLE);
+                applyActionButtonStyleAndContent(
+                        btnActionShelf, ivActionShelfIcon, tvActionShelfText,
+                        SettingDefinitions.AO3_CARD_ACTION_ADD_TO_SHELF,
+                        false, false, actionBgWithAlpha,
+                        palette, config, resolvedFont, withRipple);
+            }
+            if (btnActionRead != null) {
+                btnActionRead.setVisibility(View.VISIBLE);
+                applyActionButtonStyleAndContent(
+                        btnActionRead, ivActionReadIcon, tvActionReadText,
+                        SettingDefinitions.AO3_CARD_ACTION_READ_NOW,
+                        true, false, actionBgWithAlpha,
+                        palette, config, resolvedFont, withRipple);
+            }
+            return;
+        }
+
+        boolean singleButton = (showLeft != showRight);
+        applyVerticalDivider(viewActionsCenterDivider, hideBorder || singleButton, strokeColor, strokePx);
+
+        if (btnActionShelf != null) {
+            if (showLeft) {
+                btnActionShelf.setVisibility(View.VISIBLE);
+                String leftDisplayAction = Ao3CardRenderConfig.resolveActionsDisplayAction(
+                        config.actionsLeftClickAction, config.actionsLeftLongPressAction);
+                applyActionButtonStyleAndContent(
+                        btnActionShelf, ivActionShelfIcon, tvActionShelfText,
+                        leftDisplayAction, singleButton, isInShelf, actionBgWithAlpha,
+                        palette, config, resolvedFont, withRipple);
             } else {
-                viewActionsCenterDivider.setVisibility(View.VISIBLE);
-                viewActionsCenterDivider.setBackgroundColor(strokeColor);
-                ViewGroup.LayoutParams lp = viewActionsCenterDivider.getLayoutParams();
-                if (lp != null && lp.width != strokePx) {
-                    lp.width = strokePx;
-                    viewActionsCenterDivider.setLayoutParams(lp);
-                }
+                btnActionShelf.setVisibility(View.GONE);
             }
         }
 
         if (btnActionRead != null) {
-            if (withRipple) {
-                int readRippleColor = ColorUtils.setAlphaComponent(palette.accent, 0x36);
-                btnActionRead.setBackground(createActionRipple(actionBgWithAlpha, readRippleColor));
+            if (showRight) {
+                btnActionRead.setVisibility(View.VISIBLE);
+                String rightDisplayAction = Ao3CardRenderConfig.resolveActionsDisplayAction(
+                        config.actionsRightClickAction, config.actionsRightLongPressAction);
+                applyActionButtonStyleAndContent(
+                        btnActionRead, ivActionReadIcon, tvActionReadText,
+                        rightDisplayAction, true, isInShelf, actionBgWithAlpha,
+                        palette, config, resolvedFont, withRipple);
             } else {
-                btnActionRead.setBackground(Color.alpha(actionBgWithAlpha) > 0 ? new ColorDrawable(actionBgWithAlpha) : null);
-            }
-            if (tvActionReadText != null) {
-                tvActionReadText.setTextColor(palette.accent);
-            }
-            if (ivActionReadIcon != null) {
-                ivActionReadIcon.setImageResource(R.drawable.ic_menu_book);
-                ivActionReadIcon.setImageTintList(ColorStateList.valueOf(palette.accent));
+                btnActionRead.setVisibility(View.GONE);
             }
         }
+    }
 
-        if (btnActionShelf != null) {
-            if (withRipple) {
-                int shelfRippleColor = ColorUtils.setAlphaComponent(palette.isDark ? Color.WHITE : palette.primaryText, palette.isDark ? 0x28 : 0x1E);
-                btnActionShelf.setBackground(createActionRipple(actionBgWithAlpha, shelfRippleColor));
+    private static void applyHorizontalDivider(@Nullable View divider, boolean hide, int color, int heightPx) {
+        if (divider == null) return;
+        if (hide) {
+            divider.setVisibility(View.GONE);
+            return;
+        }
+        divider.setVisibility(View.VISIBLE);
+        divider.setBackgroundColor(color);
+        ViewGroup.LayoutParams lp = divider.getLayoutParams();
+        if (lp != null && lp.height != heightPx) {
+            lp.height = heightPx;
+            divider.setLayoutParams(lp);
+        }
+    }
+
+    private static void applyVerticalDivider(@Nullable View divider, boolean hide, int color, int widthPx) {
+        if (divider == null) return;
+        if (hide) {
+            divider.setVisibility(View.GONE);
+            return;
+        }
+        divider.setVisibility(View.VISIBLE);
+        divider.setBackgroundColor(color);
+        ViewGroup.LayoutParams lp = divider.getLayoutParams();
+        if (lp != null && lp.width != widthPx) {
+            lp.width = widthPx;
+            divider.setLayoutParams(lp);
+        }
+    }
+
+    private static void applyActionButtonStyleAndContent(@NonNull View btn,
+                                                         @Nullable ImageView ivIcon,
+                                                         @Nullable TextView tvText,
+                                                         @NonNull String displayAction,
+                                                         boolean isEmphasized,
+                                                         boolean isInShelf,
+                                                         int actionBgWithAlpha,
+                                                         @NonNull ThemePalette palette,
+                                                         @NonNull Ao3CardRenderConfig config,
+                                                         @NonNull CustomFontManager.ResolvedFont resolvedFont,
+                                                         boolean withRipple) {
+        if (withRipple) {
+            int rippleColor = isEmphasized
+                    ? ColorUtils.setAlphaComponent(palette.accent, 0x36)
+                    : ColorUtils.setAlphaComponent(palette.isDark ? Color.WHITE : palette.primaryText, palette.isDark ? 0x28 : 0x1E);
+            btn.setBackground(createActionRipple(actionBgWithAlpha, rippleColor));
+        } else {
+            btn.setBackground(Color.alpha(actionBgWithAlpha) > 0 ? new ColorDrawable(actionBgWithAlpha) : null);
+        }
+
+        int textStyle = isEmphasized ? Typeface.BOLD : Typeface.NORMAL;
+        applyCardTextStyle(tvText, config.actionsSize, textStyle, config, resolvedFont, 0.0f);
+
+        int iconRes;
+        int textRes;
+        int contentColor;
+        if (SettingDefinitions.AO3_CARD_ACTION_VIEW_SERIES.equalsIgnoreCase(displayAction)) {
+            iconRes = R.drawable.ic_menu_book;
+            textRes = R.string.ao3_action_view_series;
+            contentColor = palette.accent;
+        } else if (SettingDefinitions.AO3_CARD_ACTION_ADD_TO_SHELF.equalsIgnoreCase(displayAction)) {
+            if (isInShelf) {
+                iconRes = R.drawable.ic_check;
+                textRes = R.string.ao3_action_in_shelf;
+                contentColor = palette.textMuted;
             } else {
-                btnActionShelf.setBackground(Color.alpha(actionBgWithAlpha) > 0 ? new ColorDrawable(actionBgWithAlpha) : null);
+                iconRes = R.drawable.ic_bookmark_add;
+                textRes = R.string.action_add_to_shelf;
+                contentColor = isEmphasized ? palette.accent : palette.textSecondary;
             }
+        } else if (SettingDefinitions.AO3_CARD_ACTION_COPY_LINK.equalsIgnoreCase(displayAction)) {
+            iconRes = R.drawable.ic_link;
+            textRes = R.string.ao3_action_get_link;
+            contentColor = isEmphasized ? palette.accent : palette.textSecondary;
+        } else if (SettingDefinitions.AO3_CARD_ACTION_OPEN_OFFICIAL.equalsIgnoreCase(displayAction)
+                || SettingDefinitions.AO3_CARD_ACTION_COPY_AND_OPEN_OFFICIAL.equalsIgnoreCase(displayAction)) {
+            iconRes = R.drawable.ic_open_in_new;
+            textRes = R.string.ao3_action_open_official;
+            contentColor = isEmphasized ? palette.accent : palette.textSecondary;
+        } else {
+            iconRes = R.drawable.ic_menu_book;
+            textRes = R.string.action_read_now;
+            contentColor = isEmphasized ? palette.accent : palette.textSecondary;
+        }
+
+        if (tvText != null) {
+            tvText.setText(textRes);
+            tvText.setTextColor(contentColor);
+        }
+        if (ivIcon != null) {
+            ivIcon.setImageResource(iconRes);
+            ivIcon.setImageTintList(ColorStateList.valueOf(contentColor));
         }
     }
 
@@ -603,93 +754,109 @@ public class Ao3WorkAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
     private void bindActions(WorkViewHolder holder, Ao3WorkItem work, ThemePalette palette, int position) {
         if (holder.layoutWorkActions == null) return;
         float density = context.getResources().getDisplayMetrics().density;
-        io.github.lecret4.zreader.ao3.data.Ao3CardRenderConfig config =
-                io.github.lecret4.zreader.ao3.data.Ao3CardRenderConfig.get(AppServices.getSettingManager());
+        Ao3CardRenderConfig config = Ao3CardRenderConfig.get(AppServices.getSettingManager());
 
-        // 1 & 2. 底座、分割线与左右按键背景色（完全独立于作品卡片不透明度）
+        // 1. 统一应用底部操作栏视觉（系列卡片、左右隐藏/占满整行、按钮文字与图标、配色权重）
         applyActionsAppearance(
                 holder.layoutWorkActions,
                 holder.viewActionsTopDivider,
                 holder.viewActionsCenterDivider,
                 holder.btnActionShelf,
+                holder.ivActionShelfIcon,
                 holder.tvActionShelfText,
                 holder.btnActionRead,
-                holder.tvActionReadText,
                 holder.ivActionReadIcon,
+                holder.tvActionReadText,
                 palette,
                 density,
                 config,
-                true
+                true,
+                work.isSeriesCard(),
+                work.isInShelf(),
+                false
         );
 
-        if (holder.btnActionRead != null) {
-            holder.btnActionRead.setVisibility(View.VISIBLE);
-            if (work.isSeriesCard()) {
-                if (holder.tvActionReadText != null) {
-                    holder.tvActionReadText.setText(R.string.ao3_action_view_series);
-                }
+        // 2. 绑定交互事件
+        if (work.isSeriesCard()) {
+            clearActionButtonListeners(holder.btnActionShelf);
+            if (holder.btnActionRead != null) {
+                holder.btnActionRead.setClickable(true);
+                holder.btnActionRead.setLongClickable(false);
+                holder.btnActionRead.setOnLongClickListener(null);
                 holder.btnActionRead.setOnClickListener(v -> {
                     if (actionListener != null) {
                         actionListener.onSeriesClick(new Ao3SeriesInfo(work.getId(), work.getTitle(), 1));
                     }
                 });
-            } else {
-                if (holder.tvActionReadText != null) {
-                    holder.tvActionReadText.setText(R.string.action_read_now);
-                }
-                holder.btnActionRead.setOnClickListener(v -> {
-                    if (actionListener != null) {
-                        actionListener.onReadNowClick(work, position);
-                    }
-                });
-            }
-        }
-
-        if (work.isSeriesCard()) {
-            if (holder.btnActionShelf != null) {
-                holder.btnActionShelf.setVisibility(View.GONE);
-                holder.btnActionShelf.setOnClickListener(null);
-            }
-            if (holder.viewActionsCenterDivider != null) {
-                holder.viewActionsCenterDivider.setVisibility(View.GONE);
             }
             return;
         }
 
-        // 3. 左半区：加入书架 (已彻底删除"加载中"状态，全流程由 CardProgressVisualView 展现)
-        if (holder.btnActionShelf != null) {
-            holder.btnActionShelf.setVisibility(View.VISIBLE);
-
-            if (work.isInShelf()) {
-                // 已在书架：【关键要求】√ 号与文字均使用中立低调的 textMuted，绝不使用突兀的绿色
-                if (holder.tvActionShelfText != null) {
-                    holder.tvActionShelfText.setText(R.string.ao3_action_in_shelf);
-                    holder.tvActionShelfText.setTextColor(palette.textMuted);
-                }
-                if (holder.ivActionShelfIcon != null) {
-                    holder.ivActionShelfIcon.setImageResource(R.drawable.ic_check);
-                    holder.ivActionShelfIcon.setImageTintList(ColorStateList.valueOf(palette.textMuted));
-                }
-                holder.btnActionShelf.setOnClickListener(v -> {
-                    Toast.makeText(context, context.getString(R.string.book_already_in_shelf_toast, work.getTitle()), Toast.LENGTH_SHORT).show();
-                });
-            } else {
-                // 未入架状态：次要文本色彩与书签图标
-                if (holder.tvActionShelfText != null) {
-                    holder.tvActionShelfText.setText(R.string.action_add_to_shelf);
-                    holder.tvActionShelfText.setTextColor(palette.textSecondary);
-                }
-                if (holder.ivActionShelfIcon != null) {
-                    holder.ivActionShelfIcon.setImageResource(R.drawable.ic_bookmark_add);
-                    holder.ivActionShelfIcon.setImageTintList(ColorStateList.valueOf(palette.textSecondary));
-                }
-                holder.btnActionShelf.setOnClickListener(v -> {
-                    if (actionListener != null) {
-                        actionListener.onAddShelfClick(work, position);
-                    }
-                });
-            }
+        if (!config.hasAnyActionButton()) {
+            clearActionButtonListeners(holder.btnActionShelf);
+            clearActionButtonListeners(holder.btnActionRead);
+            return;
         }
+
+        if (config.hasLeftActionButton()) {
+            bindCustomActionButtonListeners(
+                    holder.btnActionShelf,
+                    config.actionsLeftClickAction,
+                    config.actionsLeftLongPressAction,
+                    work,
+                    holder
+            );
+        } else {
+            clearActionButtonListeners(holder.btnActionShelf);
+        }
+
+        if (config.hasRightActionButton()) {
+            bindCustomActionButtonListeners(
+                    holder.btnActionRead,
+                    config.actionsRightClickAction,
+                    config.actionsRightLongPressAction,
+                    work,
+                    holder
+            );
+        } else {
+            clearActionButtonListeners(holder.btnActionRead);
+        }
+    }
+
+    private static void clearActionButtonListeners(@Nullable View btn) {
+        if (btn == null) return;
+        btn.setOnClickListener(null);
+        btn.setOnLongClickListener(null);
+        btn.setClickable(false);
+        btn.setLongClickable(false);
+    }
+
+    private void bindCustomActionButtonListeners(@Nullable View btn,
+                                                 @NonNull String clickAction,
+                                                 @NonNull String longPressAction,
+                                                 @NonNull Ao3WorkItem work,
+                                                 @NonNull WorkViewHolder holder) {
+        if (btn == null) return;
+        boolean hasClick = Ao3CardRenderConfig.isActionActive(clickAction);
+        boolean hasLongPress = Ao3CardRenderConfig.isActionActive(longPressAction);
+
+        if (hasClick) {
+            btn.setOnClickListener(v -> executePartAction(clickAction, work, null, holder, null, 0f, null));
+        } else {
+            btn.setOnClickListener(null);
+        }
+
+        if (hasLongPress) {
+            btn.setOnLongClickListener(v -> {
+                executePartAction(longPressAction, work, null, holder, null, 0f, null);
+                return true;
+            });
+        } else {
+            btn.setOnLongClickListener(null);
+        }
+
+        btn.setClickable(hasClick);
+        btn.setLongClickable(hasLongPress);
     }
 
     private void bindTargetProgress(WorkViewHolder holder, Ao3WorkItem work, ThemePalette palette) {
@@ -884,7 +1051,9 @@ public class Ao3WorkAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
             return;
         }
         if (SettingDefinitions.AO3_CARD_ACTION_ADD_TO_SHELF.equalsIgnoreCase(action)) {
-            if (actionListener != null) {
+            if (work.isInShelf()) {
+                Toast.makeText(context, context.getString(R.string.book_already_in_shelf_toast, work.getTitle()), Toast.LENGTH_SHORT).show();
+            } else if (actionListener != null) {
                 int pos = holder != null ? holder.getAdapterPosition() : RecyclerView.NO_POSITION;
                 actionListener.onAddShelfClick(work, pos);
             }
@@ -895,6 +1064,19 @@ public class Ao3WorkAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
                 int pos = holder != null ? holder.getAdapterPosition() : RecyclerView.NO_POSITION;
                 actionListener.onReadAndAddShelfClick(work, pos);
             }
+            return;
+        }
+        if (SettingDefinitions.AO3_CARD_ACTION_COPY_LINK.equalsIgnoreCase(action)) {
+            Ao3WorkLinkHelper.copyWorkLink(context, work);
+            return;
+        }
+        if (SettingDefinitions.AO3_CARD_ACTION_OPEN_OFFICIAL.equalsIgnoreCase(action)) {
+            Ao3WorkLinkHelper.openOfficialPage(context, work);
+            return;
+        }
+        if (SettingDefinitions.AO3_CARD_ACTION_COPY_AND_OPEN_OFFICIAL.equalsIgnoreCase(action)) {
+            Ao3WorkLinkHelper.copyWorkLink(context, work);
+            Ao3WorkLinkHelper.openOfficialPage(context, work);
             return;
         }
         boolean isOverride = SettingDefinitions.AO3_CARD_ACTION_FILTER_OVERRIDE.equalsIgnoreCase(action)
@@ -1845,7 +2027,11 @@ public class Ao3WorkAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
     public int getItemCount() {
         int count = works.size();
         if (headerView != null) count++;
-        if (footerView != null && !works.isEmpty()) count++;
+        if (works.isEmpty()) {
+            if (emptyView != null) count++;
+        } else if (footerView != null) {
+            count++;
+        }
         return count;
     }
 
@@ -1853,6 +2039,9 @@ public class Ao3WorkAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
     public int getItemViewType(int position) {
         if (headerView != null && position == 0) {
             return TYPE_HEADER;
+        }
+        if (works.isEmpty() && emptyView != null) {
+            return TYPE_EMPTY;
         }
         if (footerView != null && !works.isEmpty() && position == getItemCount() - 1) {
             return TYPE_FOOTER;
@@ -1868,6 +2057,12 @@ public class Ao3WorkAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
 
     public static class FooterViewHolder extends RecyclerView.ViewHolder {
         public FooterViewHolder(@NonNull View itemView) {
+            super(itemView);
+        }
+    }
+
+    public static class EmptyViewHolder extends RecyclerView.ViewHolder {
+        public EmptyViewHolder(@NonNull View itemView) {
             super(itemView);
         }
     }

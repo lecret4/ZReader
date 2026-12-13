@@ -5,6 +5,7 @@ import android.graphics.Typeface;
 import android.text.Layout;
 import android.text.TextPaint;
 import android.text.TextUtils;
+import android.util.AttributeSet;
 import android.util.DisplayMetrics;
 import android.util.TypedValue;
 import android.view.Gravity;
@@ -35,6 +36,14 @@ public class AdaptiveOptionTextView extends AppCompatTextView {
 
     public AdaptiveOptionTextView(@NonNull Context context) {
         super(context);
+    }
+
+    public AdaptiveOptionTextView(@NonNull Context context, @Nullable AttributeSet attrs) {
+        super(context, attrs);
+    }
+
+    public AdaptiveOptionTextView(@NonNull Context context, @Nullable AttributeSet attrs, int defStyleAttr) {
+        super(context, attrs, defStyleAttr);
     }
 
     /**

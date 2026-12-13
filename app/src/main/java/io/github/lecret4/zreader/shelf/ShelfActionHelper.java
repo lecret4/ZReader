@@ -6,6 +6,7 @@ import android.content.Intent;
 import android.content.res.ColorStateList;
 import android.graphics.Color;
 import android.net.Uri;
+import android.text.TextUtils;
 import android.view.Gravity;
 import android.view.LayoutInflater;
 import android.view.View;
@@ -265,9 +266,12 @@ public class ShelfActionHelper {
         List<ZReaderSelectionDialog.SelectionItem> items = new ArrayList<>();
         for (Shelf s : candidateShelves) {
             int bookCount = s.getBookCount();
+            String notePreview = s.getShelfNote().getSingleLinePlainText();
             items.add(new ZReaderSelectionDialog.SelectionItem(
                     s.getName(),
-                    context.getResources().getQuantityString(R.plurals.shelf_book_count_suffix, bookCount, bookCount)
+                    notePreview.isEmpty() ? null : notePreview,
+                    context.getResources().getQuantityString(R.plurals.shelf_book_count_suffix, bookCount, bookCount),
+                    null
             ));
         }
 
@@ -533,20 +537,6 @@ public class ShelfActionHelper {
         View dividerBottom = view.findViewById(R.id.divider_add_shelf_bottom);
         if (dividerBottom != null) dividerBottom.setBackgroundColor(palette.divider);
 
-        TextView tvHint = view.findViewById(R.id.tv_add_shelf_hint);
-        if (tvHint != null) {
-            if (shelves.isEmpty()) {
-                tvHint.setVisibility(View.GONE);
-            } else if (currentOwnedShelf != null) {
-                tvHint.setText(shelves.size() > 1
-                        ? R.string.shelf_rule_hint_can_move
-                        : R.string.shelf_rule_hint_only_one);
-            } else {
-                tvHint.setText(R.string.shelf_single_shelf_rule_hint);
-            }
-            tvHint.setTextColor(palette.textSecondary);
-        }
-
         LinearLayout container = view.findViewById(R.id.container_shelf_options);
         container.removeAllViews();
 
@@ -600,8 +590,10 @@ public class ShelfActionHelper {
                 LinearLayout row = new LinearLayout(context);
                 row.setOrientation(LinearLayout.HORIZONTAL);
                 row.setGravity(Gravity.CENTER_VERTICAL);
+                row.setMinimumHeight(dpToPx(context, 48));
+                row.setPadding(0, dpToPx(context, 8), 0, dpToPx(context, 8));
                 row.setLayoutParams(new LinearLayout.LayoutParams(
-                        LinearLayout.LayoutParams.MATCH_PARENT, dpToPx(context, 48)));
+                        LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
 
                 RadioButton rb = new RadioButton(context);
                 rb.setClickable(false);
@@ -615,16 +607,46 @@ public class ShelfActionHelper {
                 ivFolder.setImageResource(R.drawable.ic_folder_open);
                 row.addView(ivFolder);
 
+                LinearLayout textCol = new LinearLayout(context);
+                textCol.setOrientation(LinearLayout.VERTICAL);
+                LinearLayout.LayoutParams colLp = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1.0f);
+                colLp.setMarginStart(dpToPx(context, 8));
+                textCol.setLayoutParams(colLp);
+
                 TextView tvName = new TextView(context);
-                LinearLayout.LayoutParams nameLp = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1.0f);
-                nameLp.setMarginStart(dpToPx(context, 8));
-                tvName.setLayoutParams(nameLp);
+                tvName.setLayoutParams(new LinearLayout.LayoutParams(
+                        LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
                 tvName.setText(shelf.getName());
                 tvName.setTextSize(14f);
-                row.addView(tvName);
+                tvName.setSingleLine(true);
+                tvName.setMaxLines(1);
+                tvName.setEllipsize(TextUtils.TruncateAt.END);
+                textCol.addView(tvName);
+
+                String notePreview = shelf.getShelfNote().getSingleLinePlainText();
+                if (!notePreview.isEmpty()) {
+                    TextView tvNote = new TextView(context);
+                    LinearLayout.LayoutParams noteLp = new LinearLayout.LayoutParams(
+                            LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+                    noteLp.topMargin = dpToPx(context, 2);
+                    tvNote.setLayoutParams(noteLp);
+                    tvNote.setText(notePreview);
+                    tvNote.setTextSize(11.5f);
+                    tvNote.setTextColor(palette.textSecondary);
+                    tvNote.setSingleLine(true);
+                    tvNote.setMaxLines(1);
+                    tvNote.setEllipsize(TextUtils.TruncateAt.END);
+                    textCol.addView(tvNote);
+                }
+
+                row.addView(textCol);
 
                 if (isCurrentShelf) {
                     TextView tvTag = new TextView(context);
+                    LinearLayout.LayoutParams tagLp = new LinearLayout.LayoutParams(
+                            LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+                    tagLp.setMarginStart(dpToPx(context, 8));
+                    tvTag.setLayoutParams(tagLp);
                     tvTag.setText(R.string.shelf_current_badge);
                     tvTag.setTextSize(11f);
                     tvTag.setTextColor(palette.textMuted);

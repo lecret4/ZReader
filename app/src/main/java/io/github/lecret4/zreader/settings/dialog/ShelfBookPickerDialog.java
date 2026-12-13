@@ -114,9 +114,12 @@ public class ShelfBookPickerDialog {
         for (int i = 0; i < shelves.size(); i++) {
             Shelf s = shelves.get(i);
             int bookCount = s.getBookCount();
+            String notePreview = s.getShelfNote().getSingleLinePlainText();
             selectionItems.add(new ZReaderSelectionDialog.SelectionItem(
                     s.getName(),
-                    context.getResources().getQuantityString(R.plurals.settings_shelf_book_count_short, bookCount, bookCount)
+                    notePreview.isEmpty() ? null : notePreview,
+                    context.getResources().getQuantityString(R.plurals.settings_shelf_book_count_short, bookCount, bookCount),
+                    null
             ));
             if (s.getId().equals(currentShelfId)) {
                 selectedIndex = i;

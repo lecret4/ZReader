@@ -357,6 +357,7 @@ public class SettingsTabController implements
                         splitView,
                         scopeCoordinator,
                         settingsManager,
+                        promptLauncher,
                         this::requestImportFile,
                         this::refreshCurrentPage
                 );
@@ -1117,7 +1118,9 @@ public class SettingsTabController implements
     }
 
     public void handlePromptResult(Intent data) {
-        if (PromptViewTemplate.applyPromptResult(settingsManager, scopeCoordinator, data, activity)) {
+        boolean updated = PromptViewTemplate.applyPromptResult(settingsManager, scopeCoordinator, data, activity);
+        updated |= Ao3OfficialLinkTemplateActivity.applyTemplateResult(settingsManager, scopeCoordinator, data);
+        if (updated) {
             refreshCurrentPage();
         }
     }

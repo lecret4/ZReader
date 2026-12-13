@@ -19,7 +19,7 @@ It is completely free and ad-free, allowing you to search and download AO3 works
 
 ## Download
 
-You can download the Android APK here: [ZReader-1.1.0-release.apk](https://github.com/lecret4/ZReader/releases)
+You can download the Android APK here: [ZReader-1.1.1-release.apk](https://github.com/lecret4/ZReader/releases)
 
 ---
 

@@ -2,6 +2,7 @@ package io.github.lecret4.zreader.settings.page;
 
 import android.app.Activity;
 import android.content.Context;
+import android.content.Intent;
 import android.graphics.Color;
 import android.util.TypedValue;
 import android.view.View;
@@ -11,6 +12,7 @@ import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
+import androidx.activity.result.ActivityResultLauncher;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.core.widget.TextViewCompat;
@@ -52,6 +54,8 @@ public class SplitSettingsSubPage implements Themable {
     private final SettingScopeCoordinator scopeCoordinator;
     private final SettingManager settingsManager;
     @Nullable
+    private final ActivityResultLauncher<Intent> promptLauncher;
+    @Nullable
     private final SettingGroupSectionController.FileImportRequestHandler fileImportHandler;
     private final Runnable changeListener;
 
@@ -71,12 +75,14 @@ public class SplitSettingsSubPage implements Themable {
                                 @NonNull View rootView,
                                 @Nullable SettingScopeCoordinator scopeCoordinator,
                                 @NonNull SettingManager settingsManager,
+                                @Nullable ActivityResultLauncher<Intent> promptLauncher,
                                 @Nullable SettingGroupSectionController.FileImportRequestHandler fileImportHandler,
                                 @Nullable Runnable changeListener) {
         this.activity = activity;
         this.rootView = rootView;
         this.scopeCoordinator = scopeCoordinator;
         this.settingsManager = settingsManager;
+        this.promptLauncher = promptLauncher;
         this.fileImportHandler = fileImportHandler;
         this.changeListener = changeListener;
 
@@ -131,7 +137,7 @@ public class SplitSettingsSubPage implements Themable {
                     layoutBottomContainer,
                     scopeCoordinator,
                     settingsManager,
-                    null,
+                    promptLauncher,
                     fileImportHandler,
                     this::onSettingChanged
             );
@@ -158,8 +164,16 @@ public class SplitSettingsSubPage implements Themable {
     }
 
     private void onSettingChanged(SettingKey key, Object newValue) {
-        if (key == SettingKey.AO3_CARD_TAGS_SUB_TYPE || key == SettingKey.AO3_CARD_SUB_TYPE) {
-            // 切换了标签或卡片内部分类子类型，立即刷新依赖该子类型的具体设置项
+        if (key == SettingKey.AO3_CARD_TAGS_SUB_TYPE
+                || key == SettingKey.AO3_CARD_SUB_TYPE
+                || key == SettingKey.AO3_CARD_TITLE_CLICK_ACTION
+                || key == SettingKey.AO3_CARD_TITLE_LONG_PRESS_ACTION
+                || key == SettingKey.AO3_CARD_ACTIONS_LEFT_CLICK_ACTION
+                || key == SettingKey.AO3_CARD_ACTIONS_LEFT_LONG_PRESS_ACTION
+                || key == SettingKey.AO3_CARD_ACTIONS_RIGHT_CLICK_ACTION
+                || key == SettingKey.AO3_CARD_ACTIONS_RIGHT_LONG_PRESS_ACTION
+                || key == SettingKey.AO3_CARD_ACTIONS_LINK_TARGET) {
+            // 切换了分组或底部操作栏依赖项，立即刷新依赖设置项并确保新显隐的控件被紧凑化
             if (bottomController != null) {
                 bottomController.refreshUi();
             }

@@ -118,10 +118,334 @@
             android:background="@color/v3_border_light" />
     </LinearLayout>
 
+    <!-- 书架置顶极简备注区（仅查看具体书架且存在备注或处于编辑态时显示，无背景与修饰） -->
+    <LinearLayout
+        android:id="@+id/layout_shelf_note_container"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:paddingStart="16dp"
+        android:paddingEnd="16dp"
+        android:paddingTop="10dp"
+        android:paddingBottom="2dp"
+        android:visibility="gone">
+
+        <TextView
+            android:id="@+id/tv_shelf_note"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:textSize="13sp"
+            android:lineSpacingMultiplier="1.2"
+            android:textColor="@color/v3_text_secondary"
+            android:includeFontPadding="false" />
+
+        <LinearLayout
+            android:id="@+id/layout_shelf_note_edit"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:visibility="gone">
+
+            <io.github.lecret4.zreader.shelf.view.ShelfNoteEditText
+                android:id="@+id/et_shelf_note_input"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:background="@null"
+                android:hint="@string/shelf_note_input_hint"
+                android:textSize="13sp"
+                android:lineSpacingMultiplier="1.2"
+                android:textColor="@color/v3_text_title"
+                android:textColorHint="@color/v3_text_muted"
+                android:inputType="textMultiLine"
+                android:minLines="1"
+                android:maxLines="6"
+                android:scrollbars="vertical"
+                android:gravity="top|left"
+                android:paddingTop="0dp"
+                android:paddingBottom="6dp"
+                android:paddingStart="0dp"
+                android:paddingEnd="0dp" />
+
+            <View
+                android:id="@+id/divider_shelf_note_edit"
+                android:layout_width="match_parent"
+                android:layout_height="1dp"
+                android:background="@color/v3_border_light" />
+
+            <HorizontalScrollView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:scrollbars="none"
+                android:overScrollMode="never"
+                android:fillViewport="true">
+
+                <LinearLayout
+                    android:layout_width="wrap_content"
+                    android:layout_height="34dp"
+                    android:orientation="horizontal"
+                    android:gravity="center_vertical">
+
+                    <TextView
+                        android:id="@+id/btn_note_size_dec"
+                        android:layout_width="24dp"
+                        android:layout_height="30dp"
+                        android:gravity="center"
+                        android:text="A-"
+                        android:textSize="11.5sp"
+                        android:textStyle="bold"
+                        android:textColor="@color/v3_text_secondary"
+                        android:background="?attr/selectableItemBackgroundBorderless"
+                        android:clickable="true"
+                        android:focusable="false"
+                        android:focusableInTouchMode="false"
+                        android:contentDescription="@string/shelf_note_size_dec_cd" />
+
+                    <LinearLayout
+                        android:id="@+id/box_note_size_value"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical"
+                        android:gravity="center">
+
+                        <EditText
+                            android:id="@+id/et_note_size_value"
+                            android:layout_width="wrap_content"
+                            android:minWidth="24dp"
+                            android:layout_height="wrap_content"
+                            android:gravity="center"
+                            android:paddingStart="2dp"
+                            android:paddingEnd="2dp"
+                            android:paddingTop="2dp"
+                            android:paddingBottom="1dp"
+                            android:background="@null"
+                            android:text="13"
+                            android:hint="13"
+                            android:textSize="12sp"
+                            android:textStyle="bold"
+                            android:textColor="@color/v3_text_title"
+                            android:textColorHint="@color/v3_text_muted"
+                            android:inputType="number"
+                            android:imeOptions="actionDone"
+                            android:maxLength="3"
+                            android:singleLine="true"
+                            android:includeFontPadding="false"
+                            android:contentDescription="@string/shelf_note_size_reset_cd" />
+
+                        <View
+                            android:id="@+id/view_note_size_underline"
+                            android:layout_width="match_parent"
+                            android:layout_height="1.5dp"
+                            android:background="@color/brand_primary"
+                            android:visibility="invisible" />
+                    </LinearLayout>
+
+                    <TextView
+                        android:id="@+id/btn_note_size_inc"
+                        android:layout_width="24dp"
+                        android:layout_height="30dp"
+                        android:gravity="center"
+                        android:text="A+"
+                        android:textSize="11.5sp"
+                        android:textStyle="bold"
+                        android:textColor="@color/v3_text_secondary"
+                        android:background="?attr/selectableItemBackgroundBorderless"
+                        android:clickable="true"
+                        android:focusable="false"
+                        android:focusableInTouchMode="false"
+                        android:contentDescription="@string/shelf_note_size_inc_cd" />
+
+                    <View
+                        android:id="@+id/divider_note_toolbar_1"
+                        android:layout_width="1dp"
+                        android:layout_height="14dp"
+                        android:layout_marginStart="4dp"
+                        android:layout_marginEnd="4dp"
+                        android:background="@color/v3_border_light" />
+
+                    <ImageButton
+                        android:id="@+id/btn_note_bold"
+                        android:layout_width="28dp"
+                        android:layout_height="30dp"
+                        android:padding="5dp"
+                        android:scaleType="centerInside"
+                        android:background="?attr/selectableItemBackgroundBorderless"
+                        android:src="@drawable/ic_format_bold"
+                        app:tint="@color/v3_text_secondary"
+                        android:focusable="false"
+                        android:focusableInTouchMode="false"
+                        android:contentDescription="@string/shelf_note_bold_cd" />
+
+                    <FrameLayout
+                        android:id="@+id/btn_note_color"
+                        android:layout_width="28dp"
+                        android:layout_height="30dp"
+                        android:layout_marginStart="2dp"
+                        android:background="?attr/selectableItemBackgroundBorderless"
+                        android:clickable="true"
+                        android:focusable="false"
+                        android:focusableInTouchMode="false"
+                        android:contentDescription="@string/shelf_note_color_cd">
+
+                        <View
+                            android:id="@+id/view_note_color_dot"
+                            android:layout_width="16dp"
+                            android:layout_height="16dp"
+                            android:layout_gravity="center" />
+                    </FrameLayout>
+
+                    <View
+                        android:id="@+id/divider_note_toolbar_2"
+                        android:layout_width="1dp"
+                        android:layout_height="14dp"
+                        android:layout_marginStart="4dp"
+                        android:layout_marginEnd="4dp"
+                        android:background="@color/v3_border_light" />
+
+                    <ImageButton
+                        android:id="@+id/btn_note_align_left"
+                        android:layout_width="28dp"
+                        android:layout_height="30dp"
+                        android:padding="5dp"
+                        android:scaleType="centerInside"
+                        android:background="?attr/selectableItemBackgroundBorderless"
+                        android:src="@drawable/ic_format_align_left"
+                        app:tint="@color/v3_text_secondary"
+                        android:focusable="false"
+                        android:focusableInTouchMode="false"
+                        android:contentDescription="@string/shelf_note_align_left_cd" />
+
+                    <ImageButton
+                        android:id="@+id/btn_note_align_center"
+                        android:layout_width="28dp"
+                        android:layout_height="30dp"
+                        android:layout_marginStart="2dp"
+                        android:padding="5dp"
+                        android:scaleType="centerInside"
+                        android:background="?attr/selectableItemBackgroundBorderless"
+                        android:src="@drawable/ic_format_align_center"
+                        app:tint="@color/v3_text_secondary"
+                        android:focusable="false"
+                        android:focusableInTouchMode="false"
+                        android:contentDescription="@string/shelf_note_align_center_cd" />
+
+                    <ImageButton
+                        android:id="@+id/btn_note_align_right"
+                        android:layout_width="28dp"
+                        android:layout_height="30dp"
+                        android:layout_marginStart="2dp"
+                        android:padding="5dp"
+                        android:scaleType="centerInside"
+                        android:background="?attr/selectableItemBackgroundBorderless"
+                        android:src="@drawable/ic_format_align_right"
+                        app:tint="@color/v3_text_secondary"
+                        android:focusable="false"
+                        android:focusableInTouchMode="false"
+                        android:contentDescription="@string/shelf_note_align_right_cd" />
+
+                    <View
+                        android:layout_width="0dp"
+                        android:layout_height="0dp"
+                        android:layout_weight="1" />
+
+                    <TextView
+                        android:id="@+id/btn_note_scope_toggle"
+                        android:layout_width="wrap_content"
+                        android:layout_height="26dp"
+                        android:layout_marginStart="6dp"
+                        android:paddingStart="8dp"
+                        android:paddingEnd="8dp"
+                        android:gravity="center"
+                        android:text="@string/shelf_note_scope_all"
+                        android:textSize="11sp"
+                        android:textStyle="bold"
+                        android:singleLine="true"
+                        android:clickable="true"
+                        android:focusable="false"
+                        android:focusableInTouchMode="false"
+                        android:contentDescription="@string/shelf_note_scope_toggle_cd" />
+                </LinearLayout>
+            </HorizontalScrollView>
+
+            <HorizontalScrollView
+                android:id="@+id/scroll_note_color_bar"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:scrollbars="none"
+                android:overScrollMode="never"
+                android:visibility="gone">
+
+                <LinearLayout
+                    android:id="@+id/layout_note_color_bar"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:paddingTop="4dp"
+                    android:paddingBottom="2dp"
+                    android:orientation="horizontal"
+                    android:gravity="center_vertical" />
+            </HorizontalScrollView>
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="2dp"
+                android:orientation="horizontal"
+                android:gravity="center_vertical">
+
+                <ImageButton
+                    android:id="@+id/btn_shelf_note_delete"
+                    android:layout_width="32dp"
+                    android:layout_height="32dp"
+                    android:padding="6dp"
+                    android:scaleType="centerInside"
+                    android:background="?attr/selectableItemBackgroundBorderless"
+                    android:src="@drawable/ic_delete"
+                    app:tint="@color/v3_text_secondary"
+                    android:focusable="false"
+                    android:focusableInTouchMode="false"
+                    android:contentDescription="@string/shelf_note_delete_cd"
+                    android:visibility="gone" />
+
+                <View
+                    android:layout_width="0dp"
+                    android:layout_height="0dp"
+                    android:layout_weight="1" />
+
+                <ImageButton
+                    android:id="@+id/btn_shelf_note_cancel"
+                    android:layout_width="32dp"
+                    android:layout_height="32dp"
+                    android:padding="6dp"
+                    android:scaleType="centerInside"
+                    android:background="?attr/selectableItemBackgroundBorderless"
+                    android:src="@drawable/ic_close"
+                    app:tint="@color/v3_text_secondary"
+                    android:focusable="false"
+                    android:focusableInTouchMode="false"
+                    android:contentDescription="@string/shelf_note_cancel_cd" />
+
+                <ImageButton
+                    android:id="@+id/btn_shelf_note_save"
+                    android:layout_width="32dp"
+                    android:layout_height="32dp"
+                    android:layout_marginStart="4dp"
+                    android:padding="6dp"
+                    android:scaleType="centerInside"
+                    android:background="?attr/selectableItemBackgroundBorderless"
+                    android:src="@drawable/ic_check"
+                    app:tint="@color/brand_primary"
+                    android:focusable="false"
+                    android:focusableInTouchMode="false"
+                    android:contentDescription="@string/shelf_note_save_cd" />
+            </LinearLayout>
+        </LinearLayout>
+    </LinearLayout>
+
     <!-- 书籍主滚动列表与空状态占位容器 -->
     <FrameLayout
         android:layout_width="match_parent"
-        android:layout_height="match_parent">
+        android:layout_height="0dp"
+        android:layout_weight="1">
 
         <androidx.recyclerview.widget.RecyclerView
             android:id="@+id/rv_shelf_books"

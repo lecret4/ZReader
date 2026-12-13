@@ -52,11 +52,11 @@ public class Ao3HeaderInfoLayout extends ViewGroup {
 
         View leftView = findViewById(R.id.layout_work_left_header);
         View dateView = findViewById(R.id.tv_work_date);
-        View progressView = findViewById(R.id.view_work_trans_progress);
+        View rightSlotView = resolveRightSlotView();
 
         if (leftView == null && getChildCount() > 0) leftView = getChildAt(0);
         if (dateView == null && getChildCount() > 1) dateView = getChildAt(1);
-        if (progressView == null && getChildCount() > 2) progressView = getChildAt(2);
+        if (rightSlotView == null && getChildCount() > 2) rightSlotView = getChildAt(2);
 
         // 1. 测量右上角日期 (按 AT_MOST 测量其实际所需宽度，确保在日期格式较长或包含微内边距时绝不发生字尾截断)
         int dateHeight = 0;
@@ -83,24 +83,24 @@ public class Ao3HeaderInfoLayout extends ViewGroup {
             leftHeight = leftView.getMeasuredHeight();
         }
 
-        // 3. 测量进度视图 (先以 UNSPECIFIED 获取自然内容高度)
-        int progressHeight = 0;
-        boolean hasProgress = progressView != null && progressView.getVisibility() != GONE;
-        if (hasProgress) {
-            progressView.measure(
+        // 3. 测量右侧下方槽位（进度视图或预览提示，先以 UNSPECIFIED 获取自然内容高度）
+        int rightSlotHeight = 0;
+        boolean hasRightSlot = rightSlotView != null && rightSlotView.getVisibility() != GONE;
+        if (hasRightSlot) {
+            rightSlotView.measure(
                     MeasureSpec.makeMeasureSpec(rightWidthPx, MeasureSpec.EXACTLY),
                     MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED)
             );
-            progressHeight = progressView.getMeasuredHeight();
+            rightSlotHeight = rightSlotView.getMeasuredHeight();
         }
 
-        int rightTotalHeight = dateHeight + (hasProgress ? (dateBottomMarginPx + progressHeight) : 0);
+        int rightTotalHeight = dateHeight + (hasRightSlot ? (dateBottomMarginPx + rightSlotHeight) : 0);
         int finalHeight = Math.max(leftHeight, rightTotalHeight);
 
-        // 4. 当左侧同人圈较长时，进度视图扩展高度至填满日期下方的剩余空间，实现垂直居中
-        if (hasProgress) {
-            int remainingHeight = Math.max(progressHeight, finalHeight - dateHeight - dateBottomMarginPx);
-            progressView.measure(
+        // 4. 当左侧同人圈较长时，右侧下方槽位扩展高度至填满日期下方的剩余空间，实现垂直居中
+        if (hasRightSlot) {
+            int remainingHeight = Math.max(rightSlotHeight, finalHeight - dateHeight - dateBottomMarginPx);
+            rightSlotView.measure(
                     MeasureSpec.makeMeasureSpec(rightWidthPx, MeasureSpec.EXACTLY),
                     MeasureSpec.makeMeasureSpec(remainingHeight, MeasureSpec.EXACTLY)
             );
@@ -119,11 +119,11 @@ public class Ao3HeaderInfoLayout extends ViewGroup {
 
         View leftView = findViewById(R.id.layout_work_left_header);
         View dateView = findViewById(R.id.tv_work_date);
-        View progressView = findViewById(R.id.view_work_trans_progress);
+        View rightSlotView = resolveRightSlotView();
 
         if (leftView == null && getChildCount() > 0) leftView = getChildAt(0);
         if (dateView == null && getChildCount() > 1) dateView = getChildAt(1);
-        if (progressView == null && getChildCount() > 2) progressView = getChildAt(2);
+        if (rightSlotView == null && getChildCount() > 2) rightSlotView = getChildAt(2);
 
         // 布局右上角日期 (贴右)
         int dateHeight = 0;
@@ -144,11 +144,24 @@ public class Ao3HeaderInfoLayout extends ViewGroup {
             leftView.layout(0, 0, leftWidthPx, leftView.getMeasuredHeight());
         }
 
-        // 布局进度视图 (日期下方，占满剩余高度垂直居中、贴右)
-        if (progressView != null && progressView.getVisibility() != GONE) {
+        // 布局右侧下方槽位 (日期下方，占满剩余高度垂直居中、贴右)
+        if (rightSlotView != null && rightSlotView.getVisibility() != GONE) {
             int progTop = dateHeight + dateBottomMarginPx;
-            int progBottom = Math.max(progTop + progressView.getMeasuredHeight(), height);
-            progressView.layout(width - rightWidthPx, progTop, width, progBottom);
+            int progBottom = Math.max(progTop + rightSlotView.getMeasuredHeight(), height);
+            rightSlotView.layout(width - rightWidthPx, progTop, width, progBottom);
         }
+    }
+
+    @Nullable
+    private View resolveRightSlotView() {
+        View progressView = findViewById(R.id.view_work_trans_progress);
+        if (progressView != null && progressView.getVisibility() != GONE) {
+            return progressView;
+        }
+        View previewHint = findViewById(R.id.tv_preview_general_settings);
+        if (previewHint != null && previewHint.getVisibility() != GONE) {
+            return previewHint;
+        }
+        return progressView;
     }
 }

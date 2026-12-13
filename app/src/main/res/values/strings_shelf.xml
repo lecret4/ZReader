@@ -27,9 +27,6 @@
     <!-- Add to shelf dialog: current shelf badge -->
     <string name="shelf_current_badge">Current</string>
 
-    <!-- Add to shelf dialog: single-shelf constraint hint -->
-    <string name="shelf_single_shelf_rule_hint">* Each work can belong to only one shelf</string>
-
     <!-- Add to shelf dialog: confirm add button -->
     <string name="shelf_confirm_add">Add</string>
 
@@ -89,6 +86,47 @@
 
     <!-- Shelf overflow menu: Rename current shelf -->
     <string name="shelf_menu_rename_current">Rename Current Shelf</string>
+
+    <!-- Shelf overflow menu: Add shelf note -->
+    <string name="shelf_menu_add_note">Add Shelf Note</string>
+
+    <!-- Shelf overflow menu: Edit shelf note -->
+    <string name="shelf_menu_edit_note">Edit Note</string>
+
+    <!-- Shelf note: input hint -->
+    <string name="shelf_note_input_hint">Enter shelf note...</string>
+
+    <!-- Shelf note: cancel edit accessibility description -->
+    <string name="shelf_note_cancel_cd">Cancel editing note</string>
+
+    <!-- Shelf note: save note accessibility description -->
+    <string name="shelf_note_save_cd">Save note</string>
+
+    <!-- Shelf note: delete note accessibility description -->
+    <string name="shelf_note_delete_cd">Delete note</string>
+
+    <!-- Delete shelf note dialog title -->
+    <string name="shelf_note_delete_dialog_title">Delete Note</string>
+
+    <!-- Delete shelf note dialog message -->
+    <string name="shelf_note_delete_dialog_msg">Delete the current note?</string>
+
+    <!-- Shelf note formatting bar -->
+    <string name="shelf_note_size_dec_cd">Decrease font size</string>
+    <string name="shelf_note_size_inc_cd">Increase font size</string>
+    <string name="shelf_note_size_reset_cd">Enter font size</string>
+    <string name="shelf_note_bold_cd">Bold</string>
+    <string name="shelf_note_color_cd">Text color</string>
+    <string name="shelf_note_color_primary">Primary</string>
+    <string name="shelf_note_color_secondary">Secondary</string>
+    <string name="shelf_note_color_custom_cd">Custom color</string>
+    <string name="shelf_note_color_picker_title">Choose Note Text Color</string>
+    <string name="shelf_note_align_left_cd">Align left</string>
+    <string name="shelf_note_align_center_cd">Align center</string>
+    <string name="shelf_note_align_right_cd">Align right</string>
+    <string name="shelf_note_scope_all">All Text</string>
+    <string name="shelf_note_scope_selection">Selection</string>
+    <string name="shelf_note_scope_toggle_cd">Toggle formatting scope</string>
 
     <!-- Shelf overflow menu: Delete current shelf -->
     <string name="shelf_menu_delete_current">Delete Current Shelf</string>
@@ -159,12 +197,6 @@
     <!-- Add/Move shelf bottom sheet: Add mode subtitle -->
     <string name="shelf_add_sheet_subtitle">Add \"%s\" to a shelf:</string>
 
-    <!-- Add/Move shelf bottom sheet: multi-shelf move rule -->
-    <string name="shelf_rule_hint_can_move">* Each work can belong to only one shelf; selecting another shelf will move it</string>
-
-    <!-- Add/Move shelf bottom sheet: single-shelf limit -->
-    <string name="shelf_rule_hint_only_one">* Only one shelf exists; cannot add to another shelf</string>
-
     <!-- Add/Move shelf bottom sheet: empty shelves hint -->
     <string name="shelf_empty_hint">No shelves found. Please create a shelf on the home tab first.</string>
 
@@ -182,9 +214,6 @@
 
     <!-- Book already in specified shelf -->
     <string name="book_already_in_shelf_named_toast">\"%1$s\" is already in \"%2$s\"</string>
-
-    <!-- Book already in another shelf -->
-    <string name="book_already_in_other_shelf_toast">\"%1$s\" is already in \"%2$s\" and cannot belong to multiple shelves</string>
 
     <!-- Book already in shelf -->
     <string name="book_already_in_shelf_toast">\"%s\" is already on a shelf</string>
@@ -233,4 +262,14 @@
 
     <!-- Book/footprint tag: unshelved -->
     <string name="shelf_tag_unshelved">Unshelved</string>
+
+    <!-- Shelf empty states -->
+    <string name="shelf_empty_all_title">Your Shelf is Empty</string>
+    <string name="shelf_empty_all_desc">Import local work files, or browse AO3 to discover and save works.</string>
+    <string name="shelf_empty_category_title">No Works in \"%s\"</string>
+    <string name="shelf_empty_category_desc">Import local files into this shelf, or move works here from another shelf.</string>
+    <string name="shelf_empty_search_title">No Matching Works</string>
+    <string name="shelf_empty_search_desc">No works matching \"%s\" were found in this shelf. Try another keyword.</string>
+    <string name="shelf_empty_action_browse">Browse AO3</string>
+    <string name="shelf_empty_action_clear_search">Clear Search</string>
 </resources>

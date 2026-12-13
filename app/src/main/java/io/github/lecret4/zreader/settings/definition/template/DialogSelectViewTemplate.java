@@ -3,13 +3,19 @@ package io.github.lecret4.zreader.settings.definition.template;
 import android.app.Activity;
 import android.content.Context;
 import android.content.ContextWrapper;
+import android.content.Intent;
 import android.content.res.ColorStateList;
 import android.graphics.Typeface;
+import android.graphics.drawable.Drawable;
+import android.text.TextUtils;
 import android.view.Gravity;
 import android.view.View;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
+import android.widget.Toast;
+
+import androidx.activity.result.ActivityResultLauncher;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -37,6 +43,40 @@ import java.util.List;
  */
 public class DialogSelectViewTemplate extends ViewTemplate {
 
+    public static final class DynamicOption {
+        @NonNull public final CharSequence label;
+        @Nullable public final CharSequence note;
+        @Nullable public final Drawable icon;
+        @NonNull public final Object value;
+
+        public DynamicOption(@NonNull CharSequence label,
+                             @Nullable CharSequence note,
+                             @Nullable Drawable icon,
+                             @NonNull Object value) {
+            this.label = label;
+            this.note = note;
+            this.icon = icon;
+            this.value = value;
+        }
+    }
+
+    public interface DynamicOptionsProvider {
+        @NonNull
+        List<DynamicOption> loadOptions(@NonNull Context context);
+
+        @NonNull
+        String resolveDisplayText(@NonNull Context context, @Nullable Object value);
+    }
+
+    public interface CustomEditorLauncher {
+        void launch(@NonNull Activity activity,
+                    @Nullable Object currentValue,
+                    @Nullable ActivityResultLauncher<Intent> launcher);
+
+        @NonNull
+        String resolveDisplayText(@NonNull Context context, @Nullable Object value);
+    }
+
     @StringRes
     private final int titleRes;
     @StringRes
@@ -52,6 +92,12 @@ public class DialogSelectViewTemplate extends ViewTemplate {
     private final int multiSuffixRes;
     @StringRes
     private final int emptyTextRes;
+    @Nullable private final DynamicOptionsProvider dynamicOptionsProvider;
+    @Nullable private final CustomEditorLauncher customEditorLauncher;
+    @StringRes
+    private final int dialogDescriptionRes;
+    @StringRes
+    private final int emptyOptionsToastRes;
 
     private DialogSelectViewTemplate(Builder builder) {
         this.titleRes = builder.titleRes;
@@ -68,6 +114,10 @@ public class DialogSelectViewTemplate extends ViewTemplate {
         this.multiPrefixRes = builder.multiPrefixRes;
         this.multiSuffixRes = builder.multiSuffixRes;
         this.emptyTextRes = builder.emptyTextRes != 0 ? builder.emptyTextRes : R.string.common_none;
+        this.dynamicOptionsProvider = builder.dynamicOptionsProvider;
+        this.customEditorLauncher = builder.customEditorLauncher;
+        this.dialogDescriptionRes = builder.dialogDescriptionRes;
+        this.emptyOptionsToastRes = builder.emptyOptionsToastRes;
     }
 
     public DialogSelectViewTemplate(@StringRes int titleRes, @StringRes int subtitleRes, List<UiText> optionLabels, @Nullable List<?> optionValues) {
@@ -110,6 +160,14 @@ public class DialogSelectViewTemplate extends ViewTemplate {
         private int multiSuffixRes = 0;
         @StringRes
         private int emptyTextRes = R.string.common_none;
+        @Nullable
+        private DynamicOptionsProvider dynamicOptionsProvider = null;
+        @Nullable
+        private CustomEditorLauncher customEditorLauncher = null;
+        @StringRes
+        private int dialogDescriptionRes = 0;
+        @StringRes
+        private int emptyOptionsToastRes = 0;
 
         public Builder(@StringRes int titleRes) {
             this.titleRes = titleRes;
@@ -159,9 +217,39 @@ public class DialogSelectViewTemplate extends ViewTemplate {
             return this;
         }
 
+        public Builder dynamicOptionsProvider(@Nullable DynamicOptionsProvider provider) {
+            this.dynamicOptionsProvider = provider;
+            if (provider != null) {
+                this.returnIndex = false;
+            }
+            return this;
+        }
+
+        public Builder customEditorLauncher(@Nullable CustomEditorLauncher launcher) {
+            this.customEditorLauncher = launcher;
+            if (launcher != null) {
+                this.returnIndex = false;
+            }
+            return this;
+        }
+
+        public Builder dialogDescription(@StringRes int dialogDescriptionRes) {
+            this.dialogDescriptionRes = dialogDescriptionRes;
+            return this;
+        }
+
+        public Builder emptyOptionsToast(@StringRes int emptyOptionsToastRes) {
+            this.emptyOptionsToastRes = emptyOptionsToastRes;
+            return this;
+        }
+
         public DialogSelectViewTemplate build() {
             return new DialogSelectViewTemplate(this);
         }
+    }
+
+    public boolean hasCustomEditorLauncher() {
+        return customEditorLauncher != null;
     }
 
     @Override
@@ -262,8 +350,17 @@ public class DialogSelectViewTemplate extends ViewTemplate {
         tvVal.setTextSize(13f);
         tvVal.setTypeface(null, Typeface.BOLD);
         tvVal.setTextColor(ContextCompat.getColor(context, R.color.brand_primary));
+        tvVal.setSingleLine(true);
+        tvVal.setEllipsize(TextUtils.TruncateAt.END);
+        if (dynamicOptionsProvider != null || customEditorLauncher != null) {
+            tvVal.setMaxWidth((int) (140 * density));
+        }
         tvVal.setTag("val");
-        if (allowEmpty) {
+        if (customEditorLauncher != null) {
+            tvVal.setText(customEditorLauncher.resolveDisplayText(context, null));
+        } else if (dynamicOptionsProvider != null) {
+            tvVal.setText(dynamicOptionsProvider.resolveDisplayText(context, null));
+        } else if (allowEmpty) {
             tvVal.setText(resolveEmptyText(context));
         } else if (!optionLabels.isEmpty()) {
             tvVal.setText(optionLabels.get(0).resolve(context));
@@ -293,6 +390,16 @@ public class DialogSelectViewTemplate extends ViewTemplate {
         TextView tvVal = view.findViewWithTag("val");
         if (tvVal == null) return;
         Context ctx = view.getContext();
+
+        if (customEditorLauncher != null) {
+            tvVal.setText(customEditorLauncher.resolveDisplayText(ctx, value));
+            return;
+        }
+
+        if (dynamicOptionsProvider != null) {
+            tvVal.setText(dynamicOptionsProvider.resolveDisplayText(ctx, value));
+            return;
+        }
 
         if (multiSelect) {
             List<Integer> selectedIndices = resolveSelectedIndices(ctx, value);
@@ -492,7 +599,47 @@ public class DialogSelectViewTemplate extends ViewTemplate {
                                     @Nullable Object currentValue,
                                     @Nullable OnValueChangedListener listener) {
         Activity activity = findActivity(context);
-        if (activity == null || optionLabels.isEmpty()) return;
+        if (activity == null) return;
+
+        if (dynamicOptionsProvider != null) {
+            List<DynamicOption> dynamicOptions = dynamicOptionsProvider.loadOptions(activity);
+            if (dynamicOptions.isEmpty()) {
+                if (emptyOptionsToastRes != 0) {
+                    Toast.makeText(activity, emptyOptionsToastRes, Toast.LENGTH_SHORT).show();
+                }
+                return;
+            }
+            List<ZReaderSelectionDialog.SelectionItem> selectionItems = new ArrayList<>(dynamicOptions.size());
+            int checkedItem = -1;
+            String currentStr = currentValue != null ? String.valueOf(currentValue).trim() : "";
+            for (int i = 0; i < dynamicOptions.size(); i++) {
+                DynamicOption opt = dynamicOptions.get(i);
+                selectionItems.add(new ZReaderSelectionDialog.SelectionItem(opt.label, opt.note, opt.icon));
+                if (!currentStr.isEmpty() && String.valueOf(opt.value).equalsIgnoreCase(currentStr)) {
+                    checkedItem = i;
+                }
+            }
+            ZReaderSelectionDialog.Builder dialogBuilder = new ZReaderSelectionDialog.Builder(activity)
+                    .setTitle(titleRes)
+                    .setAllowEmptySelection(allowEmpty)
+                    .setItemsWithNotes(selectionItems, checkedItem, (dialog, which, selectedLabel) -> {
+                        if (listener == null) return;
+                        if (which == -1 && allowEmpty) {
+                            listener.onValueChanged("");
+                            return;
+                        }
+                        if (which >= 0 && which < dynamicOptions.size()) {
+                            listener.onValueChanged(dynamicOptions.get(which).value);
+                        }
+                    });
+            if (dialogDescriptionRes != 0) {
+                dialogBuilder.setDescription(dialogDescriptionRes);
+            }
+            dialogBuilder.show();
+            return;
+        }
+
+        if (optionLabels.isEmpty()) return;
 
         CharSequence[] items = new CharSequence[optionLabels.size()];
         for (int i = 0; i < optionLabels.size(); i++) {
@@ -550,9 +697,24 @@ public class DialogSelectViewTemplate extends ViewTemplate {
                 .show();
     }
 
+    public void bindLaunchContext(@Nullable View view,
+                                  @Nullable ActivityResultLauncher<Intent> launcher) {
+        if (view == null || customEditorLauncher == null) return;
+        view.setOnClickListener(v -> {
+            Activity activity = findActivity(v.getContext());
+            if (activity == null) return;
+            Object currentVal = view.getTag(R.id.tag_bound_value);
+            customEditorLauncher.launch(activity, currentVal, launcher);
+        });
+    }
+
     @Override
     public void setOnValueChangedListener(View view, OnValueChangedListener listener) {
         if (view == null || listener == null) return;
+        if (customEditorLauncher != null) {
+            bindLaunchContext(view, null);
+            return;
+        }
 
         view.setOnClickListener(v -> {
             Object currentVal = view.getTag(R.id.tag_bound_value);

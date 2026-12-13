@@ -112,15 +112,6 @@
         </LinearLayout>
     </LinearLayout>
 
-    <TextView
-        android:id="@+id/tv_add_shelf_hint"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="8dp"
-        android:text="@string/shelf_single_shelf_rule_hint"
-        android:textSize="11sp"
-        android:textColor="@color/text_secondary" />
-
     <View
         android:id="@+id/divider_add_shelf_bottom"
         android:layout_width="match_parent"

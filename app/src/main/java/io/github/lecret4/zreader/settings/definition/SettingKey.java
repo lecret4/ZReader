@@ -157,6 +157,13 @@ public enum SettingKey {
     AO3_BROWSE_FULLSCREEN_KEEP_BG_SCALED("ao3_browse_fullscreen_keep_bg_scaled"),
     AO3_CARD_ACTIONS_SIZE_OFFSET("ao3_card_actions_size_offset"),
     AO3_CARD_ACTIONS_OPACITY("ao3_card_actions_opacity"),
+    AO3_CARD_ACTIONS_LEFT_CLICK_ACTION("ao3_card_actions_left_click_action"),
+    AO3_CARD_ACTIONS_LEFT_LONG_PRESS_ACTION("ao3_card_actions_left_long_press_action"),
+    AO3_CARD_ACTIONS_RIGHT_CLICK_ACTION("ao3_card_actions_right_click_action"),
+    AO3_CARD_ACTIONS_RIGHT_LONG_PRESS_ACTION("ao3_card_actions_right_long_press_action"),
+    AO3_CARD_ACTIONS_LINK_TARGET("ao3_card_actions_link_target"),
+    AO3_CARD_ACTIONS_BROWSER_PACKAGE("ao3_card_actions_browser_package"),
+    AO3_CARD_OFFICIAL_LINK_TEMPLATE("ao3_card_official_link_template"),
     AO3_CARD_TAGS_SUB_TYPE("ao3_card_tags_sub_type"),
 
     // 1. 左上角方格组 (PART_QUADRANT)

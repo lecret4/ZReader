@@ -1,5 +1,8 @@
 package io.github.lecret4.zreader.settings.definition;
 
+import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
+
 import io.github.lecret4.zreader.settings.definition.template.AiConfigViewTemplate;
 import io.github.lecret4.zreader.settings.definition.template.Ao3WorkCardPreviewViewTemplate;
 import io.github.lecret4.zreader.settings.definition.template.Ao3WorkTranslationViewTemplate;
@@ -963,6 +966,13 @@ public final class SettingDefinitions {
     public static final String AO3_CARD_ACTION_VIEW_ORIGINAL_PARA = "VIEW_ORIGINAL_PARA";
     public static final String AO3_CARD_ACTION_VIEW_ORIGINAL_ALL = "VIEW_ORIGINAL_ALL";
     public static final String AO3_CARD_ACTION_VIEW_SERIES = "VIEW_SERIES";
+    public static final String AO3_CARD_ACTION_COPY_LINK = "COPY_LINK";
+    public static final String AO3_CARD_ACTION_OPEN_OFFICIAL = "OPEN_OFFICIAL";
+    public static final String AO3_CARD_ACTION_COPY_AND_OPEN_OFFICIAL = "COPY_AND_OPEN_OFFICIAL";
+
+    public static final String AO3_LINK_TARGET_INTERNAL_WEBVIEW = "INTERNAL_WEBVIEW";
+    public static final String AO3_LINK_TARGET_DEFAULT_BROWSER = "DEFAULT_BROWSER";
+    public static final String AO3_LINK_TARGET_SPECIFIC_BROWSER = "SPECIFIC_BROWSER";
 
     private static SliderViewTemplate createAo3CardSizeOffsetSlider() {
         return new SliderViewTemplate(R.string.settings_ao3_card_size_offset_title, -10.0f, 10.0f, 0.5f, "-", "+", "sp");
@@ -1000,14 +1010,20 @@ public final class SettingDefinitions {
                         UiText.res(R.string.settings_ao3_card_action_view_original),
                         UiText.res(R.string.settings_ao3_card_action_read_now),
                         UiText.res(R.string.settings_ao3_card_action_add_to_shelf),
-                        UiText.res(R.string.settings_ao3_card_action_read_and_add_shelf)
+                        UiText.res(R.string.settings_ao3_card_action_read_and_add_shelf),
+                        UiText.res(R.string.settings_ao3_card_action_copy_link),
+                        UiText.res(R.string.settings_ao3_card_action_open_official),
+                        UiText.res(R.string.settings_ao3_card_action_copy_and_open_official)
                 ),
                 Arrays.asList(
                         AO3_CARD_ACTION_NONE,
                         AO3_CARD_ACTION_VIEW_ORIGINAL,
                         AO3_CARD_ACTION_READ_NOW,
                         AO3_CARD_ACTION_ADD_TO_SHELF,
-                        AO3_CARD_ACTION_READ_AND_ADD_SHELF
+                        AO3_CARD_ACTION_READ_AND_ADD_SHELF,
+                        AO3_CARD_ACTION_COPY_LINK,
+                        AO3_CARD_ACTION_OPEN_OFFICIAL,
+                        AO3_CARD_ACTION_COPY_AND_OPEN_OFFICIAL
                 ),
                 AO3_CARD_ACTION_NONE
         );
@@ -1824,7 +1840,102 @@ public final class SettingDefinitions {
             .globalOnly()
             .build();
 
-    // 10. 底部操作栏 (PART_ACTIONS: 加入书架 / 立即阅读)
+    // 10. 底部操作栏 (PART_ACTIONS: 自定义左右按键、官网跳转方式与样式)
+    private static SettingDefinition<String> createAo3CardActionsButtonEventSetting(
+            SettingKey key,
+            int titleRes,
+            String defaultValue) {
+        return createAo3CardEventSetting(
+                key,
+                titleRes,
+                Ao3WorkCardPreviewViewTemplate.PART_ACTIONS,
+                Arrays.asList(
+                        UiText.res(R.string.settings_ao3_card_action_none),
+                        UiText.res(R.string.settings_ao3_card_action_read_now),
+                        UiText.res(R.string.settings_ao3_card_action_add_to_shelf),
+                        UiText.res(R.string.settings_ao3_card_action_read_and_add_shelf),
+                        UiText.res(R.string.settings_ao3_card_action_copy_link),
+                        UiText.res(R.string.settings_ao3_card_action_open_official),
+                        UiText.res(R.string.settings_ao3_card_action_copy_and_open_official)
+                ),
+                Arrays.asList(
+                        AO3_CARD_ACTION_NONE,
+                        AO3_CARD_ACTION_READ_NOW,
+                        AO3_CARD_ACTION_ADD_TO_SHELF,
+                        AO3_CARD_ACTION_READ_AND_ADD_SHELF,
+                        AO3_CARD_ACTION_COPY_LINK,
+                        AO3_CARD_ACTION_OPEN_OFFICIAL,
+                        AO3_CARD_ACTION_COPY_AND_OPEN_OFFICIAL
+                ),
+                defaultValue
+        );
+    }
+
+    public static boolean isOfficialJumpAction(@Nullable String action) {
+        return AO3_CARD_ACTION_OPEN_OFFICIAL.equalsIgnoreCase(action)
+                || AO3_CARD_ACTION_COPY_AND_OPEN_OFFICIAL.equalsIgnoreCase(action);
+    }
+
+    public static boolean hasAnyOfficialJumpAction(@Nullable String leftClick,
+                                                   @Nullable String leftLongPress,
+                                                   @Nullable String rightClick,
+                                                   @Nullable String rightLongPress) {
+        return isOfficialJumpAction(leftClick)
+                || isOfficialJumpAction(leftLongPress)
+                || isOfficialJumpAction(rightClick)
+                || isOfficialJumpAction(rightLongPress);
+    }
+
+    public static boolean isLinkOrOfficialAction(@Nullable String action) {
+        return AO3_CARD_ACTION_COPY_LINK.equalsIgnoreCase(action)
+                || AO3_CARD_ACTION_OPEN_OFFICIAL.equalsIgnoreCase(action)
+                || AO3_CARD_ACTION_COPY_AND_OPEN_OFFICIAL.equalsIgnoreCase(action);
+    }
+
+    public static boolean hasAnyLinkOrOfficialAction(@Nullable String leftClick,
+                                                     @Nullable String leftLongPress,
+                                                     @Nullable String rightClick,
+                                                     @Nullable String rightLongPress) {
+        return isLinkOrOfficialAction(leftClick)
+                || isLinkOrOfficialAction(leftLongPress)
+                || isLinkOrOfficialAction(rightClick)
+                || isLinkOrOfficialAction(rightLongPress);
+    }
+
+    private static boolean shouldShowOfficialLinkTemplate(@Nullable io.github.lecret4.zreader.settings.model.LevelSettings settings) {
+        String part = SettingDependency.getValue(settings, AO3_CARD_SELECTED_PART);
+        if (Ao3WorkCardPreviewViewTemplate.PART_ACTIONS.equals(part)) {
+            return hasAnyLinkOrOfficialAction(
+                    SettingDependency.getValue(settings, AO3_CARD_ACTIONS_LEFT_CLICK_ACTION),
+                    SettingDependency.getValue(settings, AO3_CARD_ACTIONS_LEFT_LONG_PRESS_ACTION),
+                    SettingDependency.getValue(settings, AO3_CARD_ACTIONS_RIGHT_CLICK_ACTION),
+                    SettingDependency.getValue(settings, AO3_CARD_ACTIONS_RIGHT_LONG_PRESS_ACTION)
+            );
+        }
+        if (Ao3WorkCardPreviewViewTemplate.PART_TITLE.equals(part)) {
+            return isLinkOrOfficialAction(SettingDependency.getValue(settings, AO3_CARD_TITLE_CLICK_ACTION))
+                    || isLinkOrOfficialAction(SettingDependency.getValue(settings, AO3_CARD_TITLE_LONG_PRESS_ACTION));
+        }
+        return false;
+    }
+
+    private static boolean shouldShowOfficialLinkTarget(@Nullable io.github.lecret4.zreader.settings.model.LevelSettings settings) {
+        String part = SettingDependency.getValue(settings, AO3_CARD_SELECTED_PART);
+        if (Ao3WorkCardPreviewViewTemplate.PART_ACTIONS.equals(part)) {
+            return hasAnyOfficialJumpAction(
+                    SettingDependency.getValue(settings, AO3_CARD_ACTIONS_LEFT_CLICK_ACTION),
+                    SettingDependency.getValue(settings, AO3_CARD_ACTIONS_LEFT_LONG_PRESS_ACTION),
+                    SettingDependency.getValue(settings, AO3_CARD_ACTIONS_RIGHT_CLICK_ACTION),
+                    SettingDependency.getValue(settings, AO3_CARD_ACTIONS_RIGHT_LONG_PRESS_ACTION)
+            );
+        }
+        if (Ao3WorkCardPreviewViewTemplate.PART_TITLE.equals(part)) {
+            return isOfficialJumpAction(SettingDependency.getValue(settings, AO3_CARD_TITLE_CLICK_ACTION))
+                    || isOfficialJumpAction(SettingDependency.getValue(settings, AO3_CARD_TITLE_LONG_PRESS_ACTION));
+        }
+        return false;
+    }
+
     public static final SettingDefinition<Float> AO3_CARD_ACTIONS_SIZE_OFFSET = SettingDefinition.<Float>builder(SettingKey.AO3_CARD_ACTIONS_SIZE_OFFSET)
             .group(ViewGroup.AO3_CARD_STYLE)
             .viewTemplate(createAo3CardSizeOffsetSlider())
@@ -1840,6 +1951,155 @@ public final class SettingDefinitions {
             .defaultValue(100)
             .addDependency(AO3_CARD_SELECTED_PART, part ->
                     Ao3WorkCardPreviewViewTemplate.PART_ACTIONS.equals(part) ? ViewStatus.NORMAL : ViewStatus.HIDDEN)
+            .globalOnly()
+            .build();
+
+    public static final SettingDefinition<String> AO3_CARD_ACTIONS_LEFT_CLICK_ACTION =
+            createAo3CardActionsButtonEventSetting(
+                    SettingKey.AO3_CARD_ACTIONS_LEFT_CLICK_ACTION,
+                    R.string.settings_ao3_card_left_click_event_title,
+                    AO3_CARD_ACTION_ADD_TO_SHELF);
+
+    public static final SettingDefinition<String> AO3_CARD_ACTIONS_LEFT_LONG_PRESS_ACTION =
+            createAo3CardActionsButtonEventSetting(
+                    SettingKey.AO3_CARD_ACTIONS_LEFT_LONG_PRESS_ACTION,
+                    R.string.settings_ao3_card_left_long_press_event_title,
+                    AO3_CARD_ACTION_NONE);
+
+    public static final SettingDefinition<String> AO3_CARD_ACTIONS_RIGHT_CLICK_ACTION =
+            createAo3CardActionsButtonEventSetting(
+                    SettingKey.AO3_CARD_ACTIONS_RIGHT_CLICK_ACTION,
+                    R.string.settings_ao3_card_right_click_event_title,
+                    AO3_CARD_ACTION_READ_NOW);
+
+    public static final SettingDefinition<String> AO3_CARD_ACTIONS_RIGHT_LONG_PRESS_ACTION =
+            createAo3CardActionsButtonEventSetting(
+                    SettingKey.AO3_CARD_ACTIONS_RIGHT_LONG_PRESS_ACTION,
+                    R.string.settings_ao3_card_right_long_press_event_title,
+                    AO3_CARD_ACTION_NONE);
+
+    public static final SettingDefinition<String> AO3_CARD_OFFICIAL_LINK_TEMPLATE = SettingDefinition.<String>builder(SettingKey.AO3_CARD_OFFICIAL_LINK_TEMPLATE)
+            .group(ViewGroup.AO3_CARD_STYLE)
+            .viewTemplate(new DialogSelectViewTemplate.Builder(R.string.settings_ao3_card_official_link_template_title)
+                    .subtitle(R.string.settings_ao3_card_official_link_template_subtitle)
+                    .customEditorLauncher(new DialogSelectViewTemplate.CustomEditorLauncher() {
+                        @Override
+                        public void launch(@NonNull android.app.Activity activity,
+                                           @Nullable Object currentValue,
+                                           @Nullable androidx.activity.result.ActivityResultLauncher<android.content.Intent> launcher) {
+                            String raw = currentValue != null
+                                    ? String.valueOf(currentValue)
+                                    : io.github.lecret4.zreader.ao3.ui.Ao3OfficialLinkTemplateHelper.DEFAULT_TEMPLATE;
+                            android.content.Intent intent = io.github.lecret4.zreader.settings.ui.Ao3OfficialLinkTemplateActivity.createIntent(activity, raw);
+                            if (launcher != null) {
+                                launcher.launch(intent);
+                            } else {
+                                activity.startActivity(intent);
+                            }
+                        }
+
+                        @NonNull
+                        @Override
+                        public String resolveDisplayText(@NonNull android.content.Context context, @Nullable Object value) {
+                            String raw = value != null
+                                    ? String.valueOf(value)
+                                    : io.github.lecret4.zreader.ao3.ui.Ao3OfficialLinkTemplateHelper.DEFAULT_TEMPLATE;
+                            return io.github.lecret4.zreader.ao3.ui.Ao3WorkLinkHelper.formatTemplateSummary(context, raw);
+                        }
+                    })
+                    .build())
+            .defaultValue(io.github.lecret4.zreader.ao3.ui.Ao3OfficialLinkTemplateHelper.DEFAULT_TEMPLATE)
+            .addDependency(SettingDependency.of(
+                    Arrays.asList(
+                            AO3_CARD_SELECTED_PART,
+                            AO3_CARD_ACTIONS_LEFT_CLICK_ACTION,
+                            AO3_CARD_ACTIONS_LEFT_LONG_PRESS_ACTION,
+                            AO3_CARD_ACTIONS_RIGHT_CLICK_ACTION,
+                            AO3_CARD_ACTIONS_RIGHT_LONG_PRESS_ACTION,
+                            AO3_CARD_TITLE_CLICK_ACTION,
+                            AO3_CARD_TITLE_LONG_PRESS_ACTION
+                    ),
+                    settings -> shouldShowOfficialLinkTemplate(settings) ? ViewStatus.NORMAL : ViewStatus.HIDDEN
+            ))
+            .globalOnly()
+            .build();
+
+    public static final SettingDefinition<String> AO3_CARD_ACTIONS_LINK_TARGET = SettingDefinition.<String>builder(SettingKey.AO3_CARD_ACTIONS_LINK_TARGET)
+            .group(ViewGroup.AO3_CARD_STYLE)
+            .viewTemplate(new DialogSelectViewTemplate.Builder(R.string.settings_ao3_card_actions_link_target_title)
+                    .options(Arrays.asList(
+                            UiText.res(R.string.settings_ao3_link_target_internal_webview),
+                            UiText.res(R.string.settings_ao3_link_target_default_browser),
+                            UiText.res(R.string.settings_ao3_link_target_specific_browser)
+                    ))
+                    .optionValues(Arrays.asList(
+                            AO3_LINK_TARGET_INTERNAL_WEBVIEW,
+                            AO3_LINK_TARGET_DEFAULT_BROWSER,
+                            AO3_LINK_TARGET_SPECIFIC_BROWSER
+                    ))
+                    .build())
+            .defaultValue(AO3_LINK_TARGET_INTERNAL_WEBVIEW)
+            .addDependency(SettingDependency.of(
+                    Arrays.asList(
+                            AO3_CARD_SELECTED_PART,
+                            AO3_CARD_ACTIONS_LEFT_CLICK_ACTION,
+                            AO3_CARD_ACTIONS_LEFT_LONG_PRESS_ACTION,
+                            AO3_CARD_ACTIONS_RIGHT_CLICK_ACTION,
+                            AO3_CARD_ACTIONS_RIGHT_LONG_PRESS_ACTION,
+                            AO3_CARD_TITLE_CLICK_ACTION,
+                            AO3_CARD_TITLE_LONG_PRESS_ACTION
+                    ),
+                    settings -> shouldShowOfficialLinkTarget(settings) ? ViewStatus.NORMAL : ViewStatus.HIDDEN
+            ))
+            .globalOnly()
+            .build();
+
+    public static final SettingDefinition<String> AO3_CARD_ACTIONS_BROWSER_PACKAGE = SettingDefinition.<String>builder(SettingKey.AO3_CARD_ACTIONS_BROWSER_PACKAGE)
+            .group(ViewGroup.AO3_CARD_STYLE)
+            .viewTemplate(new DialogSelectViewTemplate.Builder(R.string.settings_ao3_card_actions_browser_title)
+                    .subtitle(R.string.settings_ao3_card_actions_browser_subtitle)
+                    .dialogDescription(R.string.settings_ao3_browser_picker_desc)
+                    .emptyOptionsToast(R.string.settings_ao3_browser_none_found)
+                    .allowEmpty(true)
+                    .dynamicOptionsProvider(new DialogSelectViewTemplate.DynamicOptionsProvider() {
+                        @NonNull
+                        @Override
+                        public List<DialogSelectViewTemplate.DynamicOption> loadOptions(@NonNull android.content.Context context) {
+                            List<io.github.lecret4.zreader.ao3.ui.Ao3WorkLinkHelper.BrowserAppInfo> browsers =
+                                    io.github.lecret4.zreader.ao3.ui.Ao3WorkLinkHelper.queryInstalledBrowsers(context);
+                            List<DialogSelectViewTemplate.DynamicOption> list = new ArrayList<>(browsers.size());
+                            for (io.github.lecret4.zreader.ao3.ui.Ao3WorkLinkHelper.BrowserAppInfo b : browsers) {
+                                list.add(new DialogSelectViewTemplate.DynamicOption(b.label, b.packageName, b.icon, b.packageName));
+                            }
+                            return list;
+                        }
+
+                        @NonNull
+                        @Override
+                        public String resolveDisplayText(@NonNull android.content.Context context, @Nullable Object value) {
+                            String pkg = value != null ? String.valueOf(value) : "";
+                            return io.github.lecret4.zreader.ao3.ui.Ao3WorkLinkHelper.resolveBrowserDisplayLabel(context, pkg);
+                        }
+                    })
+                    .build())
+            .defaultValue("")
+            .addDependency(SettingDependency.of(
+                    Arrays.asList(
+                            AO3_CARD_SELECTED_PART,
+                            AO3_CARD_ACTIONS_LEFT_CLICK_ACTION,
+                            AO3_CARD_ACTIONS_LEFT_LONG_PRESS_ACTION,
+                            AO3_CARD_ACTIONS_RIGHT_CLICK_ACTION,
+                            AO3_CARD_ACTIONS_RIGHT_LONG_PRESS_ACTION,
+                            AO3_CARD_TITLE_CLICK_ACTION,
+                            AO3_CARD_TITLE_LONG_PRESS_ACTION,
+                            AO3_CARD_ACTIONS_LINK_TARGET
+                    ),
+                    settings -> (shouldShowOfficialLinkTarget(settings)
+                            && AO3_LINK_TARGET_SPECIFIC_BROWSER.equalsIgnoreCase(
+                                    SettingDependency.getValue(settings, AO3_CARD_ACTIONS_LINK_TARGET)))
+                            ? ViewStatus.NORMAL
+                            : ViewStatus.HIDDEN
+            ))
             .globalOnly()
             .build();
 
@@ -2024,9 +2284,9 @@ public final class SettingDefinitions {
 
         // 2. 作品名称 (PART_TITLE)
         register(AO3_CARD_TITLE_PRESENTATION);
+        register(AO3_CARD_TITLE_SIZE_OFFSET);
         register(AO3_CARD_TITLE_CLICK_ACTION);
         register(AO3_CARD_TITLE_LONG_PRESS_ACTION);
-        register(AO3_CARD_TITLE_SIZE_OFFSET);
 
         // 3. 作者名称 (PART_AUTHOR)
         register(AO3_CARD_AUTHOR_SIZE_OFFSET);
@@ -2088,6 +2348,13 @@ public final class SettingDefinitions {
         // 10. 底部操作栏 (PART_ACTIONS)
         register(AO3_CARD_ACTIONS_SIZE_OFFSET);
         register(AO3_CARD_ACTIONS_OPACITY);
+        register(AO3_CARD_ACTIONS_LEFT_CLICK_ACTION);
+        register(AO3_CARD_ACTIONS_LEFT_LONG_PRESS_ACTION);
+        register(AO3_CARD_ACTIONS_RIGHT_CLICK_ACTION);
+        register(AO3_CARD_ACTIONS_RIGHT_LONG_PRESS_ACTION);
+        register(AO3_CARD_OFFICIAL_LINK_TEMPLATE);
+        register(AO3_CARD_ACTIONS_LINK_TARGET);
+        register(AO3_CARD_ACTIONS_BROWSER_PACKAGE);
 
         // AO3 列表与系列全局翻译总开关
         registerInternal(AO3_TRANSLATION_ENABLED, true, false);

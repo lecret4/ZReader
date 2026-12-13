@@ -474,6 +474,20 @@ public class SettingDefinition<T> {
         }
 
         /**
+         * 6 参数依赖（依赖 6 个设置项并接收其当前值返回 ViewStatus）
+         */
+        public <D1, D2, D3, D4, D5, D6> Builder<T> addDependency(@NonNull SettingDefinition<D1> d1,
+                                                                 @NonNull SettingDefinition<D2> d2,
+                                                                 @NonNull SettingDefinition<D3> d3,
+                                                                 @NonNull SettingDefinition<D4> d4,
+                                                                 @NonNull SettingDefinition<D5> d5,
+                                                                 @NonNull SettingDefinition<D6> d6,
+                                                                 @NonNull SettingDependency.DependencyEvaluator6<D1, D2, D3, D4, D5, D6> evaluator) {
+            this.dependency = SettingDependency.of(d1, d2, d3, d4, d5, d6, evaluator);
+            return this;
+        }
+
+        /**
          * 传入完整 SettingDependency 对象（覆盖之前设置的依赖）
          */
         public Builder<T> addDependency(@Nullable SettingDependency dependency) {

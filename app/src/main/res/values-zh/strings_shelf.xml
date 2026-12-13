@@ -27,9 +27,6 @@
     <!-- 加入书架弹窗：标识目标书架为当前书架的标签 -->
     <string name="shelf_current_badge">当前书架</string>
 
-    <!-- 加入书架弹窗：单书架约束底部提示 -->
-    <string name="shelf_single_shelf_rule_hint">* 每篇作品最多只能收纳于单个书架中</string>
-
     <!-- 加入书架弹窗：确认加入按钮文案 -->
     <string name="shelf_confirm_add">确定加入</string>
 
@@ -89,6 +86,47 @@
 
     <!-- 书架右上角更多菜单：重命名当前书架 -->
     <string name="shelf_menu_rename_current">重命名当前书架</string>
+
+    <!-- 书架右上角更多菜单：添加书架备注 -->
+    <string name="shelf_menu_add_note">添加书架备注</string>
+
+    <!-- 书架右上角更多菜单：编辑备注 -->
+    <string name="shelf_menu_edit_note">编辑备注</string>
+
+    <!-- 书架备注：编辑输入框提示语 -->
+    <string name="shelf_note_input_hint">输入书架备注...</string>
+
+    <!-- 书架备注：取消编辑按钮无障碍描述 -->
+    <string name="shelf_note_cancel_cd">取消编辑备注</string>
+
+    <!-- 书架备注：保存修改按钮无障碍描述 -->
+    <string name="shelf_note_save_cd">保存备注</string>
+
+    <!-- 书架备注：删除备注按钮无障碍描述 -->
+    <string name="shelf_note_delete_cd">删除备注</string>
+
+    <!-- 删除书架备注二次确认弹窗标题 -->
+    <string name="shelf_note_delete_dialog_title">删除备注</string>
+
+    <!-- 删除书架备注二次确认弹窗内容 -->
+    <string name="shelf_note_delete_dialog_msg">确定要删除当前备注吗？</string>
+
+    <!-- 书架备注样式栏：字号减小/增大、加粗、颜色、对齐与作用域 -->
+    <string name="shelf_note_size_dec_cd">减小字号</string>
+    <string name="shelf_note_size_inc_cd">增大字号</string>
+    <string name="shelf_note_size_reset_cd">输入字号</string>
+    <string name="shelf_note_bold_cd">加粗</string>
+    <string name="shelf_note_color_cd">文字颜色</string>
+    <string name="shelf_note_color_primary">主要</string>
+    <string name="shelf_note_color_secondary">次要</string>
+    <string name="shelf_note_color_custom_cd">自定义颜色</string>
+    <string name="shelf_note_color_picker_title">选择备注文字颜色</string>
+    <string name="shelf_note_align_left_cd">左对齐</string>
+    <string name="shelf_note_align_center_cd">居中对齐</string>
+    <string name="shelf_note_align_right_cd">右对齐</string>
+    <string name="shelf_note_scope_all">全部文本</string>
+    <string name="shelf_note_scope_selection">选中文本</string>
+    <string name="shelf_note_scope_toggle_cd">切换样式作用域</string>
 
     <!-- 书架右上角更多菜单：删除当前书架 -->
     <string name="shelf_menu_delete_current">删除当前书架</string>
@@ -159,12 +197,6 @@
     <!-- 加入/移动书架底部弹窗：加入模式副标题 -->
     <string name="shelf_add_sheet_subtitle">选择将《%s》收纳至以下书架：</string>
 
-    <!-- 加入/移动书架底部弹窗：多书架移动规则提示 -->
-    <string name="shelf_rule_hint_can_move">* 每篇作品仅可放于单个书架中，选择其它书架将移动它</string>
-
-    <!-- 加入/移动书架底部弹窗：仅单个书架限制提示 -->
-    <string name="shelf_rule_hint_only_one">* 当前仅有一个书架，无法为该作品额外添加其它书架</string>
-
     <!-- 加入/移动书架底部弹窗：无可用书架空提示 -->
     <string name="shelf_empty_hint">暂无书架，请先在主页创建书架后再添加</string>
 
@@ -182,9 +214,6 @@
 
     <!-- 书籍已在指定书架中提示 -->
     <string name="book_already_in_shelf_named_toast">《%1$s》已在书架「%2$s」中</string>
-
-    <!-- 书籍已在其它书架中提示（单书架互斥） -->
-    <string name="book_already_in_other_shelf_toast">《%1$s》已在书架「%2$s」中，不能同时加入多个书架</string>
 
     <!-- 书籍已在书架中通用提示 -->
     <string name="book_already_in_shelf_toast">《%s》已在书架中</string>
@@ -233,4 +262,14 @@
 
     <!-- 书籍/足迹标签：未加入任何书架 -->
     <string name="shelf_tag_unshelved">未入架</string>
+
+    <!-- 书架页空状态引导文案 -->
+    <string name="shelf_empty_all_title">书架还是空的</string>
+    <string name="shelf_empty_all_desc">导入本地作品文件，或前往浏览页发现并收藏喜欢的作品</string>
+    <string name="shelf_empty_category_title">「%s」暂无作品</string>
+    <string name="shelf_empty_category_desc">可将本地文件导入此书架，或从其它书架移动作品进来</string>
+    <string name="shelf_empty_search_title">未找到匹配的作品</string>
+    <string name="shelf_empty_search_desc">当前书架中没有与「%s」匹配的作品，换个关键词试试</string>
+    <string name="shelf_empty_action_browse">前往浏览</string>
+    <string name="shelf_empty_action_clear_search">清空搜索</string>
 </resources>

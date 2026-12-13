@@ -50,6 +50,11 @@ public class SettingDependency {
     }
 
     @FunctionalInterface
+    public interface DependencyEvaluator6<D1, D2, D3, D4, D5, D6> {
+        ViewStatus evaluate(D1 v1, D2 v2, D3 v3, D4 v4, D5 v5, D6 v6);
+    }
+
+    @FunctionalInterface
     public interface StatusEvaluator {
         ViewStatus evaluate(@Nullable LevelSettings settings);
     }
@@ -60,6 +65,16 @@ public class SettingDependency {
     private SettingDependency(List<SettingDefinition<?>> targets, StatusEvaluator evaluator) {
         this.targets = Collections.unmodifiableList(targets != null ? new ArrayList<>(targets) : Collections.emptyList());
         this.evaluator = Objects.requireNonNull(evaluator, "evaluator must not be null");
+    }
+
+    public static SettingDependency of(@NonNull List<SettingDefinition<?>> targets,
+                                       @NonNull StatusEvaluator evaluator) {
+        Objects.requireNonNull(targets, "targets must not be null");
+        Objects.requireNonNull(evaluator, "evaluator must not be null");
+        return new SettingDependency(targets, settings -> {
+            ViewStatus s = evaluator.evaluate(settings);
+            return s != null ? s : ViewStatus.NORMAL;
+        });
     }
 
     public static SettingDependency of(@NonNull DependencyEvaluator0 evaluator) {
@@ -173,6 +188,39 @@ public class SettingDependency {
         });
     }
 
+    public static <D1, D2, D3, D4, D5, D6> SettingDependency of(@NonNull SettingDefinition<D1> d1,
+                                                                @NonNull SettingDefinition<D2> d2,
+                                                                @NonNull SettingDefinition<D3> d3,
+                                                                @NonNull SettingDefinition<D4> d4,
+                                                                @NonNull SettingDefinition<D5> d5,
+                                                                @NonNull SettingDefinition<D6> d6,
+                                                                @NonNull DependencyEvaluator6<D1, D2, D3, D4, D5, D6> evaluator) {
+        Objects.requireNonNull(d1, "d1 must not be null");
+        Objects.requireNonNull(d2, "d2 must not be null");
+        Objects.requireNonNull(d3, "d3 must not be null");
+        Objects.requireNonNull(d4, "d4 must not be null");
+        Objects.requireNonNull(d5, "d5 must not be null");
+        Objects.requireNonNull(d6, "d6 must not be null");
+        Objects.requireNonNull(evaluator, "evaluator must not be null");
+        List<SettingDefinition<?>> list = new ArrayList<>(6);
+        list.add(d1);
+        list.add(d2);
+        list.add(d3);
+        list.add(d4);
+        list.add(d5);
+        list.add(d6);
+        return new SettingDependency(list, settings -> {
+            D1 v1 = getValue(settings, d1);
+            D2 v2 = getValue(settings, d2);
+            D3 v3 = getValue(settings, d3);
+            D4 v4 = getValue(settings, d4);
+            D5 v5 = getValue(settings, d5);
+            D6 v6 = getValue(settings, d6);
+            ViewStatus s = evaluator.evaluate(v1, v2, v3, v4, v5, v6);
+            return s != null ? s : ViewStatus.NORMAL;
+        });
+    }
+
     public List<SettingDefinition<?>> getTargets() {
         return targets;
     }
@@ -200,7 +248,7 @@ public class SettingDependency {
     }
 
     @SuppressWarnings("unchecked")
-    private static <V> V getValue(@Nullable LevelSettings settings, @NonNull SettingDefinition<V> def) {
+    public static <V> V getValue(@Nullable LevelSettings settings, @NonNull SettingDefinition<V> def) {
         if (settings != null) {
             Object val = settings.getSettingValue(def.getKey());
             if (val != null) {

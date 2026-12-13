@@ -55,15 +55,30 @@ public final class ZReaderSelectionDialog {
 
     public static class SelectionItem {
         public final CharSequence label;
+        @Nullable public final CharSequence subtitle;
         @Nullable public final CharSequence note;
+        @Nullable public final Drawable icon;
+
+        public SelectionItem(@NonNull CharSequence label,
+                             @Nullable CharSequence subtitle,
+                             @Nullable CharSequence note,
+                             @Nullable Drawable icon) {
+            this.label = label;
+            this.subtitle = subtitle;
+            this.note = note;
+            this.icon = icon;
+        }
+
+        public SelectionItem(@NonNull CharSequence label, @Nullable CharSequence note, @Nullable Drawable icon) {
+            this(label, null, note, icon);
+        }
 
         public SelectionItem(@NonNull CharSequence label, @Nullable CharSequence note) {
-            this.label = label;
-            this.note = note;
+            this(label, null, note, null);
         }
 
         public SelectionItem(@NonNull CharSequence label) {
-            this(label, null);
+            this(label, null, null, null);
         }
     }
 
@@ -432,6 +447,25 @@ public final class ZReaderSelectionDialog {
             holder.tvTitle.setTextColor(isChecked ? palette.accent : palette.primaryText);
             holder.tvTitle.setTypeface(null, isChecked ? android.graphics.Typeface.BOLD : android.graphics.Typeface.NORMAL);
 
+            if (holder.tvSubtitle != null) {
+                if (item.subtitle != null && item.subtitle.length() > 0) {
+                    holder.tvSubtitle.setVisibility(View.VISIBLE);
+                    holder.tvSubtitle.setText(item.subtitle);
+                    holder.tvSubtitle.setTextColor(palette.textSecondary);
+                } else {
+                    holder.tvSubtitle.setVisibility(View.GONE);
+                    holder.tvSubtitle.setText(null);
+                }
+            }
+
+            if (item.icon != null) {
+                holder.ivIcon.setVisibility(View.VISIBLE);
+                holder.ivIcon.setImageDrawable(item.icon);
+            } else {
+                holder.ivIcon.setVisibility(View.GONE);
+                holder.ivIcon.setImageDrawable(null);
+            }
+
             if (item.note != null && item.note.length() > 0) {
                 holder.tvNote.setVisibility(View.VISIBLE);
                 holder.tvNote.setText(item.note);
@@ -514,13 +548,17 @@ public final class ZReaderSelectionDialog {
 
         static class ViewHolder extends RecyclerView.ViewHolder {
             final ImageView ivRadio;
+            final ImageView ivIcon;
             final TextView tvTitle;
+            final TextView tvSubtitle;
             final TextView tvNote;
 
             ViewHolder(@NonNull View itemView) {
                 super(itemView);
                 ivRadio = itemView.findViewById(R.id.iv_selection_radio);
+                ivIcon = itemView.findViewById(R.id.iv_selection_item_icon);
                 tvTitle = itemView.findViewById(R.id.tv_selection_item_title);
+                tvSubtitle = itemView.findViewById(R.id.tv_selection_item_subtitle);
                 tvNote = itemView.findViewById(R.id.tv_selection_item_note);
             }
         }

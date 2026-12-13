@@ -1569,4 +1569,31 @@
 
     <!-- 运行期错误日志来源标签：AO3 筛选记录持久化数据 -->
     <string name="error_src_filter_history_data">筛选记录数据</string>
+
+    <!-- 作品卡片底部自定义按键与内置官网 WebView -->
+    <string name="ao3_action_get_link">获取链接</string>
+    <string name="ao3_action_open_official">跳转官网</string>
+    <string name="ao3_official_web_title">作品官网页面</string>
+    <string name="ao3_official_web_close_cd">关闭官网页面</string>
+    <string name="ao3_official_web_copy_cd">复制当前链接</string>
+    <string name="ao3_official_web_external_cd">在外部浏览器中打开</string>
+    <string name="ao3_official_web_invalid_url">无效的作品链接</string>
+    <string name="ao3_official_web_download_started">已开始下载: %s</string>
+    <string name="ao3_browser_unavailable_fallback">指定的浏览器不可用，已改用默认浏览器打开</string>
+    <string name="ao3_no_browser_available">未找到可用的浏览器应用</string>
+
+    <!-- AO3 浏览页空状态引导文案 -->
+    <string name="ao3_browse_empty_init_title">探索 AO3 作品</string>
+    <string name="ao3_browse_empty_init_desc">在上方输入关键词搜索，或打开筛选器组合条件</string>
+    <string name="ao3_browse_empty_pending_title">筛选条件已就绪</string>
+    <string name="ao3_browse_empty_pending_desc">点击下方按钮立即按当前条件检索作品，或继续补充筛选条件</string>
+    <string name="ao3_browse_empty_no_result_title">未找到匹配的作品</string>
+    <string name="ao3_browse_empty_no_result_desc">当前筛选条件下没有符合的作品，试试放宽标签、字数或时间范围</string>
+    <string name="ao3_browse_empty_error_title">加载作品列表失败</string>
+    <string name="ao3_browse_empty_error_desc_fallback">网络连接中断或远端响应异常，请检查网络后重试</string>
+    <string name="ao3_browse_empty_action_filter">打开筛选器</string>
+    <string name="ao3_browse_empty_action_history">历史与收藏</string>
+    <string name="ao3_browse_empty_action_adjust_filter">调整筛选</string>
+    <string name="ao3_browse_empty_action_reset_filter">重置筛选</string>
+    <string name="ao3_browse_empty_action_retry">重试加载</string>
 </resources>

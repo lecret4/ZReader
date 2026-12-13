@@ -53,6 +53,18 @@ public interface IStorageService {
     void saveShelvesJsonAsync(@NonNull String json);
 
     @Nullable
+    String loadShelfNoteColorHistoryJson();
+
+    void saveShelfNoteColorHistoryJsonSync(@NonNull String json);
+
+    void saveShelfNoteColorHistoryJsonAsync(@NonNull String json);
+
+    @Nullable
+    String loadAllBooksNoteJson();
+
+    void saveAllBooksNoteJsonSync(@NonNull String json);
+
+    @Nullable
     String loadReadingProgressJson();
 
     void saveReadingProgressJsonAsync(@NonNull String json);

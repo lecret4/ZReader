@@ -12,6 +12,7 @@ import io.github.lecret4.zreader.reader.data.ReadingProgressManager;
 import io.github.lecret4.zreader.shelf.model.AO3BindInfo;
 import io.github.lecret4.zreader.shelf.model.Shelf;
 import io.github.lecret4.zreader.shelf.model.ShelfBook;
+import io.github.lecret4.zreader.shelf.model.ShelfNote;
 import io.github.lecret4.zreader.storage.IStorageService;
 import io.github.lecret4.zreader.storage.StorageManager;
 import io.github.lecret4.zreader.storage.StorageUriNormalizer;
@@ -58,6 +59,8 @@ public class ShelfManager {
     @Nullable
     private final FootprintManager testFootprintManager;
     private final List<Shelf> shelfList = new ArrayList<>();
+    @NonNull
+    private ShelfNote allBooksNote = new ShelfNote();
     private final List<OnShelfChangeListener> listeners = new CopyOnWriteArrayList<>();
     private final Object lock = new Object();
 
@@ -232,6 +235,70 @@ public class ShelfManager {
         }
         syncAllFootprintShelfNames();
         notifyListeners();
+        return true;
+    }
+
+    /**
+     * 更新或清空书架备注（保留所有控制字符与富文本样式）
+     * @param shelfId 目标书架 ID
+     * @param note 新备注实体（null 或空文本视为清空）
+     * @return true 更新成功；false 书架不存在或参数非法
+     */
+    public boolean updateShelfNote(@Nullable String shelfId, @Nullable ShelfNote note) {
+        if (shelfId == null) {
+            return false;
+        }
+        ShelfNote normalized = (note != null && !note.isEmpty()) ? note : new ShelfNote();
+        boolean changed = false;
+        synchronized (lock) {
+            Shelf target = getShelfById(shelfId);
+            if (target == null) {
+                return false;
+            }
+            if (!normalized.equals(target.getShelfNote())) {
+                target.setShelfNote(normalized);
+                saveToStorage();
+                changed = true;
+            }
+        }
+        if (changed) {
+            notifyListeners();
+        }
+        return true;
+    }
+
+    /**
+     * 获取“全部作品”视图的置顶备注（仅作展示效果，不对应真实书架实体）
+     */
+    @NonNull
+    public ShelfNote getAllBooksNote() {
+        synchronized (lock) {
+            return allBooksNote;
+        }
+    }
+
+    public boolean hasAllBooksNote() {
+        synchronized (lock) {
+            return !allBooksNote.isEmpty();
+        }
+    }
+
+    /**
+     * 更新或清空“全部作品”视图的置顶备注
+     */
+    public boolean updateAllBooksNote(@Nullable ShelfNote note) {
+        ShelfNote normalized = (note != null && !note.isEmpty()) ? note : new ShelfNote();
+        boolean changed = false;
+        synchronized (lock) {
+            if (!normalized.equals(allBooksNote)) {
+                allBooksNote = normalized;
+                saveAllBooksNoteToStorageLocked();
+                changed = true;
+            }
+        }
+        if (changed) {
+            notifyListeners();
+        }
         return true;
     }
 
@@ -1071,6 +1138,7 @@ public class ShelfManager {
 
     private void loadFromStorage() {
         synchronized (lock) {
+            loadAllBooksNoteLocked();
             shelfList.clear();
             if (!storage.hasShelvesFile()) {
                 Shelf defaultShelf = new Shelf(Shelf.DEFAULT_SHELF_ID, Shelf.getDefaultShelfName(appContext));
@@ -1160,6 +1228,26 @@ public class ShelfManager {
         String json = serializeShelvesLocked();
         if (json != null) {
             storage.saveShelvesJsonAsync(json);
+        }
+    }
+
+    private void loadAllBooksNoteLocked() {
+        allBooksNote = new ShelfNote();
+        try {
+            String content = storage.loadAllBooksNoteJson();
+            if (content != null && !content.trim().isEmpty()) {
+                allBooksNote = ShelfNote.fromJson(new JSONObject(content.trim()));
+            }
+        } catch (Exception e) {
+            safeLogE("Failed to load all-books note from storage", e);
+        }
+    }
+
+    private void saveAllBooksNoteToStorageLocked() {
+        try {
+            storage.saveAllBooksNoteJsonSync(allBooksNote.toJson().toString());
+        } catch (Exception e) {
+            safeLogE("Failed to save all-books note", e);
         }
     }
 

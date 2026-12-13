@@ -544,6 +544,9 @@ public class MainActivity extends BaseActivity implements ShelfPageController.Fi
         getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
             @Override
             public void handleOnBackPressed() {
+                if (currentTab == TAB_SHELF && shelfPageController != null && shelfPageController.handleBackPressed()) {
+                    return;
+                }
                 if (currentTab == TAB_AO3 && ao3PageController != null && ao3PageController.handleBackPressed()) {
                     return;
                 }
@@ -655,6 +658,11 @@ public class MainActivity extends BaseActivity implements ShelfPageController.Fi
         } catch (Exception e) {
             Toast.makeText(this, getString(R.string.main_file_picker_failed, e.getMessage()), Toast.LENGTH_SHORT).show();
         }
+    }
+
+    @Override
+    public void onNavigateToBrowse() {
+        switchTab(TAB_AO3);
     }
 
     @Override

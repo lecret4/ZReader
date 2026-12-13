@@ -58,6 +58,8 @@ public class StorageManager implements IStorageService {
     private static final String TAG = "StorageManager";
 
     public static final String FILE_SHELVES_JSON = "zreader_shelves.json";
+    public static final String FILE_SHELF_NOTE_COLORS_JSON = "shelf_note_colors.json";
+    public static final String FILE_ALL_BOOKS_NOTE_JSON = "shelf_all_note.json";
     public static final String FILE_PROGRESS_JSON = "reading_progress.json";
     public static final String FILE_FOOTPRINTS_JSON = "footprints.json";
     public static final String FILE_LATER_KUDOS_JSON = "later_kudos.json";
@@ -225,6 +227,39 @@ public class StorageManager implements IStorageService {
     public void saveShelvesJsonAsync(@NonNull String json) {
         if (jsonFileStore != null) {
             jsonFileStore.writeUtf8Async(FILE_SHELVES_JSON, json);
+        }
+    }
+
+    @Nullable
+    @Override
+    public String loadShelfNoteColorHistoryJson() {
+        return jsonFileStore != null ? jsonFileStore.readUtf8(FILE_SHELF_NOTE_COLORS_JSON) : null;
+    }
+
+    @Override
+    public void saveShelfNoteColorHistoryJsonSync(@NonNull String json) {
+        if (jsonFileStore != null) {
+            jsonFileStore.writeUtf8Sync(FILE_SHELF_NOTE_COLORS_JSON, json);
+        }
+    }
+
+    @Override
+    public void saveShelfNoteColorHistoryJsonAsync(@NonNull String json) {
+        if (jsonFileStore != null) {
+            jsonFileStore.writeUtf8Async(FILE_SHELF_NOTE_COLORS_JSON, json);
+        }
+    }
+
+    @Nullable
+    @Override
+    public String loadAllBooksNoteJson() {
+        return jsonFileStore != null ? jsonFileStore.readUtf8(FILE_ALL_BOOKS_NOTE_JSON) : null;
+    }
+
+    @Override
+    public void saveAllBooksNoteJsonSync(@NonNull String json) {
+        if (jsonFileStore != null) {
+            jsonFileStore.writeUtf8Sync(FILE_ALL_BOOKS_NOTE_JSON, json);
         }
     }
 

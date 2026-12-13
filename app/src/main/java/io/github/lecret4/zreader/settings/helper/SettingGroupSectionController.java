@@ -292,6 +292,10 @@ public class SettingGroupSectionController {
                     if (holder.template instanceof PromptViewTemplate) {
                         ((PromptViewTemplate) holder.template).bindLaunchContext(
                                 holder.view, promptLauncher, scopeCoordinator, settingsManager);
+                    } else if (holder.template instanceof io.github.lecret4.zreader.settings.definition.template.DialogSelectViewTemplate
+                            && ((io.github.lecret4.zreader.settings.definition.template.DialogSelectViewTemplate) holder.template).hasCustomEditorLauncher()) {
+                        ((io.github.lecret4.zreader.settings.definition.template.DialogSelectViewTemplate) holder.template)
+                                .bindLaunchContext(holder.view, promptLauncher);
                     } else if (holder.template instanceof Ao3WorkTranslationViewTemplate) {
                         ((Ao3WorkTranslationViewTemplate) holder.template).bindScopeContext(
                                 holder.view,

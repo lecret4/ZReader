@@ -38,6 +38,7 @@ public class Shelf implements Serializable {
     private long createTime;        // 创建时间戳
     private int order;              // 排序权重
     private int sortMode = SORT_ACCESS_TIME; // 书籍排序依据
+    private ShelfNote shelfNote = new ShelfNote(); // 书架备注（可选，置顶展示）
     private final List<ShelfBook> books = new ArrayList<>(); // 书籍列表（在同一书架内不重复）
     private transient final Map<AO3BindInfo, ShelfBook> ao3BookMap = new HashMap<>();
 
@@ -90,6 +91,18 @@ public class Shelf implements Serializable {
 
     public void setSortMode(int sortMode) {
         this.sortMode = sortMode;
+    }
+
+    public ShelfNote getShelfNote() {
+        return shelfNote != null ? shelfNote : new ShelfNote();
+    }
+
+    public void setShelfNote(ShelfNote note) {
+        this.shelfNote = (note != null) ? note : new ShelfNote();
+    }
+
+    public boolean hasNote() {
+        return shelfNote != null && !shelfNote.isEmpty();
     }
 
     public List<ShelfBook> getBooks() {
@@ -252,6 +265,9 @@ public class Shelf implements Serializable {
             json.put("createTime", createTime);
             json.put("order", order);
             json.put("sortMode", sortMode);
+            if (hasNote()) {
+                json.put("shelfNote", shelfNote.toJson());
+            }
 
             JSONArray booksArr = new JSONArray();
             for (ShelfBook book : books) {
@@ -271,6 +287,8 @@ public class Shelf implements Serializable {
         shelf.createTime = json.optLong("createTime", System.currentTimeMillis());
         shelf.order = json.optInt("order", 0);
         shelf.sortMode = json.optInt("sortMode", SORT_ACCESS_TIME);
+        JSONObject noteObj = json.optJSONObject("shelfNote");
+        shelf.shelfNote = (noteObj != null) ? ShelfNote.fromJson(noteObj) : new ShelfNote();
 
         shelf.books.clear();
         shelf.ao3BookMap.clear();

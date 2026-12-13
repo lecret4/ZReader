@@ -19,7 +19,7 @@ ZReader 是一个 Archive of our own (AO3) 第三方安卓阅读器 App，开发
 
 ## 下载
 
-你可以在这儿找到可供下载的安卓安装包：[ZReader-1.1.0-release.apk](https://github.com/lecret4/ZReader/releases)
+你可以在这儿找到可供下载的安卓安装包：[ZReader-1.1.1-release.apk](https://github.com/lecret4/ZReader/releases)
 
 ---
 

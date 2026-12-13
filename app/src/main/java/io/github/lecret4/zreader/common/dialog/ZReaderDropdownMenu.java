@@ -43,14 +43,16 @@ public final class ZReaderDropdownMenu {
         public final int id;
         @DrawableRes public final int iconRes;
         public final CharSequence title;
+        @Nullable public final CharSequence subtitle;
         public final boolean isSelected;
         public final boolean isDestructive;
         public final OnItemClickListener listener;
 
-        public MenuItem(int id, int iconRes, CharSequence title, boolean isSelected, boolean isDestructive, OnItemClickListener listener) {
+        public MenuItem(int id, int iconRes, CharSequence title, @Nullable CharSequence subtitle, boolean isSelected, boolean isDestructive, OnItemClickListener listener) {
             this.id = id;
             this.iconRes = iconRes;
             this.title = title;
+            this.subtitle = subtitle;
             this.isSelected = isSelected;
             this.isDestructive = isDestructive;
             this.listener = listener;
@@ -79,7 +81,12 @@ public final class ZReaderDropdownMenu {
         }
 
         public Builder addItem(int id, @DrawableRes int iconRes, @NonNull CharSequence title, boolean isSelected, boolean isDestructive, @Nullable OnItemClickListener listener) {
-            items.add(new MenuItem(id, iconRes, title, isSelected, isDestructive, listener));
+            items.add(new MenuItem(id, iconRes, title, null, isSelected, isDestructive, listener));
+            return this;
+        }
+
+        public Builder addItemWithSubtitle(@NonNull CharSequence title, @Nullable CharSequence subtitle, boolean isSelected, @Nullable OnItemClickListener listener) {
+            items.add(new MenuItem(items.size(), 0, title, subtitle, isSelected, false, listener));
             return this;
         }
 
@@ -304,6 +311,17 @@ public final class ZReaderDropdownMenu {
             holder.tvTitle.setText(item.title);
             holder.tvTitle.setTextColor(textColor);
 
+            if (holder.tvSubtitle != null) {
+                if (item.subtitle != null && item.subtitle.length() > 0) {
+                    holder.tvSubtitle.setVisibility(View.VISIBLE);
+                    holder.tvSubtitle.setText(item.subtitle);
+                    holder.tvSubtitle.setTextColor(palette.textSecondary);
+                } else {
+                    holder.tvSubtitle.setVisibility(View.GONE);
+                    holder.tvSubtitle.setText(null);
+                }
+            }
+
             if (item.iconRes != 0) {
                 holder.ivIcon.setVisibility(View.VISIBLE);
                 holder.ivIcon.setImageResource(item.iconRes);
@@ -339,12 +357,14 @@ public final class ZReaderDropdownMenu {
         static class ViewHolder extends RecyclerView.ViewHolder {
             final ImageView ivIcon;
             final TextView tvTitle;
+            final TextView tvSubtitle;
             final ImageView ivCheck;
 
             ViewHolder(@NonNull View itemView) {
                 super(itemView);
                 ivIcon = itemView.findViewById(R.id.iv_dropdown_item_icon);
                 tvTitle = itemView.findViewById(R.id.tv_dropdown_item_title);
+                tvSubtitle = itemView.findViewById(R.id.tv_dropdown_item_subtitle);
                 ivCheck = itemView.findViewById(R.id.iv_dropdown_item_check);
             }
         }

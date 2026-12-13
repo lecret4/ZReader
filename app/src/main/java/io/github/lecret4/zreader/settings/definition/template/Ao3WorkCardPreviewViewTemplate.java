@@ -272,6 +272,25 @@ public class Ao3WorkCardPreviewViewTemplate extends ViewTemplate {
             tvDate.setTextColor(palette.textSecondary);
         }
 
+        // 4.5 预览卡右上角“通用设置”指示文本（替代“翻译中”位置，无独立事件，点击穿透到整卡）
+        TextView tvGeneralHint = root.findViewById(R.id.tv_preview_general_settings);
+        if (tvGeneralHint != null) {
+            tvGeneralHint.setVisibility(View.VISIBLE);
+            tvGeneralHint.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.0f);
+            CustomFontManager.applyFont(tvGeneralHint, resolvedFont.typeface, Typeface.NORMAL,
+                    cardConfig.cardFontWeight, resolvedFont.weightAppliedNatively);
+            String label = context.getString(R.string.settings_ao3_card_preview_general_settings);
+            SpannableString ss = new SpannableString(label);
+            int hintColor = palette.accent;
+            SolidUnderlineSpan underlineSpan = new SolidUnderlineSpan(
+                    tvGeneralHint, hintColor, 1.2f * density, 1.0f * density);
+            underlineSpan.setClickable(false);
+            underlineSpan.setLongClickable(false);
+            ss.setSpan(underlineSpan, 0, ss.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+            tvGeneralHint.setText(ss);
+            tvGeneralHint.setTextColor(hintColor);
+        }
+
         // 5. 同人圈
         TextView tvFandoms = root.findViewById(R.id.tv_work_fandoms);
         if (tvFandoms != null) {
@@ -557,23 +576,19 @@ public class Ao3WorkCardPreviewViewTemplate extends ViewTemplate {
                 viewActionsTopDivider,
                 viewActionsCenterDivider,
                 btnActionShelf,
+                ivActionShelfIcon,
                 tvActionShelfText,
                 btnActionRead,
-                tvActionReadText,
                 ivActionReadIcon,
+                tvActionReadText,
                 palette,
                 density,
                 cardConfig,
-                false
+                false,
+                false,
+                false,
+                true
         );
-        if (tvActionShelfText != null) {
-            tvActionShelfText.setText(R.string.action_add_to_shelf);
-            tvActionShelfText.setTextColor(palette.textSecondary);
-        }
-        if (ivActionShelfIcon != null) {
-            ivActionShelfIcon.setImageResource(R.drawable.ic_bookmark_add);
-            ivActionShelfIcon.setImageTintList(ColorStateList.valueOf(palette.textSecondary));
-        }
     }
 
     private void setupPartClickListeners(View root, float density) {
@@ -785,6 +800,7 @@ public class Ao3WorkCardPreviewViewTemplate extends ViewTemplate {
         boolean dateHidden = cfg.hideDate;
         boolean statsHidden = cfg.hideStats;
         boolean seriesHidden = cfg.hideSeries;
+        boolean actionsHidden = !cfg.hasAnyActionButton();
 
         for (Map.Entry<String, View> entry : partViews.entrySet()) {
             String partKey = entry.getKey();
@@ -797,6 +813,7 @@ public class Ao3WorkCardPreviewViewTemplate extends ViewTemplate {
             if (PART_DATE.equals(partKey) && dateHidden) isPartHidden = true;
             if (PART_STATS.equals(partKey) && statsHidden) isPartHidden = true;
             if (PART_SERIES.equals(partKey) && seriesHidden) isPartHidden = true;
+            if (PART_ACTIONS.equals(partKey) && actionsHidden) isPartHidden = true;
 
             applyHighlight(target, isSelected, isPartHidden, palette, density);
         }

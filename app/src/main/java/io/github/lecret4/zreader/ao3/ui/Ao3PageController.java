@@ -47,6 +47,7 @@ import androidx.recyclerview.widget.RecyclerView;
 
 import com.google.android.material.card.MaterialCardView;
 import io.github.lecret4.zreader.R;
+import io.github.lecret4.zreader.common.ui.EmptyStateStyleHelper;
 import io.github.lecret4.zreader.common.ui.TouchEffectHelper;
 import io.github.lecret4.zreader.ao3.adapter.Ao3AutocompleteAdapter;
 import io.github.lecret4.zreader.ao3.adapter.Ao3WorkAdapter;
@@ -160,6 +161,17 @@ public class Ao3PageController implements Themable, Ao3WorkAdapter.OnWorkItemAct
     // UI 组件
     private View headerView;
     private View footerView;
+    private View emptyView;
+    private TextView tvAo3EmptyTitle;
+    private TextView tvAo3EmptyDesc;
+    private View btnAo3EmptyPrimary;
+    private ImageView ivAo3EmptyPrimaryIcon;
+    private TextView tvAo3EmptyPrimaryText;
+    private View btnAo3EmptySecondary;
+    private ImageView ivAo3EmptySecondaryIcon;
+    private TextView tvAo3EmptySecondaryText;
+    @Nullable
+    private String lastLoadErrorMessage = null;
     private View topSearchArea;
     private LinearLayout searchCapsuleBox;
     private ImageView ivSearchIcon;
@@ -385,6 +397,15 @@ public class Ao3PageController implements Themable, Ao3WorkAdapter.OnWorkItemAct
         rvWorks.setLayoutManager(new LinearLayoutManager(context));
         headerView = LayoutInflater.from(context).inflate(R.layout.layout_ao3_header, rvWorks, false);
         footerView = LayoutInflater.from(context).inflate(R.layout.layout_ao3_footer, rvWorks, false);
+        emptyView = LayoutInflater.from(context).inflate(R.layout.layout_ao3_empty, rvWorks, false);
+        tvAo3EmptyTitle = emptyView.findViewById(R.id.tv_ao3_empty_title);
+        tvAo3EmptyDesc = emptyView.findViewById(R.id.tv_ao3_empty_desc);
+        btnAo3EmptyPrimary = emptyView.findViewById(R.id.btn_ao3_empty_primary);
+        ivAo3EmptyPrimaryIcon = emptyView.findViewById(R.id.iv_ao3_empty_primary_icon);
+        tvAo3EmptyPrimaryText = emptyView.findViewById(R.id.tv_ao3_empty_primary_text);
+        btnAo3EmptySecondary = emptyView.findViewById(R.id.btn_ao3_empty_secondary);
+        ivAo3EmptySecondaryIcon = emptyView.findViewById(R.id.iv_ao3_empty_secondary_icon);
+        tvAo3EmptySecondaryText = emptyView.findViewById(R.id.tv_ao3_empty_secondary_text);
 
         topSearchArea = headerView.findViewById(R.id.top_scroll_header_area);
         if (topSearchArea != null) {
@@ -422,8 +443,12 @@ public class Ao3PageController implements Themable, Ao3WorkAdapter.OnWorkItemAct
             });
         }
         dividerActiveFilters = headerView.findViewById(R.id.divider_active_filters);
-        headerView.addOnLayoutChangeListener((v, left, top, right, bottom, oldLeft, oldTop, oldRight, oldBottom) ->
-                updateStickyFilterBarVisibility());
+        headerView.addOnLayoutChangeListener((v, left, top, right, bottom, oldLeft, oldTop, oldRight, oldBottom) -> {
+            updateStickyFilterBarVisibility();
+            if ((bottom - top) != (oldBottom - oldTop) && rvWorks != null) {
+                rvWorks.post(this::updateEmptyViewVerticalBounds);
+            }
+        });
 
         // 顶部固定悬浮待应用筛选条
         layoutStickyFilterBar = rootView.findViewById(R.id.layout_ao3_sticky_filter_bar);
@@ -649,6 +674,7 @@ public class Ao3PageController implements Themable, Ao3WorkAdapter.OnWorkItemAct
         workAdapter = new Ao3WorkAdapter(context);
         workAdapter.setHeaderView(headerView);
         workAdapter.setFooterView(footerView);
+        workAdapter.setEmptyView(emptyView);
         workAdapter.setActionListener(this);
         workAdapter.setTranslationEnabled(isTranslationEnabled);
         rvWorks.setLayoutManager(new LinearLayoutManager(context));
@@ -659,10 +685,11 @@ public class Ao3PageController implements Themable, Ao3WorkAdapter.OnWorkItemAct
         translationController.attach();
         translationController.setTranslationEnabled(isTranslationEnabled);
 
-        // 监听视图高度变化（立即无延迟修正滚动锚点）
+        // 监听视图高度变化（立即无延迟修正滚动锚点，并同步空状态垂直居中高度）
         rvWorks.addOnLayoutChangeListener((v, left, top, right, bottom, oldLeft, oldTop, oldRight, oldBottom) -> {
             if (bottom - top != oldBottom - oldTop) {
                 updateScrollPosition();
+                rvWorks.post(this::updateEmptyViewVerticalBounds);
             }
         });
     }
@@ -901,6 +928,7 @@ public class Ao3PageController implements Themable, Ao3WorkAdapter.OnWorkItemAct
 
         int previousPage = this.currentPage;
         this.currentPage = page;
+        this.lastLoadErrorMessage = null;
         final Ao3FilterParams requestSnapshot = queryParams.normalizedCopy();
 
         // 在没有应用任何筛选时，不再显示任何作品 (空页面)
@@ -917,6 +945,7 @@ public class Ao3PageController implements Themable, Ao3WorkAdapter.OnWorkItemAct
             updateMetaAndActivePills();
             updatePaginationViews();
             updateFilterSyncStatus();
+            updateEmptyView();
             if (btnBackToTop != null) {
                 isBackToTopVisible = false;
                 btnBackToTop.setVisibility(View.GONE);
@@ -952,6 +981,7 @@ public class Ao3PageController implements Themable, Ao3WorkAdapter.OnWorkItemAct
                 if (requestToken == activeSearchRequestToken) {
                     suppressedStickyFilterSnapshot = null;
                 }
+                lastLoadErrorMessage = null;
                 totalPages = result.getTotalPages();
                 totalCount = result.getTotalCount();
                 currentPage = result.getCurrentPage();
@@ -968,6 +998,7 @@ public class Ao3PageController implements Themable, Ao3WorkAdapter.OnWorkItemAct
                 updateMetaAndActivePills();
                 updatePaginationViews();
                 updateFilterSyncStatus();
+                updateEmptyView();
 
                 rvWorks.scrollToPosition(0);
                 rvWorks.post(() -> {
@@ -1001,7 +1032,14 @@ public class Ao3PageController implements Themable, Ao3WorkAdapter.OnWorkItemAct
                                     : UiText.res(R.string.ao3_err_load_failed)
                     );
                 }
+                if (workAdapter != null && workAdapter.getWorksCount() == 0) {
+                    String errMsg = (error != null && error.getMessage() != null) ? error.getMessage().trim() : "";
+                    lastLoadErrorMessage = !errMsg.isEmpty()
+                            ? errMsg
+                            : context.getString(R.string.ao3_browse_empty_error_desc_fallback);
+                }
                 updateFilterSyncStatus();
+                updateEmptyView();
             }
         });
     }
@@ -1059,6 +1097,9 @@ public class Ao3PageController implements Themable, Ao3WorkAdapter.OnWorkItemAct
         updateStickyFilterBarVisibility();
         if (outOfSync && rvWorks != null) {
             rvWorks.post(this::updateStickyFilterBarVisibility);
+        }
+        if (workAdapter != null && workAdapter.getWorksCount() == 0) {
+            updateEmptyView();
         }
     }
 
@@ -1743,6 +1784,9 @@ public class Ao3PageController implements Themable, Ao3WorkAdapter.OnWorkItemAct
         // 9. 活跃胶囊重绘
         updateMetaAndActivePills();
 
+        // 9.5 空状态视图换色
+        updateEmptyView();
+
         // 10. 回到顶部悬浮快捷按键换色
         if (btnBackToTop != null) {
             btnBackToTop.setCardBackgroundColor(palette.cardBg);
@@ -1754,6 +1798,136 @@ public class Ao3PageController implements Themable, Ao3WorkAdapter.OnWorkItemAct
 
         // 11. 作品卡片页面自定义背景图片
         applyBackgroundImage(palette);
+    }
+
+    private void updateEmptyView() {
+        if (emptyView == null || (workAdapter != null && workAdapter.getWorksCount() > 0)) {
+            return;
+        }
+        ThemePalette palette = currentPalette != null ? currentPalette : ThemePalette.getDefault();
+
+        final int titleColor;
+        final int titleRes;
+        final String descText;
+        final int primaryIconRes;
+        final int primaryLabelRes;
+        final View.OnClickListener primaryClick;
+        final int secondaryIconRes;
+        final int secondaryLabelRes;
+        final View.OnClickListener secondaryClick;
+
+        if (lastLoadErrorMessage != null) {
+            titleColor = palette.errorInfo;
+            titleRes = R.string.ao3_browse_empty_error_title;
+            descText = lastLoadErrorMessage;
+            primaryIconRes = R.drawable.ic_refresh;
+            primaryLabelRes = R.string.ao3_browse_empty_action_retry;
+            primaryClick = v -> {
+                if (appliedFilterParams.isDefault()) {
+                    performNewSearch(1);
+                } else {
+                    loadWorks(currentPage);
+                }
+            };
+            secondaryIconRes = R.drawable.ic_filter;
+            secondaryLabelRes = R.string.ao3_browse_empty_action_adjust_filter;
+            secondaryClick = v -> openFilterDrawer();
+        } else if (!appliedFilterParams.isDefault()) {
+            titleColor = palette.primaryText;
+            titleRes = R.string.ao3_browse_empty_no_result_title;
+            descText = context.getString(R.string.ao3_browse_empty_no_result_desc);
+            primaryIconRes = R.drawable.ic_filter;
+            primaryLabelRes = R.string.ao3_browse_empty_action_adjust_filter;
+            primaryClick = v -> openFilterDrawer();
+            secondaryIconRes = R.drawable.ic_ao3_reset;
+            secondaryLabelRes = R.string.ao3_browse_empty_action_reset_filter;
+            secondaryClick = v -> resetAllFiltersToCleanState();
+        } else if (!filterParams.equals(appliedFilterParams)) {
+            titleColor = palette.primaryText;
+            titleRes = R.string.ao3_browse_empty_pending_title;
+            descText = context.getString(R.string.ao3_browse_empty_pending_desc);
+            primaryIconRes = R.drawable.ic_search;
+            primaryLabelRes = R.string.ao3_apply_new_filters;
+            primaryClick = v -> applyPendingFiltersFromBar();
+            secondaryIconRes = R.drawable.ic_filter;
+            secondaryLabelRes = R.string.ao3_browse_empty_action_adjust_filter;
+            secondaryClick = v -> openFilterDrawer();
+        } else {
+            titleColor = palette.primaryText;
+            titleRes = R.string.ao3_browse_empty_init_title;
+            descText = context.getString(R.string.ao3_browse_empty_init_desc);
+            primaryIconRes = R.drawable.ic_filter;
+            primaryLabelRes = R.string.ao3_browse_empty_action_filter;
+            primaryClick = v -> openFilterDrawer();
+            secondaryIconRes = 0;
+            secondaryLabelRes = 0;
+            secondaryClick = null;
+        }
+
+        if (tvAo3EmptyTitle != null) {
+            tvAo3EmptyTitle.setTextColor(titleColor);
+            tvAo3EmptyTitle.setText(titleRes);
+        }
+        if (tvAo3EmptyDesc != null) {
+            tvAo3EmptyDesc.setTextColor(palette.textSecondary);
+            tvAo3EmptyDesc.setText(descText);
+        }
+        EmptyStateStyleHelper.bindPrimaryButton(
+                btnAo3EmptyPrimary, ivAo3EmptyPrimaryIcon, tvAo3EmptyPrimaryText,
+                palette, primaryIconRes, context.getString(primaryLabelRes), primaryClick);
+        if (secondaryLabelRes != 0) {
+            EmptyStateStyleHelper.bindSecondaryButton(
+                    btnAo3EmptySecondary, ivAo3EmptySecondaryIcon, tvAo3EmptySecondaryText,
+                    palette, secondaryIconRes, context.getString(secondaryLabelRes), secondaryClick);
+        } else if (btnAo3EmptySecondary != null) {
+            btnAo3EmptySecondary.setVisibility(View.GONE);
+        }
+        updateEmptyViewVerticalBounds();
+    }
+
+    private void updateEmptyViewVerticalBounds() {
+        if (emptyView == null || rvWorks == null || headerView == null) {
+            return;
+        }
+        if (workAdapter != null && workAdapter.getWorksCount() > 0) {
+            return;
+        }
+        int rvHeight = rvWorks.getHeight() - rvWorks.getPaddingTop() - rvWorks.getPaddingBottom();
+        int headerHeight = headerView.getHeight();
+        if (rvHeight <= 0 || headerHeight <= 0) {
+            return;
+        }
+        int availableHeight = Math.max(0, rvHeight - headerHeight);
+        if (emptyView.getMinimumHeight() != availableHeight) {
+            emptyView.setMinimumHeight(availableHeight);
+            if (rvWorks.isInLayout() || rvWorks.isComputingLayout()) {
+                emptyView.post(emptyView::requestLayout);
+            } else {
+                emptyView.requestLayout();
+            }
+        }
+    }
+
+    private void resetAllFiltersToCleanState() {
+        hideKeyboard();
+        hideAutocomplete();
+        clearSearchInputSilently();
+        clearSearchFocus();
+        if (ivSearchClear != null) {
+            ivSearchClear.setVisibility(View.GONE);
+        }
+        if (activeFilterDialog != null && activeFilterDialog.isShowing()) {
+            activeFilterDialog.dismiss();
+        }
+        lastLoadErrorMessage = null;
+        filterParams.reset();
+        suppressedStickyFilterSnapshot = null;
+        suppressStickyForNextSearch = false;
+        pillState.clearAllDisabled(filterParams);
+        if (hsvStickyPills != null) {
+            hsvStickyPills.scrollTo(0, 0);
+        }
+        performNewSearch(1);
     }
 
     private void styleBorderlessIcon(@Nullable View container,
@@ -2143,6 +2317,7 @@ public class Ao3PageController implements Themable, Ao3WorkAdapter.OnWorkItemAct
         }
 
         isRestoringCache = true;
+        lastLoadErrorMessage = null;
         try {
             // 1. 恢复筛选条件 (仅一组)
             if (cache.getFilterParams() != null) {

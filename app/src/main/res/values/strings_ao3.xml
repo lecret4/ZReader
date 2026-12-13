@@ -647,4 +647,31 @@
     <string name="ao3_history_time_just_now">Just now</string>
     <string name="ao3_history_time_yesterday">Yesterday %s</string>
     <string name="error_src_filter_history_data">Filter History Data</string>
+
+    <!-- Work card custom actions & internal webview -->
+    <string name="ao3_action_get_link">Get Link</string>
+    <string name="ao3_action_open_official">Official Site</string>
+    <string name="ao3_official_web_title">AO3 Official Site</string>
+    <string name="ao3_official_web_close_cd">Close web view</string>
+    <string name="ao3_official_web_copy_cd">Copy URL</string>
+    <string name="ao3_official_web_external_cd">Open in external browser</string>
+    <string name="ao3_official_web_invalid_url">Invalid work link</string>
+    <string name="ao3_official_web_download_started">Downloading: %s</string>
+    <string name="ao3_browser_unavailable_fallback">Selected browser is unavailable; opened with default browser</string>
+    <string name="ao3_no_browser_available">No available browser app found</string>
+
+    <!-- AO3 browse empty states -->
+    <string name="ao3_browse_empty_init_title">Explore AO3 Works</string>
+    <string name="ao3_browse_empty_init_desc">Enter keywords above to search, or open filters to refine conditions.</string>
+    <string name="ao3_browse_empty_pending_title">Filters Ready</string>
+    <string name="ao3_browse_empty_pending_desc">Apply your staged filters now to start browsing, or continue adjusting conditions.</string>
+    <string name="ao3_browse_empty_no_result_title">No Matching Works</string>
+    <string name="ao3_browse_empty_no_result_desc">No works matched your current filters. Try loosening tags, word count, or date range.</string>
+    <string name="ao3_browse_empty_error_title">Failed to Load Works</string>
+    <string name="ao3_browse_empty_error_desc_fallback">Network connection interrupted or remote error. Please check your connection and try again.</string>
+    <string name="ao3_browse_empty_action_filter">Open Filters</string>
+    <string name="ao3_browse_empty_action_history">History &amp; Saved</string>
+    <string name="ao3_browse_empty_action_adjust_filter">Adjust Filters</string>
+    <string name="ao3_browse_empty_action_reset_filter">Reset Filters</string>
+    <string name="ao3_browse_empty_action_retry">Retry</string>
 </resources>

@@ -200,6 +200,21 @@
                         android:layout_height="wrap_content"
                         android:visibility="gone" />
 
+                    <!-- 预览卡专属右上角“通用设置”视觉提示（真实列表卡片保持 GONE） -->
+                    <TextView
+                        android:id="@+id/tv_preview_general_settings"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:gravity="end|center_vertical"
+                        android:paddingBottom="4dp"
+                        android:clipToPadding="false"
+                        android:textSize="12sp"
+                        android:singleLine="true"
+                        android:includeFontPadding="false"
+                        android:clickable="false"
+                        android:focusable="false"
+                        android:visibility="gone" />
+
                 </io.github.lecret4.zreader.ao3.ui.Ao3HeaderInfoLayout>
 
             </LinearLayout>

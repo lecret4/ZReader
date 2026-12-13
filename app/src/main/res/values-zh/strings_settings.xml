@@ -1537,6 +1537,7 @@
     <string name="settings_font_rename_success">字体名称已更新</string>
     <string name="settings_font_delete_success">已删除字体：%1$s</string>
     <string name="settings_ao3_card_select_whole_hint">整张卡片</string>
+    <string name="settings_ao3_card_preview_general_settings">通用设置</string>
 
     <!-- 自定义阅读背景图片 -->
     <string name="settings_reader_bg_image_title">阅读器背景图片</string>
@@ -1551,4 +1552,55 @@
     <string name="settings_bg_import_invalid">无效的图片文件或无法解码</string>
     <string name="settings_bg_import_too_large">图片文件过大（上限 50 MB）</string>
     <string name="settings_bg_import_failed">导入背景图片失败</string>
+
+    <!-- 作品卡片底部操作栏自定义事件与官网跳转设置 -->
+    <string name="settings_ao3_card_left_click_event_title">点击事件(左)</string>
+    <string name="settings_ao3_card_left_long_press_event_title">长按事件(左)</string>
+    <string name="settings_ao3_card_right_click_event_title">点击事件(右)</string>
+    <string name="settings_ao3_card_right_long_press_event_title">长按事件(右)</string>
+    <string name="settings_ao3_card_action_copy_link">获取链接</string>
+    <string name="settings_ao3_card_action_open_official">跳转官网</string>
+    <string name="settings_ao3_card_action_copy_and_open_official">获取链接，并跳转官网</string>
+    <string name="settings_ao3_card_actions_link_target_title">官网跳转方式</string>
+    <string name="settings_ao3_link_target_internal_webview">内部WebView</string>
+    <string name="settings_ao3_link_target_default_browser">默认浏览器</string>
+    <string name="settings_ao3_link_target_specific_browser">指定浏览器</string>
+    <string name="settings_ao3_card_actions_browser_title">指定浏览器</string>
+    <string name="settings_ao3_card_actions_browser_subtitle">选择用于跳转官网的浏览器应用</string>
+    <string name="settings_ao3_browser_picker_desc">以下为本机检测到的可用浏览器应用</string>
+    <string name="settings_ao3_browser_none_found">未检测到可用的浏览器应用</string>
+    <string name="settings_ao3_browser_not_installed_format">%s (未安装)</string>
+
+    <!-- 自定义官网链接模板设置项与编辑页 -->
+    <string name="settings_ao3_card_official_link_template_title">自定义链接</string>
+    <string name="settings_ao3_card_official_link_template_subtitle">自定义获取链接与跳转官网使用的链接模板</string>
+    <string name="settings_ao3_link_template_summary_default">默认</string>
+    <string name="settings_ao3_link_mode_body">正文</string>
+    <string name="settings_ao3_link_mode_navigate">目录</string>
+    <string name="settings_ao3_link_mode_download">下载</string>
+    <string name="settings_ao3_link_param_skip_adult">跳过成人警示</string>
+    <string name="settings_ao3_link_param_full_work">默认加载全文</string>
+    <string name="settings_ao3_link_param_disable_style">禁用作品样式</string>
+    <string name="settings_ao3_link_param_comments">直达评论区</string>
+    <string name="link_template_edit_title">自定义链接</string>
+    <string name="link_template_edit_badge">链接占位符说明</string>
+    <string name="link_template_edit_tip">{id} 表示作品 id，必填\n{title} 表示安全编码后的作品标题，可选</string>
+    <string name="link_template_preview_title">实时效果预览（示例 ID: 123456）</string>
+    <string name="link_template_mode_label">页面类型</string>
+    <string name="link_template_download_format_label">下载格式</string>
+    <string name="link_template_params_label">常用参数</string>
+    <string name="link_template_param_skip_adult_desc">附加 view_adult=true</string>
+    <string name="link_template_param_full_work_desc">附加 view_full_work=true</string>
+    <string name="link_template_param_disable_style_desc">附加 style=disable</string>
+    <string name="link_template_param_comments_desc">附加 show_comments=true#comments</string>
+    <string name="link_template_free_edit_title">链接模板（自由编辑）</string>
+    <string name="link_template_reset_btn">恢复默认模板</string>
+    <string name="link_template_reset_dialog_title">恢复默认模板</string>
+    <string name="link_template_reset_confirm">确定要将自定义官网链接恢复为默认作品主页模板吗？</string>
+    <string name="link_template_reset_success">已恢复默认链接模板</string>
+    <string name="link_template_err_empty">链接模板不能为空</string>
+    <string name="link_template_err_scheme">链接模板必须以 http:// 或 https:// 开头</string>
+    <string name="link_template_err_host">链接模板缺少有效的域名</string>
+    <string name="link_template_err_missing_id">链接模板必须包含 {id} 占位符</string>
+    <string name="link_template_invalid_not_saved">当前链接模板格式无效，未保存更改</string>
 </resources>

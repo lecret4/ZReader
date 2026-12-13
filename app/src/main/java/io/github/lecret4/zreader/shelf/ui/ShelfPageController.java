@@ -26,17 +26,19 @@ import androidx.appcompat.widget.PopupMenu;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
-import com.google.android.material.button.MaterialButton;
 import io.github.lecret4.zreader.R;
 import io.github.lecret4.zreader.common.dialog.ZReaderConfirmDialog;
 import io.github.lecret4.zreader.common.dialog.ZReaderDropdownMenu;
 import io.github.lecret4.zreader.common.dialog.ZReaderInputDialog;
+import io.github.lecret4.zreader.common.ui.EmptyStateStyleHelper;
 import io.github.lecret4.zreader.shelf.ShelfActionHelper;
 import io.github.lecret4.zreader.shelf.ShelfManager;
 import io.github.lecret4.zreader.shelf.adapter.ShelfBookItemAdapter;
 import io.github.lecret4.zreader.shelf.adapter.ShelfCategoryMenuAdapter;
 import io.github.lecret4.zreader.shelf.model.Shelf;
 import io.github.lecret4.zreader.shelf.model.ShelfBook;
+import io.github.lecret4.zreader.shelf.model.ShelfNote;
+import io.github.lecret4.zreader.shelf.view.ShelfNoteEditText;
 import io.github.lecret4.zreader.theme.Themable;
 import io.github.lecret4.zreader.theme.ThemeManager;
 import io.github.lecret4.zreader.theme.ThemePalette;
@@ -45,6 +47,7 @@ import io.github.lecret4.zreader.util.Ao3Utils;
 import io.github.lecret4.zreader.util.FileUtils;
 
 import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
 import android.content.res.ColorStateList;
 import android.graphics.drawable.GradientDrawable;
 
@@ -53,6 +56,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Objects;
 
 /**
  * 书架页面前端控制器 (ShelfPageController)
@@ -67,6 +71,7 @@ public class ShelfPageController implements ShelfBookItemAdapter.OnBookActionLis
 
     public interface FilePickerRequester {
         void requestPickDocument(String targetShelfId);
+        void onNavigateToBrowse();
     }
 
     private final Activity activity;
@@ -87,11 +92,29 @@ public class ShelfPageController implements ShelfBookItemAdapter.OnBookActionLis
     private ImageButton btnSearchClose;
     private String currentSearchQuery = "";
 
+    private View layoutShelfNoteContainer;
+    private TextView tvShelfNote;
+    private View layoutShelfNoteEdit;
+    private ShelfNoteEditText etShelfNoteInput;
+    private View dividerShelfNoteEdit;
+    private ImageButton btnShelfNoteDelete;
+    private ImageButton btnShelfNoteCancel;
+    private ImageButton btnShelfNoteSave;
+    private ShelfNoteRichEditor shelfNoteRichEditor;
+    private boolean isEditingShelfNote = false;
+    private String editingShelfId = null;
+
     private RecyclerView rvShelfBooks;
     private ShelfBookItemAdapter bookAdapter;
     private View layoutShelfEmpty;
+    private TextView tvShelfEmptyTitle;
     private TextView tvShelfEmptyTip;
-    private MaterialButton btnEmptyImportBook;
+    private View btnEmptyImportBook;
+    private ImageView ivShelfEmptyPrimaryIcon;
+    private TextView tvShelfEmptyPrimaryText;
+    private View btnEmptyBrowseAo3;
+    private ImageView ivShelfEmptySecondaryIcon;
+    private TextView tvShelfEmptySecondaryText;
 
     private String currentCategoryShelfId = "all";
     private String currentCategoryName;
@@ -131,6 +154,58 @@ public class ShelfPageController implements ShelfBookItemAdapter.OnBookActionLis
         ivCatArrow = rootView.findViewById(R.id.iv_cat_arrow);
         btnShelfSearch = rootView.findViewById(R.id.btn_shelf_search);
         btnShelfMore = rootView.findViewById(R.id.btn_shelf_more);
+
+        layoutShelfNoteContainer = rootView.findViewById(R.id.layout_shelf_note_container);
+        tvShelfNote = rootView.findViewById(R.id.tv_shelf_note);
+        layoutShelfNoteEdit = rootView.findViewById(R.id.layout_shelf_note_edit);
+        etShelfNoteInput = rootView.findViewById(R.id.et_shelf_note_input);
+        dividerShelfNoteEdit = rootView.findViewById(R.id.divider_shelf_note_edit);
+        btnShelfNoteDelete = rootView.findViewById(R.id.btn_shelf_note_delete);
+        btnShelfNoteCancel = rootView.findViewById(R.id.btn_shelf_note_cancel);
+        btnShelfNoteSave = rootView.findViewById(R.id.btn_shelf_note_save);
+
+        View btnNoteSizeDec = rootView.findViewById(R.id.btn_note_size_dec);
+        EditText etNoteSizeValue = rootView.findViewById(R.id.et_note_size_value);
+        View viewNoteSizeUnderline = rootView.findViewById(R.id.view_note_size_underline);
+        View btnNoteSizeInc = rootView.findViewById(R.id.btn_note_size_inc);
+        ImageButton btnNoteBold = rootView.findViewById(R.id.btn_note_bold);
+        View btnNoteColor = rootView.findViewById(R.id.btn_note_color);
+        View viewNoteColorDot = rootView.findViewById(R.id.view_note_color_dot);
+        ImageButton btnNoteAlignLeft = rootView.findViewById(R.id.btn_note_align_left);
+        ImageButton btnNoteAlignCenter = rootView.findViewById(R.id.btn_note_align_center);
+        ImageButton btnNoteAlignRight = rootView.findViewById(R.id.btn_note_align_right);
+        TextView btnNoteScopeToggle = rootView.findViewById(R.id.btn_note_scope_toggle);
+        View scrollNoteColorBar = rootView.findViewById(R.id.scroll_note_color_bar);
+        LinearLayout layoutNoteColorBar = rootView.findViewById(R.id.layout_note_color_bar);
+        View dividerNoteToolbar1 = rootView.findViewById(R.id.divider_note_toolbar_1);
+        View dividerNoteToolbar2 = rootView.findViewById(R.id.divider_note_toolbar_2);
+
+        if (etShelfNoteInput != null && btnNoteSizeDec != null && etNoteSizeValue != null
+                && viewNoteSizeUnderline != null && btnNoteSizeInc != null && btnNoteBold != null
+                && btnNoteColor != null && viewNoteColorDot != null && btnNoteAlignLeft != null
+                && btnNoteAlignCenter != null && btnNoteAlignRight != null
+                && btnNoteScopeToggle != null && scrollNoteColorBar != null
+                && layoutNoteColorBar != null) {
+            shelfNoteRichEditor = new ShelfNoteRichEditor(
+                    activity,
+                    etShelfNoteInput,
+                    btnNoteSizeDec,
+                    etNoteSizeValue,
+                    viewNoteSizeUnderline,
+                    btnNoteSizeInc,
+                    btnNoteBold,
+                    btnNoteColor,
+                    viewNoteColorDot,
+                    btnNoteAlignLeft,
+                    btnNoteAlignCenter,
+                    btnNoteAlignRight,
+                    btnNoteScopeToggle,
+                    scrollNoteColorBar,
+                    layoutNoteColorBar,
+                    dividerNoteToolbar1,
+                    dividerNoteToolbar2
+            );
+        }
 
         rvShelfBooks = rootView.findViewById(R.id.rv_shelf_books);
     }
@@ -188,18 +263,15 @@ public class ShelfPageController implements ShelfBookItemAdapter.OnBookActionLis
             layoutShelfEmpty = rootView.findViewById(R.id.layout_shelf_empty);
         }
         if (layoutShelfEmpty == null) return;
+        tvShelfEmptyTitle = layoutShelfEmpty.findViewById(R.id.tv_shelf_empty_title);
         tvShelfEmptyTip = layoutShelfEmpty.findViewById(R.id.tv_shelf_empty_tip);
         btnEmptyImportBook = layoutShelfEmpty.findViewById(R.id.btn_empty_import_book);
-        if (btnEmptyImportBook != null) {
-            btnEmptyImportBook.setOnClickListener(v -> {
-                if (filePickerRequester != null) {
-                    filePickerRequester.requestPickDocument(currentCategoryShelfId);
-                }
-            });
-        }
-        if (currentPalette != null) {
-            applyEmptyViewTheme(currentPalette);
-        }
+        ivShelfEmptyPrimaryIcon = layoutShelfEmpty.findViewById(R.id.iv_shelf_empty_primary_icon);
+        tvShelfEmptyPrimaryText = layoutShelfEmpty.findViewById(R.id.tv_shelf_empty_primary_text);
+        btnEmptyBrowseAo3 = layoutShelfEmpty.findViewById(R.id.btn_empty_browse_ao3);
+        ivShelfEmptySecondaryIcon = layoutShelfEmpty.findViewById(R.id.iv_shelf_empty_secondary_icon);
+        tvShelfEmptySecondaryText = layoutShelfEmpty.findViewById(R.id.tv_shelf_empty_secondary_text);
+        applyEmptyViewTheme(resolvePalette());
     }
 
     private void setupBookshelfRecyclerView() {
@@ -220,6 +292,19 @@ public class ShelfPageController implements ShelfBookItemAdapter.OnBookActionLis
         }
         if (btnShelfMore != null) {
             btnShelfMore.setOnClickListener(this::showShelfMoreOptionsMenu);
+        }
+        if (btnShelfNoteCancel != null) {
+            btnShelfNoteCancel.setOnClickListener(v -> exitShelfNoteEditMode(true));
+        }
+        if (btnShelfNoteSave != null) {
+            btnShelfNoteSave.setOnClickListener(v -> saveShelfNoteEdit());
+        }
+        if (btnShelfNoteDelete != null) {
+            btnShelfNoteDelete.setOnClickListener(v -> {
+                if (hasCategoryNote(currentCategoryShelfId)) {
+                    showDeleteShelfNoteDialog(currentCategoryShelfId);
+                }
+            });
         }
     }
 
@@ -275,19 +360,29 @@ public class ShelfPageController implements ShelfBookItemAdapter.OnBookActionLis
                 .setMinWidthDp(210);
 
         boolean isAllSelected = "all".equals(currentCategoryShelfId);
-        builder.addItem(activity.getString(R.string.v3_all_books) + " (" + totalBookCount + ")", isAllSelected, (menu, pos) -> {
-            currentCategoryShelfId = "all";
-            currentCategoryName = activity.getString(R.string.v3_all_books);
-            loadBooksForCurrentCategory();
-        });
+        String allNotePreview = shelfManager.getAllBooksNote().getSingleLinePlainText();
+        builder.addItemWithSubtitle(
+                activity.getString(R.string.v3_all_books) + " (" + totalBookCount + ")",
+                allNotePreview.isEmpty() ? null : allNotePreview,
+                isAllSelected,
+                (menu, pos) -> {
+                    currentCategoryShelfId = "all";
+                    currentCategoryName = activity.getString(R.string.v3_all_books);
+                    loadBooksForCurrentCategory();
+                });
 
         for (Shelf s : shelves) {
             boolean isSelected = s.getId().equals(currentCategoryShelfId);
-            builder.addItem(activity.getString(R.string.shelf_dropdown_item_format, s.getName(), s.getBookCount()), isSelected, (menu, pos) -> {
-                currentCategoryShelfId = s.getId();
-                currentCategoryName = s.getName();
-                loadBooksForCurrentCategory();
-            });
+            String notePreview = s.getShelfNote().getSingleLinePlainText();
+            builder.addItemWithSubtitle(
+                    activity.getString(R.string.shelf_dropdown_item_format, s.getName(), s.getBookCount()),
+                    notePreview.isEmpty() ? null : notePreview,
+                    isSelected,
+                    (menu, pos) -> {
+                        currentCategoryShelfId = s.getId();
+                        currentCategoryName = s.getName();
+                        loadBooksForCurrentCategory();
+                    });
         }
 
         builder.setBottomAction(R.drawable.ic_add, activity.getString(R.string.v3_new_shelf), v -> showCreateShelfDialog());
@@ -337,12 +432,23 @@ public class ShelfPageController implements ShelfBookItemAdapter.OnBookActionLis
                 })
                 .addItem(2, R.drawable.ic_add, activity.getString(R.string.v3_new_shelf), false, false, (m, pos) -> showCreateShelfDialog());
 
+        if (getCategoryNote(currentCategoryShelfId) != null) {
+            int noteTitleRes = hasCategoryNote(currentCategoryShelfId)
+                    ? R.string.shelf_menu_edit_note
+                    : R.string.shelf_menu_add_note;
+            builder.addItem(3, R.drawable.ic_description, activity.getString(noteTitleRes), false, false, (m, pos) -> {
+                if (getCategoryNote(currentCategoryShelfId) != null) {
+                    enterShelfNoteEditMode(currentCategoryShelfId);
+                }
+            });
+        }
+
         if (!"all".equals(currentCategoryShelfId)) {
-            builder.addItem(3, R.drawable.ic_edit, activity.getString(R.string.shelf_menu_rename_current), false, false, (m, pos) -> {
+            builder.addItem(4, R.drawable.ic_edit, activity.getString(R.string.shelf_menu_rename_current), false, false, (m, pos) -> {
                 Shelf s = shelfManager.getShelfById(currentCategoryShelfId);
                 if (s != null) showRenameShelfDialog(s);
             });
-            builder.addItem(4, R.drawable.ic_delete, activity.getString(R.string.shelf_menu_delete_current), false, true /* isDestructive */, (m, pos) -> {
+            builder.addItem(5, R.drawable.ic_delete, activity.getString(R.string.shelf_menu_delete_current), false, true /* isDestructive */, (m, pos) -> {
                 Shelf s = shelfManager.getShelfById(currentCategoryShelfId);
                 if (s != null) showDeleteShelfDialog(s);
             });
@@ -400,6 +506,7 @@ public class ShelfPageController implements ShelfBookItemAdapter.OnBookActionLis
         if (tvCurrentCatName != null) {
             tvCurrentCatName.setText(currentCategoryName);
         }
+        updateShelfNoteView();
 
         List<ShelfBookItemAdapter.BookItemModel> items = new ArrayList<>();
 
@@ -450,6 +557,7 @@ public class ShelfPageController implements ShelfBookItemAdapter.OnBookActionLis
         boolean isEmpty = filtered.isEmpty();
         if (isEmpty) {
             ensureEmptyViewInflated();
+            updateEmptyViewContent(resolvePalette());
         }
         if (layoutShelfEmpty != null) {
             layoutShelfEmpty.setVisibility(isEmpty ? View.VISIBLE : View.GONE);
@@ -508,11 +616,8 @@ public class ShelfPageController implements ShelfBookItemAdapter.OnBookActionLis
             Toast.makeText(activity, activity.getString(R.string.book_added_to_shelf_toast, fileName, sName), Toast.LENGTH_SHORT).show();
         } else {
             Shelf existing = shelfManager.getShelfForBook(book.getUri());
-            if (existing != null && !existing.getId().equals(shelfId)) {
-                Toast.makeText(activity, activity.getString(R.string.book_already_in_other_shelf_toast, fileName, existing.getName()), Toast.LENGTH_SHORT).show();
-            } else {
-                Toast.makeText(activity, activity.getString(R.string.book_already_in_shelf_named_toast, fileName, sName), Toast.LENGTH_SHORT).show();
-            }
+            String existingName = (existing != null) ? existing.getName() : sName;
+            Toast.makeText(activity, activity.getString(R.string.book_already_in_shelf_named_toast, fileName, existingName), Toast.LENGTH_SHORT).show();
         }
 
         if ("HTML".equalsIgnoreCase(format) || "HTM".equalsIgnoreCase(format)) {
@@ -559,6 +664,163 @@ public class ShelfPageController implements ShelfBookItemAdapter.OnBookActionLis
         return currentCategoryShelfId;
     }
 
+    public boolean handleBackPressed() {
+        if (isEditingShelfNote) {
+            exitShelfNoteEditMode(true);
+            return true;
+        }
+        return false;
+    }
+
+    @Nullable
+    private ShelfNote getCategoryNote(@Nullable String categoryId) {
+        if ("all".equals(categoryId)) {
+            return shelfManager.getAllBooksNote();
+        }
+        Shelf s = shelfManager.getShelfById(categoryId);
+        return (s != null) ? s.getShelfNote() : null;
+    }
+
+    private boolean hasCategoryNote(@Nullable String categoryId) {
+        ShelfNote note = getCategoryNote(categoryId);
+        return note != null && !note.isEmpty();
+    }
+
+    private void saveCategoryNote(@NonNull String categoryId, @Nullable ShelfNote note) {
+        if ("all".equals(categoryId)) {
+            shelfManager.updateAllBooksNote(note);
+        } else {
+            shelfManager.updateShelfNote(categoryId, note);
+        }
+    }
+
+    private void enterShelfNoteEditMode(@NonNull String targetCategoryId) {
+        ShelfNote existingNote = getCategoryNote(targetCategoryId);
+        if (existingNote == null) {
+            return;
+        }
+        isEditingShelfNote = true;
+        editingShelfId = targetCategoryId;
+        if (shelfNoteRichEditor != null) {
+            shelfNoteRichEditor.loadNote(existingNote);
+        } else if (etShelfNoteInput != null) {
+            String existing = existingNote.getText();
+            etShelfNoteInput.setText(existing);
+            etShelfNoteInput.setSelection(existing.length());
+        }
+        updateShelfNoteView();
+        if (etShelfNoteInput != null) {
+            etShelfNoteInput.post(() -> {
+                if (!isEditingShelfNote || etShelfNoteInput == null) {
+                    return;
+                }
+                etShelfNoteInput.requestFocus();
+                InputMethodManager imm = (InputMethodManager) activity.getSystemService(Context.INPUT_METHOD_SERVICE);
+                if (imm != null) {
+                    imm.showSoftInput(etShelfNoteInput, InputMethodManager.SHOW_IMPLICIT);
+                }
+            });
+        }
+    }
+
+    private void exitShelfNoteEditMode(boolean refreshUi) {
+        isEditingShelfNote = false;
+        editingShelfId = null;
+        if (shelfNoteRichEditor != null) {
+            shelfNoteRichEditor.cancelPendingToolbarInputs();
+        }
+        if (etShelfNoteInput != null) {
+            InputMethodManager imm = (InputMethodManager) activity.getSystemService(Context.INPUT_METHOD_SERVICE);
+            if (imm != null) {
+                imm.hideSoftInputFromWindow(etShelfNoteInput.getWindowToken(), 0);
+            }
+            etShelfNoteInput.clearFocus();
+        }
+        if (refreshUi) {
+            updateShelfNoteView();
+        }
+    }
+
+    private void saveShelfNoteEdit() {
+        String targetCategoryId = currentCategoryShelfId;
+        if (etShelfNoteInput == null || getCategoryNote(targetCategoryId) == null) {
+            exitShelfNoteEditMode(true);
+            return;
+        }
+        if (shelfNoteRichEditor != null) {
+            shelfNoteRichEditor.commitPendingToolbarInputs();
+        }
+        ShelfNote note = (shelfNoteRichEditor != null)
+                ? shelfNoteRichEditor.exportNote()
+                : new ShelfNote(etShelfNoteInput.getText() != null ? etShelfNoteInput.getText().toString() : "");
+        if (note.isEmpty()) {
+            if (hasCategoryNote(targetCategoryId)) {
+                showDeleteShelfNoteDialog(targetCategoryId);
+            } else {
+                exitShelfNoteEditMode(true);
+            }
+            return;
+        }
+        exitShelfNoteEditMode(false);
+        saveCategoryNote(targetCategoryId, note);
+        updateShelfNoteView();
+    }
+
+    private void showDeleteShelfNoteDialog(@NonNull String targetCategoryId) {
+        new ZReaderConfirmDialog.Builder(activity)
+                .setTitle(R.string.shelf_note_delete_dialog_title)
+                .setMessage(R.string.shelf_note_delete_dialog_msg)
+                .setDangerous(true)
+                .setThemePalette(resolvePalette())
+                .setPositiveButton(R.string.common_delete, d -> {
+                    exitShelfNoteEditMode(false);
+                    saveCategoryNote(targetCategoryId, null);
+                    updateShelfNoteView();
+                })
+                .show();
+    }
+
+    private void updateShelfNoteView() {
+        if (layoutShelfNoteContainer == null) {
+            return;
+        }
+        ShelfNote currentNote = getCategoryNote(currentCategoryShelfId);
+        if (currentNote == null) {
+            if (isEditingShelfNote) {
+                exitShelfNoteEditMode(false);
+            }
+            layoutShelfNoteContainer.setVisibility(View.GONE);
+            return;
+        }
+        if (isEditingShelfNote && !Objects.equals(editingShelfId, currentCategoryShelfId)) {
+            exitShelfNoteEditMode(false);
+        }
+
+        if (isEditingShelfNote) {
+            layoutShelfNoteContainer.setVisibility(View.VISIBLE);
+            if (tvShelfNote != null) {
+                tvShelfNote.setVisibility(View.GONE);
+            }
+            if (layoutShelfNoteEdit != null) {
+                layoutShelfNoteEdit.setVisibility(View.VISIBLE);
+            }
+            if (btnShelfNoteDelete != null) {
+                btnShelfNoteDelete.setVisibility(!currentNote.isEmpty() ? View.VISIBLE : View.GONE);
+            }
+        } else if (!currentNote.isEmpty()) {
+            layoutShelfNoteContainer.setVisibility(View.VISIBLE);
+            if (layoutShelfNoteEdit != null) {
+                layoutShelfNoteEdit.setVisibility(View.GONE);
+            }
+            if (tvShelfNote != null) {
+                tvShelfNote.setVisibility(View.VISIBLE);
+                ShelfNoteRichEditor.bindDisplayNote(tvShelfNote, currentNote, resolvePalette());
+            }
+        } else {
+            layoutShelfNoteContainer.setVisibility(View.GONE);
+        }
+    }
+
     public void onDestroy() {
         if (shelfManager != null) {
             shelfManager.removeListener(shelfChangeListener);
@@ -600,6 +862,7 @@ public class ShelfPageController implements ShelfBookItemAdapter.OnBookActionLis
         }
 
         applySearchBarTheme(palette);
+        applyShelfNoteTheme(palette);
 
         View divider = rootView.findViewById(R.id.divider_shelf_toolbar);
         if (divider != null) {
@@ -629,14 +892,117 @@ public class ShelfPageController implements ShelfBookItemAdapter.OnBookActionLis
         }
     }
 
+    private void applyShelfNoteTheme(@NonNull ThemePalette palette) {
+        if (shelfNoteRichEditor != null) {
+            shelfNoteRichEditor.applyTheme(palette);
+        } else if (etShelfNoteInput != null) {
+            etShelfNoteInput.setTextColor(palette.primaryText);
+            etShelfNoteInput.setHintTextColor(palette.textMuted);
+        }
+        updateShelfNoteView();
+        if (dividerShelfNoteEdit != null) {
+            dividerShelfNoteEdit.setBackgroundColor(palette.divider);
+        }
+        if (btnShelfNoteDelete != null) {
+            btnShelfNoteDelete.setImageTintList(ColorStateList.valueOf(palette.errorInfo));
+        }
+        if (btnShelfNoteCancel != null) {
+            btnShelfNoteCancel.setImageTintList(ColorStateList.valueOf(palette.textSecondary));
+        }
+        if (btnShelfNoteSave != null) {
+            btnShelfNoteSave.setImageTintList(ColorStateList.valueOf(palette.accent));
+        }
+    }
+
+    @NonNull
+    private ThemePalette resolvePalette() {
+        return currentPalette != null ? currentPalette : ThemeManager.getInstance(activity).resolveAppPalette();
+    }
+
     private void applyEmptyViewTheme(@NonNull ThemePalette palette) {
+        if (layoutShelfEmpty == null) return;
+        updateEmptyViewContent(palette);
+    }
+
+    private void updateEmptyViewContent(@NonNull ThemePalette palette) {
+        if (layoutShelfEmpty == null) return;
+
+        if (tvShelfEmptyTitle != null) {
+            tvShelfEmptyTitle.setTextColor(palette.primaryText);
+        }
         if (tvShelfEmptyTip != null) {
             tvShelfEmptyTip.setTextColor(palette.textSecondary);
         }
-        if (btnEmptyImportBook != null) {
-            btnEmptyImportBook.setBackgroundColor(palette.accent);
-            btnEmptyImportBook.setTextColor(palette.isDark ? 0xFF000000 : 0xFFFFFFFF);
+
+        boolean isSearchEmpty = !currentSearchQuery.isEmpty();
+        if (isSearchEmpty) {
+            if (tvShelfEmptyTitle != null) {
+                tvShelfEmptyTitle.setText(R.string.shelf_empty_search_title);
+            }
+            if (tvShelfEmptyTip != null) {
+                tvShelfEmptyTip.setText(activity.getString(R.string.shelf_empty_search_desc, currentSearchQuery));
+            }
+            EmptyStateStyleHelper.bindPrimaryButton(
+                    btnEmptyImportBook,
+                    ivShelfEmptyPrimaryIcon,
+                    tvShelfEmptyPrimaryText,
+                    palette,
+                    R.drawable.ic_close,
+                    activity.getString(R.string.shelf_empty_action_clear_search),
+                    v -> {
+                        if (etShelfSearchInput != null) {
+                            etShelfSearchInput.setText("");
+                        } else {
+                            currentSearchQuery = "";
+                            loadBooksForCurrentCategory();
+                        }
+                    }
+            );
+            if (btnEmptyBrowseAo3 != null) {
+                btnEmptyBrowseAo3.setVisibility(View.GONE);
+            }
+            return;
         }
+
+        boolean isAllBooks = "all".equals(currentCategoryShelfId);
+        if (tvShelfEmptyTitle != null) {
+            if (isAllBooks) {
+                tvShelfEmptyTitle.setText(R.string.shelf_empty_all_title);
+            } else {
+                tvShelfEmptyTitle.setText(activity.getString(R.string.shelf_empty_category_title, currentCategoryName));
+            }
+        }
+        if (tvShelfEmptyTip != null) {
+            tvShelfEmptyTip.setText(isAllBooks ? R.string.shelf_empty_all_desc : R.string.shelf_empty_category_desc);
+        }
+
+        EmptyStateStyleHelper.bindPrimaryButton(
+                btnEmptyImportBook,
+                ivShelfEmptyPrimaryIcon,
+                tvShelfEmptyPrimaryText,
+                palette,
+                R.drawable.ic_add,
+                activity.getString(R.string.v3_action_import_book),
+                v -> {
+                    if (filePickerRequester != null) {
+                        filePickerRequester.requestPickDocument(currentCategoryShelfId);
+                    }
+                }
+        );
+
+        EmptyStateStyleHelper.bindSecondaryButton(
+                btnEmptyBrowseAo3,
+                ivShelfEmptySecondaryIcon,
+                tvShelfEmptySecondaryText,
+                palette,
+                R.drawable.ic_nav_ao3,
+                activity.getString(R.string.shelf_empty_action_browse),
+                v -> {
+                    if (filePickerRequester != null) {
+                        filePickerRequester.onNavigateToBrowse();
+                    }
+                }
+        );
     }
 
     private int dpToPx(int dp) {

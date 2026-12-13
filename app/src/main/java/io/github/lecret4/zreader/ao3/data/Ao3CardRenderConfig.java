@@ -115,6 +115,13 @@ public final class Ao3CardRenderConfig {
             SettingKey.AO3_CARD_VERTICAL_SPACING,
             SettingKey.AO3_CARD_ACTIONS_SIZE_OFFSET,
             SettingKey.AO3_CARD_ACTIONS_OPACITY,
+            SettingKey.AO3_CARD_ACTIONS_LEFT_CLICK_ACTION,
+            SettingKey.AO3_CARD_ACTIONS_LEFT_LONG_PRESS_ACTION,
+            SettingKey.AO3_CARD_ACTIONS_RIGHT_CLICK_ACTION,
+            SettingKey.AO3_CARD_ACTIONS_RIGHT_LONG_PRESS_ACTION,
+            SettingKey.AO3_CARD_ACTIONS_LINK_TARGET,
+            SettingKey.AO3_CARD_ACTIONS_BROWSER_PACKAGE,
+            SettingKey.AO3_CARD_OFFICIAL_LINK_TEMPLATE,
             SettingKey.AO3_CARD_STATS_PRESENTATION,
             SettingKey.AO3_CARD_STATS_SIZE_OFFSET,
             SettingKey.AO3_CARD_STATS_HIDE,
@@ -212,6 +219,12 @@ public final class Ao3CardRenderConfig {
     public final float actionsSizeOffset;
     public final float actionsSize;
     public final int actionsBgOpacity;
+    @NonNull public final String actionsLeftClickAction;
+    @NonNull public final String actionsLeftLongPressAction;
+    @NonNull public final String actionsRightClickAction;
+    @NonNull public final String actionsRightLongPressAction;
+    @NonNull public final String actionsLinkTarget;
+    @NonNull public final String actionsBrowserPackage;
     @NonNull public final String summaryPresentation;
     @NonNull public final String summaryClickAction;
     @NonNull public final String summaryLongPressAction;
@@ -344,6 +357,13 @@ public final class Ao3CardRenderConfig {
         this.actionsSize = Math.max(1.0f, this.cardFontSize + this.actionsSizeOffset);
         Integer actOp = sm != null ? sm.get(SettingKey.AO3_CARD_ACTIONS_OPACITY, Integer.class, 100) : 100;
         this.actionsBgOpacity = actOp != null ? Math.max(0, Math.min(100, actOp)) : 100;
+        this.actionsLeftClickAction = resolveAction(sm, SettingKey.AO3_CARD_ACTIONS_LEFT_CLICK_ACTION, SettingDefinitions.AO3_CARD_ACTION_ADD_TO_SHELF);
+        this.actionsLeftLongPressAction = resolveAction(sm, SettingKey.AO3_CARD_ACTIONS_LEFT_LONG_PRESS_ACTION, SettingDefinitions.AO3_CARD_ACTION_NONE);
+        this.actionsRightClickAction = resolveAction(sm, SettingKey.AO3_CARD_ACTIONS_RIGHT_CLICK_ACTION, SettingDefinitions.AO3_CARD_ACTION_READ_NOW);
+        this.actionsRightLongPressAction = resolveAction(sm, SettingKey.AO3_CARD_ACTIONS_RIGHT_LONG_PRESS_ACTION, SettingDefinitions.AO3_CARD_ACTION_NONE);
+        this.actionsLinkTarget = resolveAction(sm, SettingKey.AO3_CARD_ACTIONS_LINK_TARGET, SettingDefinitions.AO3_LINK_TARGET_INTERNAL_WEBVIEW);
+        String rawBrowserPkg = sm != null ? sm.get(SettingKey.AO3_CARD_ACTIONS_BROWSER_PACKAGE, String.class, "") : "";
+        this.actionsBrowserPackage = rawBrowserPkg != null ? rawBrowserPkg.trim() : "";
         String sump = sm != null ? sm.get(SettingKey.AO3_CARD_SUMMARY_PRESENTATION, String.class, "ORIGINAL") : "ORIGINAL";
         this.summaryPresentation = sump != null ? sump : "ORIGINAL";
         this.summaryClickAction = resolveAction(sm, SettingKey.AO3_CARD_SUMMARY_CLICK_ACTION, SettingDefinitions.AO3_CARD_ACTION_NONE);
@@ -402,6 +422,29 @@ public final class Ao3CardRenderConfig {
 
     public static boolean isActionActive(@Nullable String action) {
         return action != null && !SettingDefinitions.AO3_CARD_ACTION_NONE.equalsIgnoreCase(action);
+    }
+
+    @NonNull
+    public static String resolveActionsDisplayAction(@Nullable String clickAction, @Nullable String longPressAction) {
+        if (isActionActive(clickAction)) {
+            return clickAction;
+        }
+        if (isActionActive(longPressAction)) {
+            return longPressAction;
+        }
+        return SettingDefinitions.AO3_CARD_ACTION_NONE;
+    }
+
+    public boolean hasLeftActionButton() {
+        return isActionActive(actionsLeftClickAction) || isActionActive(actionsLeftLongPressAction);
+    }
+
+    public boolean hasRightActionButton() {
+        return isActionActive(actionsRightClickAction) || isActionActive(actionsRightLongPressAction);
+    }
+
+    public boolean hasAnyActionButton() {
+        return hasLeftActionButton() || hasRightActionButton();
     }
 
     public int getCardBgAlphaByte() {

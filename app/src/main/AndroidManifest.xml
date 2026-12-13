@@ -5,6 +5,20 @@
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
 
+    <!-- Android 11+ 包可见性声明：用于查询设备上可处理网页链接的已安装浏览器 -->
+    <queries>
+        <intent>
+            <action android:name="android.intent.action.VIEW" />
+            <category android:name="android.intent.category.BROWSABLE" />
+            <data android:scheme="https" />
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.VIEW" />
+            <category android:name="android.intent.category.BROWSABLE" />
+            <data android:scheme="http" />
+        </intent>
+    </queries>
+
     <application
         android:name="io.github.lecret4.zreader.ZReaderApplication"
         android:allowBackup="true"
@@ -82,6 +96,14 @@
             android:theme="@style/Theme.ZReader"
             android:windowSoftInputMode="adjustResize" />
 
+        <!-- 自定义官网链接模板编辑 Activity -->
+        <activity
+            android:name="io.github.lecret4.zreader.settings.ui.Ao3OfficialLinkTemplateActivity"
+            android:exported="false"
+            android:screenOrientation="portrait"
+            android:theme="@style/Theme.ZReader"
+            android:windowSoftInputMode="adjustResize" />
+
         <!-- AO3 系列二级详情页 Activity -->
         <activity
             android:name="io.github.lecret4.zreader.ao3.ui.Ao3SeriesActivity"
@@ -120,6 +142,15 @@
         <!-- AO3 官网评论区全屏 WebView 页面 Activity -->
         <activity
             android:name="io.github.lecret4.zreader.reader.ao3.ui.Ao3CommentWebActivity"
+            android:configChanges="keyboardHidden|orientation|screenSize"
+            android:exported="false"
+            android:screenOrientation="portrait"
+            android:theme="@style/Theme.ZReader"
+            android:windowSoftInputMode="adjustResize" />
+
+        <!-- AO3 官网作品轻量全屏 WebView 页面 Activity -->
+        <activity
+            android:name="io.github.lecret4.zreader.ao3.ui.Ao3OfficialWebActivity"
             android:configChanges="keyboardHidden|orientation|screenSize"
             android:exported="false"
             android:screenOrientation="portrait"

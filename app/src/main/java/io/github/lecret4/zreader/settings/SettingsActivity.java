@@ -124,7 +124,11 @@ public class SettingsActivity extends BaseActivity
             new ActivityResultContracts.StartActivityForResult(),
             result -> {
                 if (result.getResultCode() == RESULT_OK && result.getData() != null) {
-                    if (PromptViewTemplate.applyPromptResult(settingsManager, scopeCoordinator, result.getData(), this)) {
+                    Intent data = result.getData();
+                    boolean updated = PromptViewTemplate.applyPromptResult(settingsManager, scopeCoordinator, data, this);
+                    updated |= io.github.lecret4.zreader.settings.ui.Ao3OfficialLinkTemplateActivity.applyTemplateResult(
+                            settingsManager, scopeCoordinator, data);
+                    if (updated) {
                         refreshCurrentPage();
                     }
                 }
@@ -443,6 +447,7 @@ public class SettingsActivity extends BaseActivity
                         splitView,
                         scopeCoordinator,
                         settingsManager,
+                        promptLauncher,
                         this::requestImportFile,
                         this::refreshCurrentPage
                 );
